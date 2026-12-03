@@ -117,6 +117,7 @@ node scenarios.mjs <scenarios.json> <model.json> <repo-root> <out-dir>
 `merge.mjs` reads `<repo-root>/docs/architecture/classes.config.json` when no `--config` is given.
 `check.mjs` reads `classes.config.json` next to the `.drawio` file when no config is given, for the stereotypes of `stereotypeFor`.
 For a diagram at `docs/architecture/classes.drawio`, that is the same file that `merge.mjs` reads.
+The map `stereotypes` of the config names the stereotype of a code class with operations. The merge report lists a name of `stereotypeFor` or `stereotypes` that matches no class of its kind under «Config stereotypes that do not apply».
 `merge.mjs` prints one `warning:` line on stderr for each declaration of `app/` that no folder of the config holds and that is exported or that a view draws. A view box of its name stays a planned type, and the warning does not change the exit code.
 `gen.mjs` prints one `warning:` line on stderr for each page, group or type of the layout file that the model does not have, and exits 0.
 `pin.mjs` prints one `warning:` line on stderr for each box that sits outside its group, and exits 0.
@@ -185,6 +186,7 @@ The tools use Node built-ins only. The page builder in `page/` is the one except
 | planned class with no operation | one italic line, `members not designed yet`, in the operation compartment; the tool does not invent members |
 | code class with no operation | the stereotype `«dataType»`: a type that only carries data; the `stereotypeFor` map of the config can name another one, such as `«module»` for a Nest module |
 | code interface with no operation | `«interface»` alone, never `«dataType»` on top |
+| code class with operations | the stereotypes from its view boxes; the `stereotypes` map of the config can add one, such as `«value object»` for a class that no view draws. `check.mjs` does not read this map, because a `stereotypeFor` mark says why a class has no operation (rule (i)) |
 | long member | wraps into parts; each next part starts with an indent |
 | use | thin (1 px) solid line in a light ink, open arrowhead at the class it needs, label from the model in 10 px; layer `use lines` |
 | implements | dashed line, hollow triangle, 2 px |

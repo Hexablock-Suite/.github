@@ -228,6 +228,26 @@ test('previous behavior: a code class with no operation still gets «dataType»'
   assert.deepEqual(notes.noOps.map(({ type, mark }) => [type.id, mark]), [['MoveDto', 'dataType']]);
 });
 
+const withOp = (name) => ({ ...codeType(name), ops: [{ vis: '+', name: 'equals', params: [`other: ${name}`], ret: 'boolean', abstract: false, static: false }] });
+
+test('#15: the stereotypes map of the config gives its stereotype to a code class with operations', () => {
+  const { model, notes } = merge(code([withOp('Rank')], []), [], { ...config(), stereotypes: { Rank: 'value object' } });
+  assert.deepEqual(stereotypesOf(model, 'Rank'), ['value object']);
+  assert.deepEqual(notes.stereotypeIgnored, []);
+});
+
+test('#15: a name of the stereotypes map with no code class with operations is listed as not applied', () => {
+  const { model, notes } = merge(code([codeType('MoveDto')], []), [], { ...config(), stereotypes: { MoveDto: 'value object', Gone: 'value object' } });
+  assert.deepEqual(stereotypesOf(model, 'MoveDto'), ['dataType']);
+  assert.deepEqual(notes.stereotypeIgnored, ['MoveDto: no code class with operations has this name', 'Gone: no code class with operations has this name']);
+});
+
+test('previous behavior: stereotypeFor still marks only a code class with no operation', () => {
+  const { model, notes } = merge(code([withOp('AppModule')], []), [], { ...config(), stereotypeFor: { AppModule: 'module' } });
+  assert.deepEqual(stereotypesOf(model, 'AppModule'), []);
+  assert.deepEqual(notes.stereotypeIgnored, ['AppModule: no code class with no operation has this name']);
+});
+
 // The options of a test that calls extract(). It skips when TypeScript does not resolve.
 const needsTypeScript = { skip: hasTypeScript ? false : 'TypeScript does not resolve; set NODE_PATH to a node_modules folder that holds it' };
 
