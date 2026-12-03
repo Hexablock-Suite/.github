@@ -484,6 +484,14 @@ export function merge(code, views, cfg) {
       notes.stereotypeIgnored.push(`${name}: no code class with no operation has this name`);
     }
   }
+  // The config map stereotypes names the stereotype of a code class with operations, for example «value object».
+  // It stays apart from stereotypeFor: check.mjs reads each stereotypeFor mark as the reason for no operation (rule (i)).
+  const classStereotypes = cfg.stereotypes ?? {};
+  for (const [name, mark] of Object.entries(classStereotypes)) {
+    const hits = types.filter((t) => t.status === 'code' && t.kind === 'class' && t.ops.length && (t.id === name || t.name === name));
+    if (!hits.length) notes.stereotypeIgnored.push(`${name}: no code class with operations has this name`);
+    for (const t of hits) if (!t.stereotypes.includes(mark)) t.stereotypes.push(mark);
+  }
 
   // An id with a path suffix keeps it only while another type shares the name.
   for (const t of types) {
