@@ -489,3 +489,50 @@ test('#182: a reference box of an aspect class carries «aspect» between its ey
   const c = run('check.mjs', [out, file]);
   assert.equal(c.status, 0, c.stdout);
 });
+
+// A copy of the mini model with one aggregate over two of the four types of the engine folder.
+function aggregateModel() {
+  const model = JSON.parse(readFileSync(MINI, 'utf8'));
+  model.aggregates = [{ root: 'Engine', title: 'Aggregate · Engine · decision 2', members: ['Outcome'] }];
+  const modelFile = writeJson('aggregate.model.json', model);
+  const out = tmp('aggregate.drawio');
+  const r = run('gen.mjs', [modelFile, out]);
+  assert.equal(r.status, 0, r.stderr);
+  return { modelFile, out };
+}
+
+test('api#362: gen.mjs draws a frame around the root and the members of an aggregate', () => {
+  const { modelFile, out } = aggregateModel();
+  for (const page of readPages(parseXml(readFileSync(out, 'utf8'))).slice(0, 2)) {
+    const boxes = absBoxes(page);
+    const cells = [...page.cells.values()];
+    const frames = cells.filter((c) => c.data.aggregate);
+    assert.deepEqual(frames.map((f) => [f.data.role, f.data.aggregate, labelText(f.label)]), [['group', 'Engine', 'Aggregate · Engine · decision 2']], page.name);
+    const frame = boxes.get(frames[0].id);
+    assert.equal(frames[0].styleMap.dashed, '1', page.name);
+    const held = cells.filter((c) => c.data.role === 'class' && inside(boxes.get(c.id), frame)).map((c) => c.data.typeId);
+    assert.deepEqual(held.sort(), ['Engine', 'Outcome'], page.name);
+    assert.ok(cells.some((c) => c.data.role === 'legend-box' && c.data.kind === 'aggregate'), page.name);
+  }
+  const c = run('check.mjs', [out, modelFile]);
+  assert.equal(c.status, 0, c.stdout);
+  // pin.mjs reads the aggregate group, so the round trip keeps the bytes.
+  const layout = tmp('aggregate.layout.json');
+  const p = run('pin.mjs', [out, modelFile, layout]);
+  assert.equal(p.status, 0, p.stderr);
+  assert.equal(p.stderr, '');
+  const again = tmp('aggregate-again.drawio');
+  assert.equal(run('gen.mjs', [modelFile, again, '--layout', layout]).status, 0);
+  assert.ok(readFileSync(again).equals(readFileSync(out)));
+});
+
+test('api#362: check.mjs fails when the legend omits the aggregate frame', () => {
+  const { modelFile, out } = aggregateModel();
+  const xml = readFileSync(out, 'utf8');
+  const kept = xml.split('\n').filter((l) => !(l.includes('role="legend-box"') && l.includes('kind="aggregate"')));
+  const broken = tmp('no-legend.drawio');
+  writeFileSync(broken, kept.join('\n'));
+  const r = run('check.mjs', [broken, modelFile]);
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /draws aggregate boxes but the legend omits them/);
+});

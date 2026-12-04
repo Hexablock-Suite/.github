@@ -15,6 +15,8 @@
 // and those of the functions that it calls. Its other uses stay unread.
 // A value use of a top-level `const` that holds no function, of the same file or imported, uses the model types
 // of the type of its value: `PASSWORD_LENGTH.contains(…)` uses Range and CharacterCount.
+// Beside the uses, it lists the calls of an operation of a model type, such as `request.username.read()`.
+// A call is no line. `merge.mjs` reads it only to confirm a use line that a view draws.
 // It writes the code half of the class model: the types, their members and the uses between them.
 // `merge.mjs` joins this output with the class views. It also drops the local types, the
 // `const` objects and the components that no view draws.
@@ -201,7 +203,16 @@ export function extract(repoArg) {
     ts.isVariableDeclaration(d) && !!(d.parent.flags & ts.NodeFlags.Const) && ts.isVariableStatement(d.parent.parent) &&
     ts.isSourceFile(d.parent.parent.parent) && !functionOf(d.initializer);
 
-  // Collect the model types that a subtree names. Each hit is { id, isNew }.
+  // The model type that declares the method that a call runs, such as `Attempt` for `request.username.read()`, or null.
+  const calledType = (n) => {
+    if (!ts.isCallExpression(n) || !ts.isPropertyAccessExpression(n.expression)) return null;
+    for (const d of checker.getSymbolAtLocation(n.expression.name)?.declarations ?? []) {
+      if ((ts.isMethodDeclaration(d) || ts.isMethodSignature(d)) && decls.has(d.parent)) return decls.get(d.parent);
+    }
+    return null;
+  };
+
+  // Collect the model types that a subtree names. Each hit is { id, isNew }, and a hit of a call also has `called`.
   // A type reference, a value identifier, a `new` and the inferred type of a local variable count as uses.
   // A call, a JSX tag or a reference as a value to a top-level function of the same file brings the uses of that function.
   // A `typeof` type query reads no function.
@@ -290,6 +301,8 @@ export function extract(repoArg) {
         return;
       }
       receiverUse(n);
+      const called = calledType(n);
+      if (called) out.push({ id: called, isNew: false, called: true });
       if (ts.isVariableDeclaration(n) && !n.type) {
         // A local variable without an annotation uses the type that the checker infers for it.
         for (const id of refsOfType(checker.getTypeAtLocation(n.name))) out.push({ id, isNew: false });
@@ -372,21 +385,43 @@ export function extract(repoArg) {
   const pairs = new Map(); // "from|to" -> { from, to, kind, attrs: Map, create, ops: [] }
   const pairOf = (from, to) => {
     const key = `${from}|${to}`;
-    if (!pairs.has(key)) pairs.set(key, { from, to, heritage: null, attrs: new Map(), create: false, ops: [] });
+    if (!pairs.has(key)) pairs.set(key, { from, to, heritage: null, generic: false, attrs: new Map(), argOf: new Map(), create: false, ops: [] });
     return pairs.get(key);
   };
-  const useAttr = (from, refs, name, mult) => {
-    for (const to of refs) if (to !== from) pairOf(from, to).attrs.set(name, mult);
+  const calls = new Map(); // "from|to" -> { from, to, ops: [] }
+  // wrappers maps a type that an attribute names only as a type argument to the model type that takes it.
+  const useAttr = (from, refs, name, mult, wrappers = new Map()) => {
+    for (const to of refs) {
+      if (to === from) continue;
+      const p = pairOf(from, to);
+      p.attrs.set(name, mult);
+      if (wrappers.has(to)) p.argOf.set(name, wrappers.get(to));
+    }
   };
   const useIn = (from, hits, opLabel) => {
-    for (const { id, isNew } of hits) {
+    for (const { id, isNew, called } of hits) {
       if (id === from) continue;
+      if (called) {
+        const key = `${from}|${id}`;
+        if (!calls.has(key)) calls.set(key, { from, to: id, ops: [] });
+        if (opLabel && !calls.get(key).ops.includes(opLabel)) calls.get(key).ops.push(opLabel);
+        continue;
+      }
       const p = pairOf(from, id);
       if (isNew) p.create = true;
       else if (!p.ops.includes(opLabel)) p.ops.push(opLabel);
     }
   };
-  const ids = (hits) => [...new Set(hits.filter((h) => !h.isNew).map((h) => h.id))];
+  const ids = (hits) => [...new Set(hits.filter((h) => !h.isNew && !h.called).map((h) => h.id))];
+
+  // The types that an attribute type names only as type arguments of a model type, each with that model type.
+  // `inner: UseCase<Result<T>>` holds a UseCase, and Result is its argument.
+  const wrappersOf = (typeNode) => {
+    if (!typeNode || !ts.isTypeReferenceNode(typeNode)) return new Map();
+    const head = targetOf(ts.isQualifiedName(typeNode.typeName) ? typeNode.typeName.right : typeNode.typeName);
+    if (!head) return new Map();
+    return new Map((typeNode.typeArguments ?? []).flatMap((arg) => attrRefs(arg)).filter((id) => id !== head).map((id) => [id, head]));
+  };
 
   // An attribute whose type is a type parameter with a constraint uses the constraint.
   // `inner: TInner` with `TInner extends IScoringPolicy` uses IScoringPolicy.
@@ -428,7 +463,7 @@ export function extract(repoArg) {
     };
     t.attrs.push(attr);
     const refs = typeNode ? attrRefs(typeNode) : [...refsOfType(checker.getTypeAtLocation(m))];
-    useAttr(t.id, refs, name, multiplicity(m, typeNode, optional));
+    useAttr(t.id, refs, name, multiplicity(m, typeNode, optional), wrappersOf(typeNode));
   };
 
   // Read one operation: a method, a function-valued property or a call signature.
@@ -538,7 +573,14 @@ export function extract(repoArg) {
         for (const h of clause.types) {
           const e = h.expression;
           const target = ts.isIdentifier(e) ? targetOf(e) : ts.isPropertyAccessExpression(e) ? targetOf(e.name) : null;
-          if (target && target !== id) pairOf(id, target).heritage = kind;
+          if (target && target !== id) {
+            const p = pairOf(id, target);
+            p.heritage = kind;
+            // A generic realization binds only type parameters of the class, so it fits every binding of the target.
+            p.generic = (h.typeArguments ?? []).every(
+              (a) => ts.isTypeReferenceNode(a) && !!(checker.getSymbolAtLocation(a.typeName)?.flags & ts.SymbolFlags.TypeParameter),
+            );
+          }
           // A type argument of a heritage clause binds a template parameter: a use with «bind».
           for (const arg of h.typeArguments ?? []) useIn(id, refsIn(arg), '«bind»');
         }
@@ -599,14 +641,21 @@ export function extract(repoArg) {
   const capped = (list) => (list.length > LABEL_CAP ? `${list.slice(0, LABEL_CAP).join(', ')}, …` : list.join(', '));
   const edges = [];
   for (const p of pairs.values()) {
-    if (p.heritage) edges.push({ from: p.from, to: p.to, kind: p.heritage, label: null, viaAttr: false });
+    if (p.heritage) edges.push({ from: p.from, to: p.to, kind: p.heritage, label: null, viaAttr: false, ...(p.generic ? { generic: true } : {}) });
     if (!p.attrs.size && !p.create && !p.ops.length) continue;
-    let label;
-    if (p.attrs.size) label = capped([...p.attrs].map(([n, m]) => `${n} ${m}`));
-    else if (p.create) label = '«create»';
-    else label = p.ops.some((o) => o) ? capped(p.ops.filter((o) => o)) : null;
+    const labelOf = (attrs) => {
+      if (attrs.length) return capped(attrs.map(([n, m]) => `${n} ${m}`));
+      if (p.create) return '«create»';
+      return p.ops.some((o) => o) ? capped(p.ops.filter((o) => o)) : null;
+    };
     const mults = new Set(p.attrs.values());
-    edges.push({ from: p.from, to: p.to, kind: 'use', label, viaAttr: p.attrs.size > 0, multiplicity: mults.size === 1 ? [...mults][0] : null });
+    const edge = { from: p.from, to: p.to, kind: 'use', label: labelOf([...p.attrs]), viaAttr: p.attrs.size > 0, multiplicity: mults.size === 1 ? [...mults][0] : null };
+    // For each type that takes this one as a type argument: the label with no attribute of that kind.
+    // `merge.mjs` takes it when the holder is a decorator of that type.
+    if (p.argOf.size) {
+      edge.asArgumentOf = Object.fromEntries([...new Set(p.argOf.values())].map((head) => [head, labelOf([...p.attrs].filter(([n]) => p.argOf.get(n) !== head))]));
+    }
+    edges.push(edge);
   }
 
   const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -615,6 +664,9 @@ export function extract(repoArg) {
     head: git(repo, 'rev-parse', '--short=7', 'HEAD'),
     types: types.sort((a, b) => byText(a.file, b.file) || a.line - b.line || byText(a.id, b.id)),
     edges: edges.sort((a, b) => byText(a.from, b.from) || byText(a.to, b.to) || byText(a.kind, b.kind)),
+    calls: [...calls.values()]
+      .map(({ from, to, ops }) => ({ from, to, label: ops.length ? capped(ops) : null }))
+      .sort((a, b) => byText(a.from, b.from) || byText(a.to, b.to)),
   };
 }
 

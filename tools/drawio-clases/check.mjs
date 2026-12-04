@@ -428,6 +428,7 @@ function scanPage(page, types, say, dataStereotypes) {
     if (role === 'legend-line') legendLines.add(cell.data.kind);
     if (role === 'legend-box') legendBoxes.add(cell.data.kind);
     if (role === 'tparams') drawnBoxes.add('template');
+    if (role === 'group' && cell.data.aggregate) drawnBoxes.add('aggregate');
     if (cell.vertex === '1' && (role === 'class' || role === 'ref')) {
       const t = types.get(cell.data.typeId);
       if (!t) {
@@ -484,7 +485,7 @@ function scanPage(page, types, say, dataStereotypes) {
     if (drawnLines.has(kind) && !legendLines.has(kind)) say('f', `${where} draws ${kind} lines but the legend omits them`);
     if (!drawnLines.has(kind) && legendLines.has(kind)) say('f', `${where} legend lists ${kind} lines that the page does not draw`);
   }
-  for (const kind of ['code', 'planned', 'ref', 'template', 'abstract', 'undesigned', ...dataStereotypes]) {
+  for (const kind of ['code', 'planned', 'ref', 'template', 'abstract', 'undesigned', 'aggregate', ...dataStereotypes]) {
     if (drawnBoxes.has(kind) && !legendBoxes.has(kind)) say('f', `${where} draws ${kind} boxes but the legend omits them`);
     if (!drawnBoxes.has(kind) && legendBoxes.has(kind)) say('f', `${where} legend lists ${kind} boxes that the page does not draw`);
   }
