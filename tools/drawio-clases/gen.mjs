@@ -99,6 +99,7 @@ const LEGEND_BOXES = {
   code: ['▭', 'solid box: a type in the code'],
   planned: ['┅', 'dashed box: a planned type («planned», «Sprint N»)'],
   ref: ['▒', 'grey box: a type that another page details'],
+  aggregate: ['╍', 'frame with long dark dashes: the boundary of one aggregate'],
   template: ['⌐', 'small dashed box: type parameters'],
   abstract: ['<i>A</i>', 'italic: abstract class or operation'],
   undesigned: ['∅', 'members not designed yet: a planned class that no view details'],
@@ -322,12 +323,15 @@ const cmpList = (a, b) => {
 const dirname = (file) => file.split('/').slice(0, -1).join('/') || '.';
 
 // groupOf returns the group of one page entry: its key, its sort key and its label.
-// A reference box sits in the group of its part. A code type sits in the group of its source folder.
+// A reference box sits in the group of its part. A type of an aggregate sits in the group of its aggregate,
+// which comes first in its part. Any other code type sits in the group of its source folder.
 function groupOf(e, ctx) {
   const t = e.type;
   const pi = ctx.partIndex.get(t.part);
   const part = ctx.model.parts[pi];
   if (e.role === 'ref') return { key: `ref|${t.part}`, sort: [1, pi, ''], label: `${part.title} · detailed on page ${pi + 2}` };
+  const a = ctx.aggregateOf.get(t.id);
+  if (a) return { key: `${t.part}|aggregate ${a.root}`, sort: [0, pi, ` ${String(a.index).padStart(3, '0')}`], label: a.title, aggregate: a.root };
   if (t.file) {
     const folder = dirname(t.file);
     return { key: `${t.part}|${folder}`, sort: [0, pi, folder], label: `${part.title} · ${folder}` };
@@ -344,8 +348,8 @@ function buildBands(entries, ctx, allLayers) {
     if (!inLayer.length && !allLayers) continue;
     const groups = new Map();
     for (const e of inLayer) {
-      const { key, sort, label } = groupOf(e, ctx);
-      if (!groups.has(key)) groups.set(key, { key, sort, label, entries: [] });
+      const { key, sort, label, aggregate = null } = groupOf(e, ctx);
+      if (!groups.has(key)) groups.set(key, { key, sort, label, aggregate, entries: [] });
       groups.get(key).entries.push(e);
     }
     const list = [...groups.values()].sort((a, b) => cmpList(a.sort, b.sort));
@@ -1077,6 +1081,7 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
     if (e.role === 'class' && (e.type.abstract || (e.type.ops ?? []).some((o) => o.abstract))) boxKinds.add('abstract');
     if (e.role === 'class' && isUndesigned(e.type)) boxKinds.add('undesigned');
     for (const m of DATA_STEREOTYPES) if (e.role === 'class' && (e.type.stereotypes ?? []).includes(m)) boxKinds.add(m);
+    if (e.role === 'class' && ctx.aggregateOf.has(e.type.id)) boxKinds.add('aggregate');
   }
 
   const cells = [];
@@ -1127,18 +1132,22 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
     );
     for (const g of band.groups) {
       // The group cell is the border of the group. Its label sits at the top left.
+      // The border of an aggregate has long dark dashes (rules of classes.md of the repository).
+      const border = g.aggregate
+        ? { ink: INK, line: `strokeColor=${INK};strokeWidth=2;dashed=1;dashPattern=12 6;`, data: { role: 'group', aggregate: g.aggregate } }
+        : { ink: layer.stroke, line: `strokeColor=${layer.stroke};strokeWidth=1;`, data: { role: 'group' } };
       soft.push({ x: g.ax, y: g.ay, w: textWidth(g.label, FONT, true) + 20, h: 24 });
       cells.push(
         vertexXml({
           id: groupCellId(pid, g.key),
           label: escHtml(g.label),
-          style: `rounded=0;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontColor=${layer.stroke};strokeColor=${layer.stroke};strokeWidth=1;fillColor=none;`,
+          style: `rounded=0;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontColor=${border.ink};${border.line}fillColor=none;`,
           parent: bandId,
           x: g.ax,
           y: g.ay - band.y,
           w: g.w,
           h: g.h,
-          data: { role: 'group' },
+          data: border.data,
         }),
       );
       for (const f of g.frames) {
@@ -1227,11 +1236,18 @@ function contextOf(model) {
     if (!partIndex.has(t.part)) throw new Error(`type "${t.id}" has the unknown part "${t.part}"`);
   }
   const byId = new Map(model.types.map((t) => [t.id, t]));
+  const aggregateOf = new Map();
+  (model.aggregates ?? []).forEach(({ root, title, members }, index) => {
+    for (const id of [root, ...members]) {
+      if (!byId.has(id)) throw new Error(`aggregate ${root} names the type "${id}", which the model does not have`);
+      aggregateOf.set(id, { root, title, index });
+    }
+  });
   for (const e of model.edges) {
     if (!byId.has(e.from) || !byId.has(e.to)) throw new Error(`edge ${e.from} -> ${e.to} names a type that the model does not have`);
     if (!EDGE_KIND[e.kind]) throw new Error(`edge ${e.from} -> ${e.to} has the unknown kind "${e.kind}"`);
   }
-  return { model: { ...model, parts }, partIndex };
+  return { model: { ...model, parts }, partIndex, aggregateOf };
 }
 
 // pagesOf lists the pages: page 1 with every type, then one page for each part.

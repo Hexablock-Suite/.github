@@ -15,7 +15,7 @@ Each HexaBlock repository keeps its own files in `docs/architecture/`:
 | File | Content |
 |---|---|
 | `classes.drawio` | the diagram that `gen.mjs` writes |
-| `classes.config.json` | the config of `merge.mjs`: folders and views to layers and parts, patterns, stereotypes |
+| `classes.config.json` | the config of `merge.mjs`: folders and views to layers and parts, patterns, stereotypes, aggregates |
 | `classes.layout.json` | the layout file: the fixed order of groups and boxes (`MODEL.md`, «Layout file») |
 | `scenarios.json` | the extensibility scenarios: what one kind of change adds, implements and edits (`MODEL.md`, «Scenario file») |
 
@@ -99,6 +99,12 @@ The layout keeps order only, because a fixed position breaks when a new class ar
 - A value use of a top-level `const` that holds a value and no function, in the same file or imported, uses the model types of the type of that value. `PASSWORD_LENGTH.contains(…)` with `PASSWORD_LENGTH = Range.of(…)` uses `Range` and `CharacterCount`. A `typeof` type query of the `const` gives no use.
 - `views.mjs` reads the class views. A box or a line that no code type or code use has becomes planned.
 
+`extract.mjs` also lists the calls of an operation, such as `request.username.read()`. A call draws no line. It only confirms a use line of a view: when a member calls an operation of the type and the code has no other use of it, the line is in the code and its label names the member.
+
+A realization that a view draws to a type alias is in the code when the alias is one binding of an interface, such as `type ProtectedSync = SessionUseCase<Input>`, and the class realizes that interface with its own type parameters only, as `SessionAspect<TInput> implements SessionUseCase<TInput>` does. A union is no binding, and a class that binds a concrete type realizes no other binding.
+
+A decorator holds the type that it wraps. A type argument of that type is no attribute of the decorator: for `inner: UseCase<Result<T>>`, only `UseCase` gets the line of `inner`, and the use of `Result` carries the operations that name it.
+
 `merge.mjs` keeps a `const` or a `component` only when a view draws it. It places each code type by the folders of the config.
 A declaration of `app/` that no folder holds is no code type: a view box of its name stays a planned type, as before the tool read `app/`, and its code lines stay out. Each one that is exported or that a view draws prints one `warning:` line. A route is exported. It does not fail the run.
 
@@ -118,6 +124,7 @@ node scenarios.mjs <scenarios.json> <model.json> <repo-root> <out-dir>
 `check.mjs` reads `classes.config.json` next to the `.drawio` file when no config is given, for the stereotypes of `stereotypeFor`.
 For a diagram at `docs/architecture/classes.drawio`, that is the same file that `merge.mjs` reads.
 The map `stereotypes` of the config names the stereotype of a code class with operations. The merge report lists a name of `stereotypeFor` or `stereotypes` that matches no class of its kind under «Config stereotypes that do not apply».
+The list `aggregates` of the config names each aggregate: `{ "root": "User", "title": "Aggregate · User", "members": ["PasswordHash"] }`. The tool does not compute the members. A name that is no type, a member outside the layer or the part of its root, and a type in two aggregates are violations, so `merge.mjs` exits 1.
 `merge.mjs` prints one `warning:` line on stderr for each declaration of `app/` that no folder of the config holds and that is exported or that a view draws. A view box of its name stays a planned type, and the warning does not change the exit code.
 `gen.mjs` prints one `warning:` line on stderr for each page, group or type of the layout file that the model does not have, and exits 0.
 `pin.mjs` prints one `warning:` line on stderr for each box that sits outside its group, and exits 0.
@@ -131,6 +138,8 @@ The tools use Node built-ins only. The page builder in `page/` is the one except
   Each band title gives the Clean name of its layer, then the name of its source folder: `LAYER 1 · ENTITIES / DOMAIN`, `LAYER 2 · USE CASES / APPLICATION`, `LAYER 3 · INTERFACE ADAPTERS / ADAPTERS` and `LAYER 4 · FRAMEWORKS AND DRIVERS / INFRASTRUCTURE`.
   A band groups its types by part, then by source folder. A planned type sits in the group «<part> · planned».
   A group has a thin border and its label at the top left.
+- The root and the members of an aggregate of the config sit in one group of their own, first in their part, in place of their folder groups. Its border has long dark dashes, and its label is the `title` of the aggregate. A reference box stays in the reference group of its part.
+  A box shows once on a page, so leave a value that two aggregates hold out of both lists, and name it in the titles.
 - A group with 12 boxes or more is large. A large group, and a group alone in its band, takes the full width of the band.
 - Inside a large group of class boxes, the boxes of one view sit in one frame. The frame title names the view, for example `view engine-1-turn`.
   Each type has one home view: the view of its `views` array that the most boxes of the group share. A tie goes to the first view name.
@@ -194,6 +203,7 @@ The tools use Node built-ins only. The page builder in `page/` is the one except
 | aggregation, composition | hollow or filled diamond at the holder, attribute and multiplicity near the far end, 2 px; a Decorator aggregation carries the role and the multiplicity instead, for example `decorate 1` |
 | planned line | the style and width of its kind in grey, and the word `planned` in the label |
 | group | thin border in the layer color, label at the top left |
+| aggregate frame | the group of one aggregate: dark border of 2 px with long dashes, the title of the config at the top left; legend row `aggregate` |
 | view frame | rounded panel in a light tint of the layer, title `view <name>` |
 
 Every line goes from class cell to class cell. Dashed lines stay reserved for implements.
@@ -210,7 +220,7 @@ The light ink of a use line is darker than the grey of a planned line.
 | `ref` | a reference box | `typeId`, `kind`, `status`, `layer` |
 | `tparams` | the type parameter box, a child of its class | `typeId` |
 | `band` | a layer band | `layer` |
-| `group` | the border and label of a group | none |
+| `group` | the border and label of a group | `aggregate`, the root id, only on the group of an aggregate |
 | `frame` | the frame of one view inside a large group | `view` |
 | `legend`, `legend-line`, `legend-box` | the legend and its rows | `kind` on a row |
 

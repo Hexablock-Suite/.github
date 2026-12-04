@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extract } from '../extract.mjs';
-import { merge } from '../merge.mjs';
+import { checkModel, merge } from '../merge.mjs';
 import { parseView } from '../views.mjs';
 
 const MERGE = fileURLToPath(new URL('../merge.mjs', import.meta.url));
@@ -57,7 +57,12 @@ const ZONE_FILL = { 1: '#f9f4dc', 2: '#efe7f8', 3: '#e2ebf8', 4: '#cfdcf3' };
 // The texts sit just above the line, so they label it.
 function viewHtml(from, to, kind, texts = [], layer = 2) {
   const box = (n, x) => `<!-- Class: ${n} -->\n<rect x="${x}" y="100" width="120" height="60" fill="#ffffff"/>\n<text x="${x + 60}" y="118" font-weight="600">${n}</text>`;
-  const marker = kind === 'use' ? 'marker-end="url(#m-open)"' : `marker-start="url(#m-${kind === 'aggregation' ? 'diamond-hollow' : 'diamond-filled'})"`;
+  const marker =
+    kind === 'use'
+      ? 'marker-end="url(#m-open)"'
+      : kind === 'implements'
+        ? 'marker-end="url(#m-triangle)" stroke-dasharray="5,4"'
+        : `marker-start="url(#m-${kind === 'aggregation' ? 'diamond-hollow' : 'diamond-filled'})"`;
   const labels = texts.map((t, i) => `<text x="${200 + i * 50}" y="126">${t}</text>`).join('\n');
   return [
     '<svg><defs></defs>',
@@ -764,4 +769,125 @@ test('#6: a planned layer 4 type of a view mapped to a layer 3 part goes to the 
   assert.deepEqual(where('HttpGateway'), { layer: 3, part: 'adapters', status: 'planned' });
   // A code type takes its part from its folder.
   assert.deepEqual(where('HttpRepo'), { layer: 3, part: 'adapters', status: 'code' });
+});
+
+const aliasRepo = () =>
+  miniRepo({
+    'src/use-case.ts': 'export interface UseCase<TIn, TOut> {\n  execute(request: TIn): TOut;\n}\n',
+    'src/session.ts': [
+      "import type { UseCase } from './use-case';",
+      'export type SessionUseCase<TIn> = UseCase<TIn, string>;',
+      'export type ProtectedSync = SessionUseCase<number>;',
+      'export type EitherPort = SessionUseCase<number> | null;',
+      'export class SessionAspect<TIn> implements SessionUseCase<TIn> {',
+      '  execute(request: TIn): string {',
+      '    return String(request);',
+      '  }',
+      '}',
+      'export class TextOnly implements SessionUseCase<string> {',
+      '  execute(request: string): string {',
+      '    return request;',
+      '  }',
+      '}',
+      '',
+    ].join('\n'),
+  });
+
+test('api#362: a view realization of an alias of the interface that a generic class implements is in the code', needsTypeScript, () => {
+  const views = [
+    view('flow-1', 'SessionAspect', 'ProtectedSync', 'implements'),
+    // The class binds a concrete type, so it implements no other binding of the interface.
+    view('flow-2', 'TextOnly', 'ProtectedSync', 'implements'),
+    // A union is no binding of one interface.
+    view('flow-3', 'SessionAspect', 'EitherPort', 'implements'),
+  ];
+  const { model } = merge(extract(aliasRepo()), views, config());
+  assert.deepEqual(edgesOf(model, 'SessionAspect', 'ProtectedSync').map(pick), [{ kind: 'implements', label: null, pattern: null, status: 'code' }]);
+  assert.deepEqual(edgesOf(model, 'TextOnly', 'ProtectedSync').map(pick), [{ kind: 'implements', label: null, pattern: null, status: 'planned' }]);
+  assert.deepEqual(edgesOf(model, 'SessionAspect', 'EitherPort').map(pick), [{ kind: 'implements', label: null, pattern: null, status: 'planned' }]);
+  // With no view, the code draws no line to the alias.
+  assert.deepEqual(edgesOf(merge(extract(aliasRepo()), [], config()).model, 'SessionAspect', 'ProtectedSync'), []);
+});
+
+const callRepo = () =>
+  miniRepo({
+    'src/attempt.ts': 'export class Attempt {\n  read(): string {\n    return "a";\n  }\n}\n',
+    'src/other.ts': 'export class Other {\n  read(): string {\n    return "o";\n  }\n}\n',
+    'src/request.ts': "import type { Attempt } from './attempt';\nimport type { Other } from './other';\nexport interface Request {\n  readonly username: Attempt;\n  readonly other: Other;\n}\n",
+    'src/login.ts': "import type { Request } from './request';\nexport class Login {\n  execute(request: Request): void {\n    request.username.read();\n    void request.other;\n  }\n}\n",
+  });
+
+test('api#362: a view use line is in the code when a member calls an operation of the type through a member of another object', needsTypeScript, () => {
+  const views = [view('flow-1', 'Login', 'Attempt', 'use', ['asks']), view('flow-2', 'Login', 'Other', 'use', ['asks'])];
+  const { model } = merge(extract(callRepo()), views, config());
+  assert.deepEqual(edgesOf(model, 'Login', 'Attempt').map(pick), [{ kind: 'use', label: 'execute()', pattern: null, status: 'code' }]);
+  // Login reads the member of type Other and calls none of its operations.
+  assert.deepEqual(edgesOf(model, 'Login', 'Other').map(pick), [{ kind: 'use', label: 'asks', pattern: null, status: 'planned' }]);
+  // With no view, such a call draws no line.
+  assert.deepEqual(edgesOf(merge(extract(callRepo()), [], config()).model, 'Login', 'Attempt'), []);
+});
+
+const wrapperRepo = () =>
+  miniRepo({
+    'src/port.ts': 'export interface Port<T> {\n  run(): T;\n}\n',
+    'src/outcome.ts': 'export class Outcome<T> {\n  constructor(readonly value: T) {}\n}\n',
+    'src/aspect.ts': [
+      "import type { Port } from './port';",
+      "import type { Outcome } from './outcome';",
+      'export class Aspect<T> {',
+      '  constructor(private readonly inner: Port<Outcome<T>>) {}',
+      '  run(): Outcome<T> {',
+      '    return this.inner.run();',
+      '  }',
+      '}',
+      '',
+    ].join('\n'),
+  });
+
+test('api#362: a type argument of the wrapped type of a decorator is no attribute of the decorator', needsTypeScript, () => {
+  const views = [view('uc-1-contract', 'Aspect', 'Port', 'aggregation', ['decorate', '1'])];
+  const { model } = merge(extract(wrapperRepo()), views, config({ 'Aspect->Port': 'Decorator' }));
+  assert.deepEqual(edgesOf(model, 'Aspect', 'Port').map(pick), [{ kind: 'aggregation', label: 'decorate 1', pattern: 'Decorator', status: 'code' }]);
+  // The use that stays carries the operation that names the type argument.
+  assert.deepEqual(edgesOf(model, 'Aspect', 'Outcome').map(pick), [{ kind: 'use', label: 'run()', pattern: null, status: 'code' }]);
+});
+
+test('previous behavior: a type argument keeps the attribute label when the holder is no decorator of the wrapping type', needsTypeScript, () => {
+  const { model } = merge(extract(wrapperRepo()), [], config());
+  assert.deepEqual(edgesOf(model, 'Aspect', 'Outcome').map(pick), [{ kind: 'use', label: 'inner 1', pattern: null, status: 'code' }]);
+});
+
+const aggregateConfig = (aggregates) => ({
+  repo: 'mini',
+  parts: [{ id: 'core', title: 'Core', layers: [1, 2] }],
+  views: {},
+  folders: [
+    { path: 'src/domain/', layer: 1, part: 'core' },
+    { path: 'src/', layer: 2, part: 'core' },
+  ],
+  patterns: {},
+  aggregates,
+});
+const aggregateCode = () => {
+  const at = (name, file) => ({ ...codeType(name), file });
+  return code([at('Basket', 'src/domain/basket/basket.ts'), at('Item', 'src/domain/shared/item.ts'), at('Order', 'src/domain/order/order.ts'), at('Checkout', 'src/checkout.ts')], []);
+};
+
+test('api#362: merge keeps the aggregates of the config in the model', () => {
+  const aggregates = [{ root: 'Basket', title: 'Aggregate · Basket', members: ['Item'] }];
+  const { model } = merge(aggregateCode(), [], aggregateConfig(aggregates));
+  assert.deepEqual(model.aggregates, aggregates);
+  assert.deepEqual(checkModel(model), []);
+  // A config with no aggregates gives a model with no such key.
+  assert.equal('aggregates' in merge(aggregateCode(), [], config()).model, false);
+});
+
+test('api#362: an aggregate of the config that names an unknown type, another layer or a type of another aggregate is a violation', () => {
+  const violationsOf = (aggregates) => checkModel(merge(aggregateCode(), [], aggregateConfig(aggregates)).model);
+  const basket = (members) => ({ root: 'Basket', title: 'Aggregate · Basket', members });
+  assert.deepEqual(violationsOf([basket(['Ghost'])]), ['invariant 6: aggregate Basket: "Ghost" is not a type']);
+  assert.deepEqual(violationsOf([basket(['Checkout'])]), ['invariant 6: aggregate Basket: "Checkout" is not in the layer and part of the root']);
+  assert.deepEqual(violationsOf([basket(['Item']), { root: 'Order', title: 'Aggregate · Order', members: ['Item'] }]), [
+    'invariant 6: aggregate Order: "Item" is already in the aggregate Basket',
+  ]);
 });

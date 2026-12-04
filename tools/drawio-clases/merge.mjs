@@ -11,7 +11,7 @@
 // The default config is <repo-root>/docs/architecture/classes.config.json. It maps folders and views to layers and parts.
 // The first form prints one `warning:` line on stderr for each exported or drawn declaration of app/ that no folder
 // of the config holds. A view box of its name stays a planned type, and the warning does not change the exit code.
-// The second form checks one model against the five invariants of MODEL.md.
+// The second form checks one model against the six invariants of MODEL.md.
 // It prints each violation on one line and exits 1 when it finds one.
 
 import fs from 'node:fs';
@@ -25,7 +25,7 @@ const DIAMONDS = new Set(['aggregation', 'composition']);
 // The multiplicity follows it, for example `decorate 1`. Any other pattern keeps its label.
 const ROLE_LABELS = { Decorator: 'decorate' };
 
-// Return the list of violations of the five invariants of MODEL.md.
+// Return the list of violations of the six invariants of MODEL.md.
 export function checkModel(model) {
   const out = [];
   const types = model.types ?? [];
@@ -80,6 +80,19 @@ export function checkModel(model) {
     if (compareEdges(edges[i - 1], edges[i]) > 0) {
       const e = edges[i];
       out.push(`invariant 4: edge ${e.from} -> ${e.to} (${e.kind}) sorts before its predecessor`);
+    }
+  }
+
+  // Invariant 6: each type of an aggregate exists, sits in the layer and part of the root, and is in one aggregate only.
+  const holder = new Map();
+  for (const a of model.aggregates ?? []) {
+    const root = byId.get(a.root);
+    for (const id of [a.root, ...a.members]) {
+      const t = byId.get(id);
+      if (!t) out.push(`invariant 6: aggregate ${a.root}: "${id}" is not a type`);
+      else if (root && (t.layer !== root.layer || t.part !== root.part)) out.push(`invariant 6: aggregate ${a.root}: "${id}" is not in the layer and part of the root`);
+      else if (holder.has(id)) out.push(`invariant 6: aggregate ${a.root}: "${id}" is already in the aggregate ${holder.get(id)}`);
+      else holder.set(id, a.root);
     }
   }
 
@@ -356,6 +369,20 @@ export function merge(code, views, cfg) {
   };
   const byId = new Map(types.map((t) => [t.id, t]));
 
+  // The head of an alias that is one binding of another type, such as `SessionUseCase` of `SessionUseCase<A, B>`, or null.
+  // An alias such as `A<B> | null` is no binding.
+  const boundHead = (alias) => {
+    const text = alias?.trim() ?? '';
+    const head = text.match(/^([A-Za-z_$][\w$]*)\s*(<|$)/);
+    if (!head) return null;
+    let depth = 0;
+    for (let i = head[1].length; i < text.length; i++) {
+      if (text[i] === '<') depth++;
+      else if (text[i] === '>' && text[i - 1] !== '=' && --depth === 0 && i !== text.length - 1) return null;
+    }
+    return head[1];
+  };
+
   // Group the code lines and the view lines by pair.
   const pairs = new Map();
   const pairOf = (from, to) => {
@@ -365,6 +392,8 @@ export function merge(code, views, cfg) {
   };
   // A code line of a homeless declaration is dropped: the planned type of its name takes only the view lines.
   const homeless = new Set(code.types.filter(isHomeless).map((t) => t.id));
+  // The calls of an operation, by pair. A call is no line of the code: it only confirms a use line that a view draws.
+  const calls = new Map((code.calls ?? []).filter((c) => !homeless.has(c.from) && !homeless.has(c.to)).map((c) => [`${c.from}|${c.to}`, c]));
   for (const e of code.edges) {
     if (!byId.has(e.from) || !byId.has(e.to) || homeless.has(e.from) || homeless.has(e.to)) continue;
     const p = pairOf(e.from, e.to);
@@ -414,7 +443,16 @@ export function merge(code, views, cfg) {
     return null;
   };
 
+  // A realization of an alias is in the code when the class realizes the bound interface with its own type parameters.
+  // `SessionAspect<T> implements SessionUseCase<T>` realizes `type ProtectedSync = SessionUseCase<number>`.
+  const realizesAlias = (from, to) => {
+    const head = boundHead(byId.get(to).alias);
+    if (!head) return false;
+    return [...pairs.values()].some((p) => p.from === from && byId.get(p.to).name === head && p.codeHeritage?.kind === 'implements' && p.codeHeritage.generic);
+  };
+
   const edges = [];
+  const codeUses = new Map(); // use edge -> the code use behind it
   for (const p of pairs.values()) {
     let heritage = null;
     if (p.codeHeritage) {
@@ -425,7 +463,8 @@ export function merge(code, views, cfg) {
       // The code decides that the dependency exists. A view can still read a use as a heritage,
       // for example an alias that binds the parameters of UseCase.
       const kind = p.viewHeritage[0].kind;
-      heritage = { from: p.from, to: p.to, kind, label: null, pattern: null, status: p.codeUse ? 'code' : 'planned', views: viewNames(p.viewHeritage) };
+      const inCode = !!p.codeUse || (kind === 'implements' && realizesAlias(p.from, p.to));
+      heritage = { from: p.from, to: p.to, kind, label: null, pattern: null, status: inCode ? 'code' : 'planned', views: viewNames(p.viewHeritage) };
       if (p.codeUse) notes.kinds.push(`${p.from} -> ${p.to}: the code has a use, ${viewNames(p.viewHeritage).join(', ')} draw ${kind}; the model keeps ${kind} with status code`);
     }
     let assoc = null;
@@ -434,6 +473,8 @@ export function merge(code, views, cfg) {
       // The code gives the multiplicity of a pair that the code holds.
       const label = labelOf(d, p.codeUse.label, p.codeUse.multiplicity);
       assoc = { from: p.from, to: p.to, kind: d?.kind ?? 'use', label, pattern: d?.pattern ?? null, status: 'code', views: viewNames(p.viewAssoc) };
+    } else if (p.viewAssoc.length && p.viewAssoc.every((l) => l.kind === 'use') && calls.has(`${p.from}|${p.to}`)) {
+      assoc = { from: p.from, to: p.to, kind: 'use', label: calls.get(`${p.from}|${p.to}`).label, pattern: null, status: 'code', views: viewNames(p.viewAssoc) };
     } else if (p.viewAssoc.length) {
       const d = diamondFor(p, p.viewAssoc, true);
       // The view gives the multiplicity of a planned pair: its own text, or the last word of the label.
@@ -449,6 +490,15 @@ export function merge(code, views, cfg) {
     }
     if (heritage) edges.push(heritage);
     if (assoc) edges.push(assoc);
+    if (assoc?.kind === 'use' && p.codeUse) codeUses.set(assoc, p.codeUse);
+  }
+
+  // A decorator holds the type that it wraps. A type argument of that type is no attribute of the decorator,
+  // so the use of that argument loses the attribute and keeps its other label.
+  const wrapped = edges.filter((e) => e.kind === 'aggregation' && e.pattern === 'Decorator' && e.status === 'code');
+  for (const [edge, use] of codeUses) {
+    const d = wrapped.find((w) => w.from === edge.from && use.asArgumentOf?.[w.to] !== undefined);
+    if (d) edge.label = use.asArgumentOf[d.to];
   }
 
   notes.renames = renameCandidates(types, edges, drawn);
@@ -506,12 +556,16 @@ export function merge(code, views, cfg) {
   }
 
   const partIndex = new Map(partIds.map((id, i) => [id, i]));
+  // The aggregates of the config name types. checkModel() reports a name that no type has.
+  const typeIdOf = (name) => types.find((t) => t.name === name)?.id ?? name;
+  const aggregates = (cfg.aggregates ?? []).map((a) => ({ root: typeIdOf(a.root), title: a.title, members: a.members.map(typeIdOf) }));
   const model = {
     repo: code.repo,
     head: code.head,
     parts: cfg.parts.map(({ id, title }) => ({ id, title })),
     types: types.sort((a, b) => compareTypes(a, b, partIndex)),
     edges: edges.sort(compareEdges),
+    ...(aggregates.length ? { aggregates } : {}),
   };
   const unresolved = views.flatMap((v) => v.unresolved);
   return { model, notes, unresolved };

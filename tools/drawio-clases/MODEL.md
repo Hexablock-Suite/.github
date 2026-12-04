@@ -25,6 +25,8 @@ A part should hold the types of one layer.
 A part over two layers can put its planned group `<part>|planned` in two bands of page 1. On another part page, it can put its reference group `ref|<part>` in two bands.
 These two groups then get one cell id, and check (g) of `check.mjs` fails.
 
+`aggregates` is present only when the config lists aggregates. Each one is `{ "root": "User", "title": "Aggregate · User", "members": ["PasswordHash"] }`: the id of the root, the label of its frame and the ids of its members. `gen.mjs` draws one group for each one.
+
 ## Type
 
 | Field | Value |
@@ -64,6 +66,10 @@ The generator prints it with its «Sprint N», or with «planned» when the view
 | `status` | `code` when the code has the dependency at `head`. `planned` when only a view draws it. |
 | `views` | The view files that draw the edge. Empty for an edge that only the code has. |
 
+A use line that only a view draws has the status `code` when a member of `from` calls an operation that `to` declares. Its `label` names that member.
+A realization that only a view draws to a type alias has the status `code` when the alias is one binding of an interface and `from` realizes that interface with its own type parameters only.
+A `use` from a decorator to a type argument of the type that it wraps carries no name of that attribute.
+
 ## Layout file
 
 The layout file is optional. It fixes the order of the class diagram across generations.
@@ -91,7 +97,7 @@ Each repository keeps it at `docs/architecture/classes.layout.json`, next to `cl
 | `pages` | One entry per page, by page id: `all-classes` for page 1, `part-<part id>` for a part page. |
 | page entry | One entry per layer band, by layer `"1"` to `"4"`. |
 | band entry | The groups of the band, in order. Each group is `{ "group", "types" }`. |
-| `group` | The group key of `gen.mjs`: `<part>|<source folder>` for code types, `<part>|planned` for planned types, `ref|<part>` for the reference boxes of a part page. A key is unique inside one band of one page. |
+| `group` | The group key of `gen.mjs`: `<part>|aggregate <root id>` for the types of an aggregate, `<part>|<source folder>` for other code types, `<part>|planned` for planned types, `ref|<part>` for the reference boxes of a part page. A key is unique inside one band of one page. |
 | `types` | Type ids of the group, in order. `gen.mjs` places them left to right and wraps them into rows. |
 
 Rules:
@@ -160,3 +166,4 @@ Rules:
 3. The model has at most one edge for each pair of `from`, `to` and `kind`. A pair with `implements` or `extends` has no `use` edge too.
 4. Types sort by `layer` from 4 to 1, then `part`, `file` and `name`. Edges sort by `from`, `to` and `kind`.
 5. The model has no timestamp, so the same commits always give the same bytes.
+6. Each type of an aggregate, its root included, is a type of the model, sits in the layer and the part of the root, and is in one aggregate only.
