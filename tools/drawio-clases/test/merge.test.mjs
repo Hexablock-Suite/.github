@@ -366,6 +366,91 @@ test('#196: a helper of another file that gives a receiver object uses its recei
   ]);
 });
 
+// The type of the model with this id.
+const typeOf = (c, id) => c.types.find((t) => t.id === id);
+
+test('api#362: a union of literals and aliases of literal unions lists every value, in the order of the source', needsTypeScript, () => {
+  // The fixture has the shape of LevelProblem: a client code alias, then literals.
+  const c = extract(miniRepo(filesOf(MINI_REPO)));
+  const t = typeOf(c, 'ProgressProblem');
+  assert.equal(t.kind, 'union');
+  assert.deepEqual(t.values, ["'invalid-score'", "'invalid-key'", "'unknown-user'", "'invalid-stamp'", "'invalid-total'"]);
+  assert.equal(t.alias, null);
+});
+
+test('api#362: a union member that is an alias, a nested alias, an imported alias or an indexed access of an as const array expands in place', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      'src/domain/colors.ts': "export type Primary = 'red' | 'blue';\n",
+      'src/domain/mix.ts': [
+        "import type { Primary } from './colors';",
+        '',
+        "const SIZES = [1, 2, -3] as const;",
+        "const NAMES = ['ann', 'bob'] as const satisfies readonly string[];",
+        "type Warm = 'orange' | Primary;",
+        "type One = 'single';",
+        '',
+        "export type Mix = 'first' | Warm | (typeof SIZES)[number] | (One) | (typeof NAMES)[number] | Primary | 'last';",
+        '',
+      ].join('\n'),
+    }),
+  );
+  const t = typeOf(c, 'Mix');
+  assert.equal(t.kind, 'union');
+  // The values of the source order. A value that two members share shows once.
+  assert.deepEqual(t.values, ["'first'", "'orange'", "'red'", "'blue'", '1', '2', '-3', "'single'", "'ann'", "'bob'", "'last'"]);
+  assert.equal(t.alias, null);
+  // The use lines of the aliases stay as they were before the union expanded.
+  assert.deepEqual(usesFrom(c, 'Mix'), [
+    { to: 'One', label: null, viaAttr: false, multiplicity: null },
+    { to: 'Primary', label: null, viaAttr: false, multiplicity: null },
+    { to: 'Warm', label: null, viaAttr: false, multiplicity: null },
+  ]);
+});
+
+test('previous behavior: a union with a member that is no literal union stays a type alias with its uses', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      'src/domain/holder.ts': 'export interface Holder {\n  readonly n: number;\n}\n',
+      'src/domain/odd.ts': [
+        "import type { Holder } from './holder';",
+        '',
+        "const LOOSE = ['a', 'b'];",
+        "const MIXED = ['a', String(1)] as const;",
+        "type Wide = string;",
+        "type Boxed<T> = T | 'x';",
+        "enum Kind { A, B }",
+        "type Cycle = Back | 'c';",
+        "type Back = Cycle | 'd';",
+        '',
+        "export type WithInterface = 'a' | Holder;",
+        "export type WithString = 'a' | Wide;",
+        "export type WithLoose = 'a' | (typeof LOOSE)[number];",
+        "export type WithMixed = 'a' | (typeof MIXED)[number];",
+        "export type WithGeneric = 'a' | Boxed<'y'>;",
+        "export type WithEnum = 'a' | Kind;",
+        "export type WithCycle = 'a' | Cycle;",
+        "export type Plain = 'p' | 'q' | 'p';",
+        '',
+      ].join('\n'),
+    }),
+  );
+  const shape = (id) => {
+    const { kind, values, alias } = typeOf(c, id);
+    return { kind, values, alias };
+  };
+  assert.deepEqual(shape('WithInterface'), { kind: 'type', values: [], alias: "'a' | Holder" });
+  assert.deepEqual(shape('WithString'), { kind: 'type', values: [], alias: "'a' | Wide" });
+  assert.deepEqual(shape('WithLoose'), { kind: 'type', values: [], alias: "'a' | (typeof LOOSE)[number]" });
+  assert.deepEqual(shape('WithMixed'), { kind: 'type', values: [], alias: "'a' | (typeof MIXED)[number]" });
+  assert.deepEqual(shape('WithGeneric'), { kind: 'type', values: [], alias: "'a' | Boxed<'y'>" });
+  assert.deepEqual(shape('WithEnum'), { kind: 'type', values: [], alias: "'a' | Kind" });
+  assert.deepEqual(shape('WithCycle'), { kind: 'type', values: [], alias: "'a' | Cycle" });
+  // A union of literals only keeps its values as written.
+  assert.deepEqual(shape('Plain'), { kind: 'union', values: ["'p'", "'q'", "'p'"], alias: null });
+  assert.deepEqual(usesFrom(c, 'WithInterface'), [{ to: 'Holder', label: null, viaAttr: false, multiplicity: null }]);
+});
+
 // The files copy the credential limits of hexablock-api (#224 there): a Range of CharacterCount in a top-level const.
 const rangeFiles = {
   'src/domain/shared/ordered.ts': 'export interface Ordered<T> {\n  isAfter(other: T): boolean;\n}\n',

@@ -44,8 +44,8 @@ These two groups then get one cell id, and check (g) of `check.mjs` fails.
 | `typeParams` | `[{ "name", "constraint", "default" }]`, the UML template parameters. |
 | `attrs` | `[{ "vis", "name", "type", "static", "readonly", "optional" }]`. `vis` is `+`, `-` or `#`. The attributes of a `component` are its props: each property or method signature that the source declares for its first parameter. A method signature gives a function type, for example `(at: Coord) => void`. |
 | `ops` | `[{ "vis", "name", "typeParams", "params", "ret", "abstract", "static" }]`. `typeParams` holds the operation's own type parameters in the shape of the type's `typeParams`, and is `[]` when it has none. `params` is a list of `"name: Type"`. `ret` is `null` only for a constructor. |
-| `values` | The literals of a `union` or the members of an `enum`. |
-| `alias` | The aliased type text of a `type` that is not an object or a literal union, else `null`. |
+| `values` | The literals of a `union` or the members of an `enum`. A type alias is a `union` when every member of its union is a literal, a reference to an alias that resolves to literals, or `(typeof LIST)[number]` of an `as const` array of literals. `values` then lists the literals in the order of the source, once each. Its use lines to the aliases stay. |
+| `alias` | The aliased type text of a `type` that is not an object or a literal union, else `null`. A union with one member that no literal resolves, such as an interface, a generic alias or an enum, stays a `type` with its text here. |
 | `views` | The view files that draw the type, for example `["engine-1-turn"]`. |
 | `requirement` | The requirement ID that a view prints under a use case, for example `"APP-FR-02"`, else `null`. |
 

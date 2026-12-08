@@ -191,6 +191,47 @@ export function extract(repoArg) {
     return null;
   };
 
+  // The first declaration of a name node that passes the test, else null.
+  const declarationOf = (nameNode, test) => {
+    let sym = checker.getSymbolAtLocation(nameNode);
+    if (sym && sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym);
+    return sym?.declarations?.find(test) ?? null;
+  };
+
+  // The literals of a type node, in the order of the source, or null when a part of it is no literal.
+  // A literal, a parenthesized type and a union of such parts resolve.
+  // So does a reference to a plain alias of such a type, and `(typeof LIST)[number]` when LIST is an `as const` array of literals.
+  // A generic alias, an enum, an interface and a cycle give null.
+  // `path` holds the aliases that the walk is inside, so a cycle ends.
+  const literalsOf = (tn, path = new Set()) => {
+    if (ts.isLiteralTypeNode(tn)) return [tn.getText()];
+    if (ts.isParenthesizedTypeNode(tn)) return literalsOf(tn.type, path);
+    if (ts.isUnionTypeNode(tn)) {
+      const parts = tn.types.map((x) => literalsOf(x, path));
+      return parts.every((p) => p) ? parts.flat() : null;
+    }
+    if (ts.isTypeReferenceNode(tn) && !tn.typeArguments) {
+      const decl = declarationOf(ts.isQualifiedName(tn.typeName) ? tn.typeName.right : tn.typeName, ts.isTypeAliasDeclaration);
+      if (!decl || decl.typeParameters || path.has(decl)) return null;
+      return literalsOf(decl.type, new Set(path).add(decl));
+    }
+    if (ts.isIndexedAccessTypeNode(tn) && tn.indexType.kind === ts.SyntaxKind.NumberKeyword) {
+      let query = tn.objectType;
+      while (ts.isParenthesizedTypeNode(query)) query = query.type;
+      if (!ts.isTypeQueryNode(query) || !ts.isIdentifier(query.exprName)) return null;
+      const decl = declarationOf(query.exprName, ts.isVariableDeclaration);
+      const unwrap = (e) => (e && (ts.isParenthesizedExpression(e) || ts.isSatisfiesExpression(e)) ? unwrap(e.expression) : e);
+      const asConst = unwrap(decl?.initializer);
+      if (!asConst || !ts.isAsExpression(asConst) || !ts.isConstTypeReference(asConst.type)) return null;
+      const list = unwrap(asConst.expression);
+      if (!ts.isArrayLiteralExpression(list)) return null;
+      const isLiteral = (e) =>
+        ts.isStringLiteral(e) || ts.isNumericLiteral(e) || (ts.isPrefixUnaryExpression(e) && e.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(e.operand));
+      return list.elements.every(isLiteral) ? list.elements.map((e) => e.getText()) : null;
+    }
+    return null;
+  };
+
   // The function of a top-level function declaration, or of a top-level `const` that holds a function, else null.
   const moduleFunctionOf = (d) => {
     if (ts.isFunctionDeclaration(d)) return d.body && ts.isSourceFile(d.parent) ? d : null;
@@ -614,9 +655,14 @@ export function extract(repoArg) {
       }
     } else if (ts.isTypeAliasDeclaration(node)) {
       const tn = node.type;
-      if (ts.isUnionTypeNode(tn) && tn.types.every((x) => ts.isLiteralTypeNode(x))) {
+      const literals = ts.isUnionTypeNode(tn) ? literalsOf(tn) : null;
+      if (literals) {
         t.kind = 'union';
-        t.values = tn.types.map((x) => x.getText());
+        // A union of written literals keeps its values as they stand. An expanded alias can repeat a value, so that union lists it once.
+        const written = tn.types.every((x) => ts.isLiteralTypeNode(x));
+        t.values = written ? literals : [...new Set(literals)];
+        // The use lines of the aliases stay, as they were before the union expanded.
+        if (!written) useIn(id, refsIn(tn), null);
       } else if (ts.isTypeLiteralNode(tn)) {
         t.kind = 'type';
         readObjectMembers(t, tn.members);
