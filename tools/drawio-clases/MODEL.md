@@ -14,6 +14,8 @@ This file is the contract between those scripts. Change it before you change the
 { "repo": "hexablock-app", "head": "64dee55", "parts": [], "types": [], "edges": [] }
 ```
 
+`head` is the short id of the commit that `extract.mjs` read. It ends with `-dirty` when `merge.mjs --working-tree` read an uncommitted change of `src/` or `app/`.
+
 `parts` lists the parts in page order. Each part is `{ "id": "engine", "title": "Engine" }`.
 
 | Repository | Part ids, in page order |

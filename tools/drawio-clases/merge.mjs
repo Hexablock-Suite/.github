@@ -733,15 +733,18 @@ function main(argv) {
     console.log(`${argv[1]}: ${violations.length} violation(s)`);
     process.exit(violations.length ? 1 : 0);
   }
+  // --working-tree also reads the uncommitted changes of src/ and app/ (extract.mjs).
+  const workingTree = argv.includes('--working-tree');
+  argv = argv.filter((a) => a !== '--working-tree');
   const ci = argv.indexOf('--config');
   const cfgArg = ci >= 0 ? argv[ci + 1] : null;
   const [repoArg, outDir] = argv.filter((a, i) => ci < 0 || (i !== ci && i !== ci + 1));
   if (!repoArg || !outDir || (ci >= 0 && !cfgArg)) {
-    console.error('usage: node merge.mjs <repo-root> <out-dir> [--config <config.json>]\n       node merge.mjs --check <model.json>');
+    console.error('usage: node merge.mjs <repo-root> <out-dir> [--config <config.json>] [--working-tree]\n       node merge.mjs --check <model.json>');
     process.exit(2);
   }
   const { cfgPath, cfg } = readConfig(repoArg, cfgArg);
-  const code = extract(repoArg);
+  const code = extract(repoArg, { workingTree });
   if (code.repo !== cfg.repo) throw new Error(`config ${cfgPath} is for ${cfg.repo}, the repository is ${code.repo}`);
   const { model, notes, unresolved } = merge(code, parseViews(repoArg), cfg);
   for (const w of notes.warnings) console.error(`warning: ${w}`);

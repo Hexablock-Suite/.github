@@ -23,6 +23,7 @@ Each HexaBlock repository keeps its own files in `docs/architecture/`:
 
 You need Node 24 and a clone of the target repository with its dependencies installed (`merge.mjs` loads its `typescript`).
 The `src/` and `app/` of that clone must have no uncommitted change, because the model comes from `HEAD`.
+`merge.mjs --working-tree` reads an uncommitted change too, for a check that runs before a commit. The `head` of that model ends with `-dirty`, so write no `classes.drawio` from it.
 In the commands, `<repo>` is the root of that clone and `<out>` is a scratch directory outside it.
 
 1. Clone this repository and go to the tool.
@@ -115,7 +116,7 @@ A declaration of `app/` that no folder holds is no code type: a view box of its 
 ## Commands
 
 ```sh
-node merge.mjs <repo-root> <out-dir> [--config <config.json>]
+node merge.mjs <repo-root> <out-dir> [--config <config.json>] [--working-tree]
 node merge.mjs --check <model.json>
 node gen.mjs <model.json> <out.drawio> [--layout <layout.json>]
 node pin.mjs <edited.drawio> <model.json> <layout.json>
@@ -151,7 +152,7 @@ The text has no commit id and no line number. So only a change of the model chan
 
 Each generated file starts with one comment line. The export removes a file with that line that the model no longer gives. It removes no other file.
 `--check` writes nothing. It prints one `stale:` line for each file that differs, is missing or is extra, and ends with exit code 1.
-A product repository keeps these files in `docs/architecture/classes/text/` and runs the check in its `verify`.
+A product repository keeps these files in `docs/architecture/classes/text/` and runs the check in its `verify`. Its script calls `merge.mjs --working-tree`, so the check also reads a change that no commit holds yet.
 
 No test of this tool parses the output with Mermaid, because the tools use Node built-ins only. Before a change of `mermaid.mjs` reaches `main`, draw the output of both product models with the Mermaid library.
 

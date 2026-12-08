@@ -695,6 +695,16 @@ test('A2: the default export of each route of app/ is a code type of kind compon
   assert.throws(() => extract(repo), /\/app has uncommitted changes; the model must come from HEAD/);
 });
 
+test('extract reads an uncommitted change when the caller asks for the working tree, and the head then says dirty', needsTypeScript, () => {
+  const repo = miniRepo(routeFiles);
+  // A clean tree keeps the plain head.
+  assert.match(extract(repo, { workingTree: true }).head, /^[0-9a-f]{7}$/);
+  writeFileSync(path.join(repo, 'app', 'index.tsx'), 'export default function StartScreen() {\n  return null;\n}\n');
+  const c = extract(repo, { workingTree: true });
+  assert.equal(c.types.some((t) => t.id === 'StartScreen'), true);
+  assert.match(c.head, /^[0-9a-f]{7}-dirty$/);
+});
+
 test('A2: each exported or drawn declaration of app/ with no folder in the config prints one warning line, its view box stays a planned type, and the run does not fail', needsTypeScript, () => {
   // GameScreen and RouteParams have a view box. HomeScreen has none, but a route is exported.
   // STONE is a private object of a route file that no view draws, so it gives no warning.
