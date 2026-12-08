@@ -81,6 +81,7 @@ The layout keeps order only, because a fixed position breaks when a new class ar
 | 4 | `gen.mjs` | the model and the optional layout file | one uncompressed multi-page `.drawio` file |
 | 5 | `check.mjs` | the `.drawio` file and the model | the notation violations, exit 1 when there is one |
 | 6 | `render.mjs` | the `.drawio` file | one PNG per page, for a visual look |
+| - | `mermaid.mjs` | the model | one Markdown file per class view and per part, with Mermaid class diagrams (see «Text») |
 | - | `pin.mjs` | a `.drawio` file that a person edited, and the model | the layout file |
 | - | `scenarios.mjs` | the scenario file, the model and the repository | the scenario violations, exit 1 when there is one; else `<repo>.scenarios.json` |
 | - | `page/export.mjs` | the built page site | one PNG per scenario: `<repo key>-<scenario id>.png` (see «Render») |
@@ -120,6 +121,7 @@ node gen.mjs <model.json> <out.drawio> [--layout <layout.json>]
 node pin.mjs <edited.drawio> <model.json> <layout.json>
 node check.mjs <out.drawio> <model.json> [<config.json>]
 node render.mjs <out.drawio> <png-dir>
+node mermaid.mjs <model.json> <out-dir> [--check]
 node scenarios.mjs <scenarios.json> <model.json> <repo-root> <out-dir>
 ```
 
@@ -134,6 +136,24 @@ The list `aggregates` of the config names each aggregate: `{ "root": "User", "ti
 `merge.mjs` lists the code classes with no operation, and their stereotypes, under «Types with no operation» in `planned-report-<repo>.md`. An interface with no operation keeps «interface» alone, so the list leaves it out.
 The tools use Node built-ins only. The page builder in `page/` is the one exception (see «Page»).
 `gen.mjs` writes no timestamp and no random id, so the same model always gives the same bytes.
+
+## Text
+
+`mermaid.mjs` writes the model as Mermaid class diagrams in Markdown files. People and agents read them as text, and GitHub draws each diagram.
+
+- `README.md` is the index. It explains the arrows.
+- `view-<view id>.md` draws one class view: the types of the view, the ends of its lines and the lines that the view draws.
+- `part-<part id>.md` draws each type of one part once, with its members. One diagram holds one group of page 1: an aggregate, a source folder or the planned types. A line to a type of another diagram is in a list under the diagram.
+
+A diagram draws at most 24 types with their members. A larger view draws names only. A larger group has more than one diagram.
+A member keeps its text through the entity codes of Mermaid: `#lt;` draws `<`, `#123;` draws `{` and `#40;` draws `(`.
+The text has no commit id and no line number. So only a change of the model changes a file, and the same model always gives the same bytes.
+
+Each generated file starts with one comment line. The export removes a file with that line that the model no longer gives. It removes no other file.
+`--check` writes nothing. It prints one `stale:` line for each file that differs, is missing or is extra, and ends with exit code 1.
+A product repository keeps these files in `docs/architecture/classes/text/` and runs the check in its `verify`.
+
+No test of this tool parses the output with Mermaid, because the tools use Node built-ins only. Before a change of `mermaid.mjs` reaches `main`, draw the output of both product models with the Mermaid library.
 
 ## Pages
 
