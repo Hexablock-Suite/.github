@@ -83,6 +83,7 @@ The layout keeps order only, because a fixed position breaks when a new class ar
 | 5 | `check.mjs` | the `.drawio` file and the model | the notation violations, exit 1 when there is one |
 | 6 | `render.mjs` | the `.drawio` file | one PNG per page, for a visual look |
 | - | `mermaid.mjs` | the model | one Markdown file per class view and per part, with Mermaid class diagrams (see «Text») |
+| - | `d2.mjs` | the model | one D2 file per class view (see «D2») |
 | - | `pin.mjs` | a `.drawio` file that a person edited, and the model | the layout file |
 | - | `scenarios.mjs` | the scenario file, the model and the repository | the scenario violations, exit 1 when there is one; else `<repo>.scenarios.json` |
 | - | `page/export.mjs` | the built page site | one PNG per scenario: `<repo key>-<scenario id>.png` (see «Render») |
@@ -123,6 +124,7 @@ node pin.mjs <edited.drawio> <model.json> <layout.json>
 node check.mjs <out.drawio> <model.json> [<config.json>]
 node render.mjs <out.drawio> <png-dir>
 node mermaid.mjs <model.json> <out-dir> [--check]
+node d2.mjs <model.json> <out-dir> [--check]
 node scenarios.mjs <scenarios.json> <model.json> <repo-root> <out-dir>
 ```
 
@@ -155,6 +157,19 @@ Each generated file starts with one comment line. The export removes a file with
 A product repository keeps these files in `docs/architecture/classes/text/` and runs the check in its `verify`. Its script calls `merge.mjs --working-tree`, so the check also reads a change that no commit holds yet.
 
 No test of this tool parses the output with Mermaid, because the tools use Node built-ins only. Before a change of `mermaid.mjs` reaches `main`, draw the output of both product models with the Mermaid library.
+
+### D2
+
+`d2.mjs` writes each class view as one D2 file. GitHub shows a D2 file as text and does not draw it. The program `d2` draws it.
+
+- `README.md` is the index. It explains the containers, the rows and the lines.
+- `view-<view id>.d2` draws one class view, with the members of each type. It names its layout engine, `elk`, so `d2 view-<view id>.d2 view-<view id>.svg` needs no option.
+
+D2 has no file for a part. A type that no view draws is in the Mermaid part files only.
+Each id and each text is in quotes, so D2 reads no keyword in a type with a name such as `label`. A backslash keeps a backslash, a double quote and a dollar sign.
+D2 has no italic row, no underlined row and no open arrowhead. So «abstract» and «static» mark a member, and a use has the arrowhead that D2 names `arrow`.
+D2 draws a `+` in front of a row with no visibility sign, such as a value of a union.
+The export and `--check` work as for `mermaid.mjs`, and the two scripts share that code in `textout.mjs`. Each output has its own folder: a product repository keeps the D2 files in `docs/architecture/classes/d2/`.
 
 ## Pages
 
