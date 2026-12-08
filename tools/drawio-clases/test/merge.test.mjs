@@ -402,9 +402,9 @@ test('api#362: a union member that is an alias, a nested alias, an imported alia
   assert.equal(t.alias, null);
   // The use lines of the aliases stay as they were before the union expanded.
   assert.deepEqual(usesFrom(c, 'Mix'), [
-    { to: 'One', label: null, viaAttr: false, multiplicity: null },
-    { to: 'Primary', label: null, viaAttr: false, multiplicity: null },
-    { to: 'Warm', label: null, viaAttr: false, multiplicity: null },
+    { to: 'One', label: 'uses', viaAttr: false, multiplicity: null },
+    { to: 'Primary', label: 'uses', viaAttr: false, multiplicity: null },
+    { to: 'Warm', label: 'uses', viaAttr: false, multiplicity: null },
   ]);
 });
 
@@ -448,7 +448,7 @@ test('previous behavior: a union with a member that is no literal union stays a 
   assert.deepEqual(shape('WithCycle'), { kind: 'type', values: [], alias: "'a' | Cycle" });
   // A union of literals only keeps its values as written.
   assert.deepEqual(shape('Plain'), { kind: 'union', values: ["'p'", "'q'", "'p'"], alias: null });
-  assert.deepEqual(usesFrom(c, 'WithInterface'), [{ to: 'Holder', label: null, viaAttr: false, multiplicity: null }]);
+  assert.deepEqual(usesFrom(c, 'WithInterface'), [{ to: 'Holder', label: 'uses', viaAttr: false, multiplicity: null }]);
 });
 
 // The files copy the credential limits of hexablock-api (#224 there): a Range of CharacterCount in a top-level const.
@@ -975,4 +975,100 @@ test('api#362: an aggregate of the config that names an unknown type, another la
   assert.deepEqual(violationsOf([basket(['Item']), { root: 'Order', title: 'Aggregate · Order', members: ['Item'] }]), [
     'invariant 6: aggregate Order: "Item" is already in the aggregate Basket',
   ]);
+});
+
+test('api#377: a use line that comes only from a type alias gets the label uses', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      'src/domain/item.ts': 'export class Item {\n  constructor(readonly n: number) {}\n}\n',
+      'src/domain/aliases.ts': [
+        "import { Item } from './item';",
+        '',
+        "type Primary = 'red' | 'blue';",
+        '',
+        // A non-literal union keeps its aliased text.
+        'export type ItemList = readonly Item[];',
+        // A union of aliases expands, and its use lines stay.
+        "export type Mix = 'first' | Primary;",
+        '',
+      ].join('\n'),
+    }),
+  );
+  assert.deepEqual(usesFrom(c, 'ItemList'), [{ to: 'Item', label: 'uses', viaAttr: false, multiplicity: null }]);
+  assert.deepEqual(usesFrom(c, 'Mix'), [{ to: 'Primary', label: 'uses', viaAttr: false, multiplicity: null }]);
+});
+
+test('api#377: a collection attribute has the multiplicity 0..*, never a bare *', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      'src/domain/item.ts': 'export class Item {\n  constructor(readonly n: number) {}\n}\n',
+      'src/domain/shelf.ts': [
+        "import { Item } from './item';",
+        '',
+        'export class Shelf {',
+        '  readonly list: Item[] = [];',
+        '  readonly pair: readonly [Item, Item] = [new Item(1), new Item(2)];',
+        '  private readonly byKey = new Map<string, Item>();',
+        '}',
+        '',
+      ].join('\n'),
+    }),
+  );
+  assert.deepEqual(usesFrom(c, 'Shelf'), [{ to: 'Item', label: 'list 0..*, pair 0..*, byKey 0..*', viaAttr: true, multiplicity: '0..*' }]);
+});
+
+test('previous behavior: an attribute that is no collection keeps the multiplicity 1 or 0..1', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      'src/domain/item.ts': 'export class Item {\n  constructor(readonly n: number) {}\n}\n',
+      'src/domain/desk.ts': [
+        "import { Item } from './item';",
+        '',
+        'export class Desk {',
+        '  constructor(readonly first: Item, readonly spare?: Item, readonly last: Item | null = null) {}',
+        '}',
+        '',
+      ].join('\n'),
+    }),
+  );
+  assert.deepEqual(usesFrom(c, 'Desk'), [{ to: 'Item', label: 'first 1, spare 0..1, last 0..1', viaAttr: true, multiplicity: null }]);
+});
+
+// A code line of a collection attribute, and one use line that a view draws on the same pair.
+const manyCode = (label = 'figure 0..*', multiplicity = '0..*') =>
+  code([codeType('FitSection'), codeType('Figure')], [{ from: 'FitSection', to: 'Figure', kind: 'use', label, viaAttr: true, multiplicity }]);
+
+test('api#377: a view that draws 1..* for a collection that the code holds gives the model 1..*', () => {
+  // The view prints the multiplicity as its own text, or as the last word of the label.
+  for (const texts of [['figure', '1..*'], ['figure 1..*']]) {
+    const { model } = merge(manyCode(), [view('fit-1-section', 'FitSection', 'Figure', 'use', texts)], config());
+    assert.deepEqual(edgesOf(model, 'FitSection', 'Figure').map(pick), [{ kind: 'use', label: 'figure 1..*', pattern: null, status: 'code' }], texts.join(' '));
+  }
+  // A diamond with a role keeps the role and takes the multiplicity.
+  const decorated = merge(manyCode('inner 0..*'), [view('fit-2-deco', 'FitSection', 'Figure', 'aggregation', ['inner 1..*'])], config({ 'FitSection->Figure': 'Decorator' }));
+  assert.deepEqual(edgesOf(decorated.model, 'FitSection', 'Figure').map(pick), [{ kind: 'aggregation', label: 'decorate 1..*', pattern: 'Decorator', status: 'code' }]);
+  // Only the attribute that the view names takes 1..*.
+  const two = merge(manyCode('figure 0..*, spare 0..*', '0..*'), [view('fit-3-two', 'FitSection', 'Figure', 'use', ['spare 1..*'])], config());
+  assert.deepEqual(edgesOf(two.model, 'FitSection', 'Figure').map(pick), [{ kind: 'use', label: 'figure 0..*, spare 1..*', pattern: null, status: 'code' }]);
+});
+
+test('previous behavior: a view never widens a multiplicity of the code, and the code keeps 0..* against a view that draws 0..* or *', () => {
+  const draw = (c, texts) => edgesOf(merge(c, [view('fit-4-keep', 'FitSection', 'Figure', 'use', texts)], config()).model, 'FitSection', 'Figure').map(pick);
+  assert.deepEqual(draw(manyCode('figure 1', '1'), ['figure', '1..*']), [{ kind: 'use', label: 'figure 1', pattern: null, status: 'code' }]);
+  assert.deepEqual(draw(manyCode('figure 0..1', '0..1'), ['figure', '1..*']), [{ kind: 'use', label: 'figure 0..1', pattern: null, status: 'code' }]);
+  assert.deepEqual(draw(manyCode(), ['figure', '0..*']), [{ kind: 'use', label: 'figure 0..*', pattern: null, status: 'code' }]);
+  assert.deepEqual(draw(manyCode(), ['figure', '*']), [{ kind: 'use', label: 'figure 0..*', pattern: null, status: 'code' }]);
+});
+
+test('api#377: a use line that a view draws with no label gets uses, and the use line of a component stays empty', () => {
+  const planned = (holderKind) =>
+    edgesOf(merge(code([codeType('FitSection', holderKind), codeType('Figure')], []), [view('fit-6-bare', 'FitSection', 'Figure', 'use', [])], config()).model, 'FitSection', 'Figure').map(pick);
+  assert.deepEqual(planned('class'), [{ kind: 'use', label: 'uses', pattern: null, status: 'planned' }]);
+  assert.deepEqual(planned('component'), [{ kind: 'use', label: null, pattern: null, status: 'planned' }]);
+});
+
+test('api#377: a planned line that a view draws with a bare * gets 0..*', () => {
+  const planned = (texts) => edgesOf(merge(code([codeType('FitSection'), codeType('Figure')], []), [view('fit-5-planned', 'FitSection', 'Figure', 'use', texts)], config()).model, 'FitSection', 'Figure').map(pick);
+  assert.deepEqual(planned(['cells', '*']), [{ kind: 'use', label: 'cells 0..*', pattern: null, status: 'planned' }]);
+  assert.deepEqual(planned(['cells 1..*']), [{ kind: 'use', label: 'cells 1..*', pattern: null, status: 'planned' }]);
 });

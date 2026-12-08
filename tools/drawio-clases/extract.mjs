@@ -29,7 +29,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Collection types give the multiplicity `*` to the attribute that holds them.
+// A type alias names the types that it uses, and no operation uses them.
+// Its use line carries the verb that the hand-drawn views write for a use with no attribute.
+const ALIAS_USE = 'uses';
+
+// Collection types give the multiplicity `0..*` to the attribute that holds them.
 const COLLECTIONS = new Set([
   'Array',
   'ReadonlyArray',
@@ -376,7 +380,7 @@ export function extract(repoArg) {
     return out;
   };
 
-  // The UML multiplicity of an attribute: `*` for a collection, `0..1` for an optional value, else `1`.
+  // The UML multiplicity of an attribute: `0..*` for a collection, `0..1` for an optional value, else `1`.
   const multiplicity = (node, typeNode, optional) => {
     let many = false;
     let maybe = optional;
@@ -398,7 +402,7 @@ export function extract(repoArg) {
         else if (checker.isArrayType(p) || checker.isTupleType(p) || COLLECTIONS.has(p.getSymbol()?.name)) many = true;
       }
     }
-    return many ? '*' : maybe ? '0..1' : '1';
+    return many ? '0..*' : maybe ? '0..1' : '1';
   };
 
   const visibility = (node) => {
@@ -662,14 +666,14 @@ export function extract(repoArg) {
         const written = tn.types.every((x) => ts.isLiteralTypeNode(x));
         t.values = written ? literals : [...new Set(literals)];
         // The use lines of the aliases stay, as they were before the union expanded.
-        if (!written) useIn(id, refsIn(tn), null);
+        if (!written) useIn(id, refsIn(tn), ALIAS_USE);
       } else if (ts.isTypeLiteralNode(tn)) {
         t.kind = 'type';
         readObjectMembers(t, tn.members);
       } else {
         t.kind = 'type';
         t.alias = clean(tn.getText());
-        useIn(id, refsIn(tn), null);
+        useIn(id, refsIn(tn), ALIAS_USE);
       }
     } else if (ts.isEnumDeclaration(node)) {
       t.kind = 'enum';
