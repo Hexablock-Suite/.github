@@ -898,8 +898,9 @@ function routeEdges(edges, rects, hard, soft, bounds) {
 
 // bestSpot scans one label form along a line and returns its best place.
 // A place on a box costs most, a place on a title or another label costs less.
+// A place on the arrowhead of its own line costs more than any distance from the wanted fraction.
 // A place far from the wanted fraction, beside the line, on a vertical segment or in a wrapped form costs a little.
-function bestSpot(pts, want, lines, form, boxes, titles, placed) {
+function bestSpot(pts, want, lines, form, boxes, titles, placed, tip = null) {
   const w = Math.max(...lines.map((l) => textWidth(l, 11))) + 8;
   const h = lines.length * 14 + 2;
   const lens = pts.slice(1).map((p, k) => Math.abs(p.x - pts[k].x) + Math.abs(p.y - pts[k].y));
@@ -922,7 +923,7 @@ function bestSpot(pts, want, lines, form, boxes, titles, placed) {
         const onBox = boxes.reduce((a, b) => a + overlapArea(rect, b), 0);
         const onLabel = titles.reduce((a, b) => a + overlapArea(rect, b), 0) + placed.reduce((a, b) => a + overlapArea(rect, b), 0);
         const score =
-          (onBox ? 1e6 + onBox : 0) + (onLabel ? 1000 + onLabel : 0) + Math.abs(s / total - want) + (flat ? 0 : 0.2) + (dx || dy ? 0.3 : 0) + form * 0.5;
+          (onBox ? 1e6 + onBox : 0) + (onLabel ? 1000 + onLabel : 0) + (tip && overlapArea(rect, tip) ? 100 : 0) + Math.abs(s / total - want) + (flat ? 0 : 0.2) + (dx || dy ? 0.3 : 0) + form * 0.5;
         if (!best || score < best.score) best = { score, s, total, rect, onBox, onLabel, dx, dy, lines };
       }
     }
@@ -931,10 +932,30 @@ function bestSpot(pts, want, lines, form, boxes, titles, placed) {
   return best;
 }
 
+// The label of an attribute use ends in a multiplicity. isAttr() of page/src/box-text.js reads the same rule.
+const ATTR_LABEL = / (1|\*|0\.\.1|\d+\.\.(\d+|\*))$/;
+
+// arrowTip gives the rectangle that the arrowhead of a use line covers, at the end of its last segment.
+const ARROW_LENGTH = 13;
+const ARROW_HALF_WIDTH = 3;
+function arrowTip(pts) {
+  const a = pts[pts.length - 2];
+  const b = pts[pts.length - 1];
+  const back = { x: b.x - Math.sign(b.x - a.x) * ARROW_LENGTH, y: b.y - Math.sign(b.y - a.y) * ARROW_LENGTH };
+  return {
+    x: Math.min(b.x, back.x) - ARROW_HALF_WIDTH,
+    y: Math.min(b.y, back.y) - ARROW_HALF_WIDTH,
+    w: Math.abs(b.x - back.x) + 2 * ARROW_HALF_WIDTH,
+    h: Math.abs(b.y - back.y) + 2 * ARROW_HALF_WIDTH,
+  };
+}
+
 // placeLabels puts each line label on a segment of its own line, clear of every box and every other label.
 // A label can also sit just beside a vertical segment, or just above or below a horizontal one.
 // A label that finds no clear place on one line can wrap after each ", " and before each " · ".
 // A use label sits near the middle. A diamond label sits near the far end, where it names the attribute.
+// A use label that ends in a multiplicity names an attribute too, so it sits near the far end as well.
+// There the arrowhead is, so such a label also keeps clear of it. A verb label keeps its place.
 // It counts the labels that touch a box and the labels that touch another label or a title.
 function placeLabels(edges, routes, hard, soft, labelOf, stats) {
   const placed = [];
@@ -945,10 +966,12 @@ function placeLabels(edges, routes, hard, soft, labelOf, stats) {
     const text = labelOf(e);
     route.labelX = null;
     if (!text) continue;
-    const want = e.kind === 'aggregation' || e.kind === 'composition' ? 0.8 : 0.5;
+    const attrUse = e.kind === 'use' && ATTR_LABEL.test(e.label ?? '');
+    const want = e.kind === 'aggregation' || e.kind === 'composition' || attrUse ? 0.8 : 0.5;
+    const tip = attrUse ? arrowTip(route.pts) : null;
     let best = null;
     for (const [form, lines] of labelForms(text).entries()) {
-      const spot = bestSpot(route.pts, want, lines, form, boxes, titles, placed);
+      const spot = bestSpot(route.pts, want, lines, form, boxes, titles, placed, tip);
       if (spot && (!best || spot.score < best.score)) best = spot;
     }
     if (!best) best = { s: 0, total: 0, rect: null, onBox: 0, onLabel: 0, dx: 0, dy: 0, lines: [text] };

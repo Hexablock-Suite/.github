@@ -7,7 +7,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { absBoxes, labelText, parseXml, readPages } from '../check.mjs';
+import { absBoxes, edgePolyline, labelText, parseXml, readPages } from '../check.mjs';
+import { textWidth } from '../gen.mjs';
 import { merge } from '../merge.mjs';
 
 const DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -535,4 +536,84 @@ test('api#362: check.mjs fails when the legend omits the aggregate frame', () =>
   const r = run('check.mjs', [broken, modelFile]);
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /draws aggregate boxes but the legend omits them/);
+});
+
+// labelXOf gives the position of the label of one line on its edge: -1 at the source, 0 in the middle, 1 at the target.
+function labelXOf(file, from, to, kind) {
+  const xml = readFileSync(file, 'utf8');
+  const m = new RegExp(`id="all-classes~edge-${from}-${to}-${kind}"[^>]*><mxGeometry x="(-?[0-9.]+)"`).exec(xml);
+  assert.ok(m, `no label position for ${from} -> ${to} (${kind})`);
+  return Number(m[1]);
+}
+
+// The mini model with the label of one use line changed.
+function generateWithLabel(from, to, label) {
+  const model = JSON.parse(readFileSync(MINI, 'utf8'));
+  model.edges.find((e) => e.from === from && e.to === to && e.kind === 'use').label = label;
+  const modelFile = writeJson('label.model.json', model);
+  const out = tmp('label.drawio');
+  const r = run('gen.mjs', [modelFile, out]);
+  assert.equal(r.status, 0, r.stderr);
+  return out;
+}
+
+test('api#377: gen.mjs puts the label of a use line that ends in a multiplicity near the target end', () => {
+  const { out } = generate();
+  // The label of an attribute use sits at 0.8 of the line, which is 0.6 on the scale of draw.io.
+  assert.ok(labelXOf(out, 'PlayController', 'PlayGame', 'use') > 0.4);
+  assert.ok(labelXOf(out, 'PlayGame', 'Engine', 'use') > 0.4);
+  for (const label of ['items 0..*', 'items 1..*', 'items 0..1']) {
+    const x = labelXOf(generateWithLabel('PlayController', 'PlayGame', label), 'PlayController', 'PlayGame', 'use');
+    assert.ok(x > 0.4, `${label} at ${x}`);
+  }
+});
+
+test('previous behavior: gen.mjs keeps the label of a use line that is only a verb or an operation near the middle', () => {
+  const { out } = generate();
+  assert.ok(Math.abs(labelXOf(out, 'PlayGame', 'MoveRequest', 'use')) < 0.2);
+  for (const label of ['uses', 'execute()', '«create»']) {
+    const x = labelXOf(generateWithLabel('PlayController', 'PlayGame', label), 'PlayController', 'PlayGame', 'use');
+    assert.ok(Math.abs(x) < 0.2, `${label} at ${x}`);
+  }
+});
+
+test('previous behavior: gen.mjs keeps the label and the place of a diamond line near the target end', () => {
+  const { out } = generate();
+  const xml = readFileSync(out, 'utf8');
+  for (const [from, to, kind, label] of [['Engine', 'Rules', 'aggregation', 'rules 1'], ['Engine', 'Phase', 'composition', 'phase 1']]) {
+    assert.match(xml, new RegExp(`id="all-classes~edge-${from}-${to}-${kind}" value="${label}"`));
+    const x = labelXOf(out, from, to, kind);
+    assert.ok(x > 0.4 && x < 0.8, `${from} -> ${to} at ${x}`);
+  }
+});
+
+test('api#377: gen.mjs keeps the label of an attribute use clear of the arrowhead, on a short line too', () => {
+  // Two boxes of one group sit in one row, and the gap between them is as short as the label allows.
+  const model = JSON.parse(readFileSync(MINI, 'utf8'));
+  model.types = model.types.filter((t) => t.id === 'Engine' || t.id === 'Phase');
+  model.edges = [{ from: 'Engine', to: 'Phase', kind: 'use', label: 'phases 0..*', pattern: null, status: 'code', views: [] }];
+  delete model.aggregates;
+  const out = tmp('short.drawio');
+  assert.equal(run('gen.mjs', [writeJson('short.model.json', model), out]).status, 0);
+  const page = readPages(parseXml(readFileSync(out, 'utf8')))[0];
+  const boxes = absBoxes(page);
+  const tested = [];
+  for (const cell of page.cells.values()) {
+    const text = cell.edge === '1' && cell.styleMap.endArrow === 'open' ? labelText(cell.label) : '';
+    if (!/ (1|0\.\.1|\d+\.\.(\d+|\*))$/.test(text) || cell.labelOffset.x || cell.labelOffset.y) continue;
+    const { pts } = edgePolyline(cell, page, boxes);
+    const lens = pts.slice(1).map((p, k) => Math.hypot(p.x - pts[k].x, p.y - pts[k].y));
+    const total = lens.reduce((a, b) => a + b, 0);
+    let at = ((Number(cell.geo.x) + 1) / 2) * total;
+    const last = lens.length - 1;
+    const k = lens.findIndex((len, i) => at <= len || i === last);
+    for (let i = 0; i < k; i += 1) at -= lens[i];
+    // Only a label on the last segment can reach the arrowhead. Half of its size along the segment plus the arrowhead must fit before the end.
+    if (k !== last) continue;
+    const flat = Math.abs(pts[k].y - pts[k + 1].y) < 1;
+    const half = flat ? (textWidth(text, 11) + 8) / 2 : 8;
+    tested.push(text);
+    assert.ok(lens[k] - at >= half + 12, `${text}: ${Math.round(lens[k] - at)} before the end, needs ${Math.round(half + 12)}`);
+  }
+  assert.ok(tested.length > 0);
 });

@@ -24,6 +24,10 @@ const DIAMONDS = new Set(['aggregation', 'composition']);
 // The role label of an aggregation, by pattern. It replaces the attribute name next to the line.
 // The multiplicity follows it, for example `decorate 1`. Any other pattern keeps its label.
 const ROLE_LABELS = { Decorator: 'decorate' };
+// A view prints a multiplicity as its own text or as the last word of a label.
+const MULTIPLICITY_END = /\s(\d+|\*|\d+\.\.(?:\d+|\*))$/;
+// The model spells a collection `0..*`, so a bare `*` of a view gets the same spelling.
+const spellMany = (text) => (text == null ? text : text.replace(/(^|\s)\*$/, (_, space) => `${space}0..*`));
 
 // Return the list of violations of the six invariants of MODEL.md.
 export function checkModel(model) {
@@ -427,6 +431,24 @@ export function merge(code, views, cfg) {
     return multiplicity ? `${role} ${multiplicity}` : role;
   };
 
+  const viewMultiplicity = (l) => l.multiplicity ?? l.label?.match(MULTIPLICITY_END)?.[1];
+  // A view that draws `1..*` for a collection that the code holds narrows the `0..*` of the code.
+  // A view that names an attribute narrows that attribute only. A view never widens `0..1` or `1`.
+  const narrowMany = (use, lines) => {
+    const drawn = lines.filter((l) => viewMultiplicity(l) === '1..*');
+    if (!drawn.length || !use.label) return { label: use.label, multiplicity: use.multiplicity };
+    const names = drawn.map((l) => (l.label ?? '').replace(MULTIPLICITY_END, '').trim());
+    const parts = use.label.split(', ');
+    const label = parts
+      .map((part) => {
+        const m = /^(.*) 0\.\.\*$/.exec(part);
+        const hit = m && (parts.length === 1 || names.some((n) => !n || n === m[1]));
+        return hit ? `${m[1]} 1..*` : part;
+      })
+      .join(', ');
+    return { label, multiplicity: use.multiplicity === '0..*' && !label.includes(' 0..*') ? '1..*' : use.multiplicity };
+  };
+
   // A diamond needs one layer for both ends and a pattern from the config (MODEL.md invariant 2).
   const diamondFor = (p, lines, viaAttr) => {
     const diamonds = lines.filter((l) => l.kind !== 'use');
@@ -471,15 +493,16 @@ export function merge(code, views, cfg) {
     if (p.codeUse) {
       const d = diamondFor(p, p.viewAssoc, p.codeUse.viaAttr);
       // The code gives the multiplicity of a pair that the code holds.
-      const label = labelOf(d, p.codeUse.label, p.codeUse.multiplicity);
+      const narrowed = narrowMany(p.codeUse, p.viewAssoc);
+      const label = labelOf(d, narrowed.label, narrowed.multiplicity);
       assoc = { from: p.from, to: p.to, kind: d?.kind ?? 'use', label, pattern: d?.pattern ?? null, status: 'code', views: viewNames(p.viewAssoc) };
     } else if (p.viewAssoc.length && p.viewAssoc.every((l) => l.kind === 'use') && calls.has(`${p.from}|${p.to}`)) {
       assoc = { from: p.from, to: p.to, kind: 'use', label: calls.get(`${p.from}|${p.to}`).label, pattern: null, status: 'code', views: viewNames(p.viewAssoc) };
     } else if (p.viewAssoc.length) {
       const d = diamondFor(p, p.viewAssoc, true);
       // The view gives the multiplicity of a planned pair: its own text, or the last word of the label.
-      const multiplicity = p.viewAssoc.map((l) => l.multiplicity ?? l.label?.match(/\s(\d+|\*|\d+\.\.(?:\d+|\*))$/)?.[1]).find(Boolean);
-      const label = labelOf(d, viewLabel(p.viewAssoc), multiplicity);
+      const multiplicity = spellMany(p.viewAssoc.map(viewMultiplicity).find(Boolean));
+      const label = labelOf(d, spellMany(viewLabel(p.viewAssoc)), multiplicity);
       assoc = { from: p.from, to: p.to, kind: d?.kind ?? 'use', label, pattern: d?.pattern ?? null, status: 'planned', views: viewNames(p.viewAssoc) };
     }
     // A pair with implements or extends keeps no use (MODEL.md invariant 3).
@@ -500,6 +523,10 @@ export function merge(code, views, cfg) {
     const d = wrapped.find((w) => w.from === edge.from && use.asArgumentOf?.[w.to] !== undefined);
     if (d) edge.label = use.asArgumentOf[d.to];
   }
+
+  // A use line has a label (MODEL.md, «Edge»). A line with none, such as a view line with no text, gets the verb `uses`.
+  // A use of a component keeps its empty label: no prop of the component holds the type.
+  for (const e of edges) if (e.kind === 'use' && !e.label && byId.get(e.from).kind !== 'component') e.label = 'uses';
 
   notes.renames = renameCandidates(types, edges, drawn);
 

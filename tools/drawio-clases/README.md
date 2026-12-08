@@ -98,6 +98,8 @@ The layout keeps order only, because a fixed position breaks when a new class ar
 - A top-level function of another file of `src/` or `app/` gives only its receiver objects, and the receiver objects of the functions that it calls. `receiveProgressOf(progress)` of a helper file gives `PlayerProgressReceiver` to the member that calls it. The tool reads no other use of a function of another file: its parameter types, its return type, its `new` calls and its values give no use.
 - A value use of a top-level `const` that holds a value and no function, in the same file or imported, uses the model types of the type of that value. `PASSWORD_LENGTH.contains(…)` with `PASSWORD_LENGTH = Range.of(…)` uses `Range` and `CharacterCount`. A `typeof` type query of the `const` gives no use.
 - A union type alias lists its literals in the order of the source, also when a member is an alias of a literal union or `(typeof LIST)[number]` of an `as const` array, such as `type LevelProblem = ClientCode | 'invalid-seed'`. A union with a member that no literal resolves stays a plain type alias.
+- A collection attribute has the multiplicity `0..*`, never a bare `*`. When a view draws the same line with `1..*`, the model takes `1..*`. A view never widens `0..1` or `1`.
+- A type alias uses the types that it names. Its use line carries the label `uses`, the verb that the hand-drawn views write for a use with no attribute. A use line that a view draws with no text gets `uses` too. No use line has an empty label, except a line of a function component that no prop holds.
 - `views.mjs` reads the class views. A box or a line that no code type or code use has becomes planned.
 
 `extract.mjs` also lists the calls of an operation, such as `request.username.read()`. A call draws no line. It only confirms a use line of a view: when a member calls an operation of the type and the code has no other use of it, the line is in the code and its label names the member.
@@ -198,7 +200,7 @@ The tools use Node built-ins only. The page builder in `page/` is the one except
 | code interface with no operation | `«interface»` alone, never `«dataType»` on top |
 | code class with operations | the stereotypes from its view boxes; the `stereotypes` map of the config can add one, such as `«value object»` for a class that no view draws. `check.mjs` does not read this map, because a `stereotypeFor` mark says why a class has no operation (rule (i)) |
 | long member | wraps into parts; each next part starts with an indent |
-| use | thin (1 px) solid line in a light ink, open arrowhead at the class it needs, label from the model in 10 px; layer `use lines` |
+| use | thin (1 px) solid line in a light ink, open arrowhead at the class it needs, label from the model in 10 px; layer `use lines`. A label that ends in a multiplicity, such as `figure 1..*`, sits near the far end, as the label of a diamond does, but clear of the arrowhead. A label that is only a verb or an operation, such as `uses` or `execute()`, sits near the middle |
 | implements | dashed line, hollow triangle, 2 px |
 | extends | solid line, hollow triangle, 2 px |
 | aggregation, composition | hollow or filled diamond at the holder, attribute and multiplicity near the far end, 2 px; a Decorator aggregation carries the role and the multiplicity instead, for example `decorate 1` |
