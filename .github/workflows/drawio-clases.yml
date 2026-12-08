@@ -1,7 +1,8 @@
 name: drawio-clases
 
 # Runs the tests of the class diagram tool.
-# The generator scripts use Node built-ins only, so their job has no install step.
+# The generator scripts use Node built-ins only, so their job installs no package.
+# One test draws the D2 output with the program d2, so the job installs that program.
 # The page builder in page/ has its own package.json. Its job installs elkjs from the lock file first.
 on:
   pull_request:
@@ -34,6 +35,11 @@ jobs:
       # One test of merge() needs the compiler, and the tool has no package.json.
       # This step puts TypeScript in the temporary folder of the runner, outside the tool.
       - run: npm install --ignore-scripts --no-save --prefix "$RUNNER_TEMP/typescript" typescript@6.0.3
+      # install-d2.sh takes one pinned release of d2 and checks its SHA-256. D2_BIN names the program for the test.
+      - name: Install d2
+        run: |
+          d2_bin="$(sh install-d2.sh "$RUNNER_TEMP/d2")"
+          echo "D2_BIN=$d2_bin" >> "$GITHUB_ENV"
       # The pattern keeps out the tests of page/, which need npm ci there.
       - run: node --test 'test/*.test.mjs'
         env:

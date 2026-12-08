@@ -83,6 +83,8 @@ The layout keeps order only, because a fixed position breaks when a new class ar
 | 5 | `check.mjs` | the `.drawio` file and the model | the notation violations, exit 1 when there is one |
 | 6 | `render.mjs` | the `.drawio` file | one PNG per page, for a visual look |
 | - | `mermaid.mjs` | the model | one Markdown file per class view and per part, with Mermaid class diagrams (see «Text») |
+| - | `d2.mjs` | the model | one D2 file per class view (see «D2») |
+| - | `d2-site.mjs` | the D2 files of each repository | the D2 text and one SVG per class view, under `d2/` of the site (see «D2») |
 | - | `pin.mjs` | a `.drawio` file that a person edited, and the model | the layout file |
 | - | `scenarios.mjs` | the scenario file, the model and the repository | the scenario violations, exit 1 when there is one; else `<repo>.scenarios.json` |
 | - | `page/export.mjs` | the built page site | one PNG per scenario: `<repo key>-<scenario id>.png` (see «Render») |
@@ -123,6 +125,9 @@ node pin.mjs <edited.drawio> <model.json> <layout.json>
 node check.mjs <out.drawio> <model.json> [<config.json>]
 node render.mjs <out.drawio> <png-dir>
 node mermaid.mjs <model.json> <out-dir> [--check]
+node d2.mjs <model.json> <out-dir> [--check]
+node d2-site.mjs <site-dir> <d2-dir>...
+sh install-d2.sh <dir>
 node scenarios.mjs <scenarios.json> <model.json> <repo-root> <out-dir>
 ```
 
@@ -135,7 +140,7 @@ The list `aggregates` of the config names each aggregate: `{ "root": "User", "ti
 `gen.mjs` prints one `warning:` line on stderr for each page, group or type of the layout file that the model does not have, and exits 0.
 `pin.mjs` prints one `warning:` line on stderr for each box that sits outside its group, and exits 0.
 `merge.mjs` lists the code classes with no operation, and their stereotypes, under «Types with no operation» in `planned-report-<repo>.md`. An interface with no operation keeps «interface» alone, so the list leaves it out.
-The tools use Node built-ins only. The page builder in `page/` is the one exception (see «Page»).
+The tools use Node built-ins only. The page builder in `page/` is the one exception (see «Page»). `d2-site.mjs` also runs the program `d2`, which `install-d2.sh` installs (see «D2»).
 `gen.mjs` writes no timestamp and no random id, so the same model always gives the same bytes.
 
 ## Text
@@ -155,6 +160,24 @@ Each generated file starts with one comment line. The export removes a file with
 A product repository keeps these files in `docs/architecture/classes/text/` and runs the check in its `verify`. Its script calls `merge.mjs --working-tree`, so the check also reads a change that no commit holds yet.
 
 No test of this tool parses the output with Mermaid, because the tools use Node built-ins only. Before a change of `mermaid.mjs` reaches `main`, draw the output of both product models with the Mermaid library.
+
+### D2
+
+`d2.mjs` writes each class view as one D2 file. GitHub shows a D2 file as text and does not draw it. The program `d2` draws it.
+
+- `README.md` is the index. It explains the containers, the rows and the lines.
+- `view-<view id>.d2` draws one class view, with the members of each type. It names its layout engine, `elk`, so `d2 view-<view id>.d2 view-<view id>.svg` needs no option.
+
+D2 has no file for a part. A type that no view draws is in the Mermaid part files only.
+Each id and each text is in quotes, so D2 reads no keyword in a type with a name such as `label`. A backslash keeps a backslash, a double quote and a dollar sign.
+D2 has no italic row, no underlined row and no open arrowhead. So «abstract» and «static» mark a member, and a use has the arrowhead that D2 names `arrow`.
+D2 draws a `+` in front of a row with no visibility sign, such as a value of a union.
+D2 reads no row of more than 518 bytes. An operation with a longer row shows `(…)` for its parameters.
+The export and `--check` work as for `mermaid.mjs`, and the two scripts share that code in `textout.mjs`. Each output has its own folder: a product repository keeps the D2 files in `docs/architecture/classes/d2/`.
+
+`d2-site.mjs` draws the D2 files of each repository into the site: `d2/<repository>/view-<view id>.svg`, the same name with `.d2`, and the index `d2/index.html`. So the site publishes the drawings at <https://hexablock-suite.github.io/.github/d2/>. A file that `d2` cannot draw stops the script with exit code 1, and the script then writes no index.
+In the site workflow, a fault of the D2 step does not hold the page back: the page deploys with no `d2/` folder, and the job `d2-drawings` fails the run.
+`install-d2.sh <dir>` downloads one release of `d2` for Linux amd64, checks its SHA-256 and prints the path of the program. The two workflows call it, so the release has one place. `D2_BIN` names the program for `d2-site.mjs` and for the test that draws the output. Without `D2_BIN`, `d2-site.mjs` runs `d2` from `PATH`.
 
 ## Pages
 
@@ -321,7 +344,8 @@ node scenarios.mjs fixtures/mini-repo/docs/architecture/scenarios.json fixtures/
 Give the pattern: a plain `node --test` there also finds the tests of `page/`, and these need `npm ci` in `page/` first.
 `node --test` in `tools/drawio-clases/page/` runs the tests of the page builder, after `npm ci` there.
 The tests of `page/test/zoom.test.mjs` and the image tests of `page/test/export.test.mjs` drive the built page in a headless Chromium. They skip on a machine with no Chromium.
-The workflow `.github/workflows/drawio-clases.yml` runs them on each pull request and push that touches the tool.
+One test of `test/d2.test.mjs` draws the D2 output with the program `d2`. It runs when `D2_BIN` names the program, and skips on a machine with no `D2_BIN`.
+The workflow `.github/workflows/drawio-clases.yml` runs them on each pull request and push that touches the tool. It installs `d2` first and sets `D2_BIN`.
 
 ## Render
 

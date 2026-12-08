@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { edge, type } from './tiny-model.mjs';
 
 const DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MINI = path.join(DIR, 'fixtures', 'mini.model.json');
@@ -25,28 +26,6 @@ const read = (dir, name) => readFileSync(path.join(dir, name), 'utf8');
 const trimmed = (text) => text.split('\n').map((l) => l.trim());
 const count = (text, needle) => text.split(needle).length - 1;
 
-const type = (id, extra = {}) => ({
-  id,
-  name: id,
-  kind: 'class',
-  abstract: false,
-  status: 'code',
-  sprint: null,
-  stereotypes: [],
-  layer: 1,
-  part: 'core',
-  file: 'src/domain/' + id + '.ts',
-  line: 7,
-  typeParams: [],
-  attrs: [],
-  ops: [],
-  values: [],
-  alias: null,
-  views: [],
-  requirement: null,
-  ...extra,
-});
-const edge = (from, to, kind, label = null, extra = {}) => ({ from, to, kind, label, pattern: null, status: 'code', views: [], ...extra });
 // modelFile writes a model with one part and gives its path.
 function modelFile(types, edges = []) {
   const file = tmp('tiny.model.json');

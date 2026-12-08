@@ -5,6 +5,7 @@ One JSON file per repository holds the class model.
 `gen.mjs` reads the model and writes one multi-page `.drawio` file.
 `check.mjs` reads the `.drawio` file and checks the notation rules.
 `mermaid.mjs` reads the model and writes Mermaid class diagrams as Markdown files.
+`d2.mjs` reads the model and writes one D2 file for each class view.
 `scenarios.mjs` checks the scenario file of a repository against the model.
 This file is the contract between those scripts. Change it before you change the shape of the model.
 
