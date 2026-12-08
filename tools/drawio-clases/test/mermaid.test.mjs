@@ -161,6 +161,21 @@ test('a member keeps its text through the entity codes of Mermaid', () => {
   }
 });
 
+test('two type ids that give one Mermaid id get distinct ids, and an id that starts with a digit gets a letter first', () => {
+  const types = ['Name@src/a.ts', 'Name_src_a_ts', 'Name#src/a.ts', '1abc'].map((id) => type(id, { name: 'Name' }));
+  const lines = trimmed(read(exported(modelFile(types)), 'part-core.md'));
+  for (const id of ['Name_src_a_ts', 'Name_src_a_ts_2', 'Name_src_a_ts_3', 'T_1abc']) {
+    assert.equal(lines.filter((l) => l === 'class ' + id + '["Name"]').length, 1, id);
+  }
+});
+
+test('the label of a line and a stereotype keep their text through the entity codes of Mermaid', () => {
+  const types = [type('A', { stereotypes: ['a>b'] }), type('B')];
+  const lines = trimmed(read(exported(modelFile(types, [edge('A', 'B', 'use', 'f<T>(){} "q" #')])), 'part-core.md'));
+  assert.ok(lines.includes('<<a#gt;b>>'));
+  assert.ok(lines.includes('A --> B : f#lt;T#gt;()#123;#125; #quot;q#quot; #35;'));
+});
+
 test('the stereotypes of a type go in one annotation', () => {
   const lines = trimmed(read(exported(MINI), 'part-core.md'));
   assert.ok(lines.includes('<<aggregate root>>'));
