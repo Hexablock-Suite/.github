@@ -176,6 +176,7 @@ D2 reads no row of more than 518 bytes. An operation with a longer row shows `(â
 The export and `--check` work as for `mermaid.mjs`, and the two scripts share that code in `textout.mjs`. Each output has its own folder: a product repository keeps the D2 files in `docs/architecture/classes/d2/`.
 
 `d2-site.mjs` draws the D2 files of each repository into the site: `d2/<repository>/view-<view id>.svg`, the same name with `.d2`, and the index `d2/index.html`. So the site publishes the drawings at <https://hexablock-suite.github.io/.github/d2/>. A file that `d2` cannot draw stops the script with exit code 1, and the script then writes no index.
+In the site workflow, a fault of the D2 step does not hold the page back: the page deploys with no `d2/` folder, and the job `d2-drawings` fails the run.
 `install-d2.sh <dir>` downloads one release of `d2` for Linux amd64, checks its SHA-256 and prints the path of the program. The two workflows call it, so the release has one place. `D2_BIN` names the program for `d2-site.mjs` and for the test that draws the output. Without `D2_BIN`, `d2-site.mjs` runs `d2` from `PATH`.
 
 ## Pages

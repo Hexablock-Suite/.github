@@ -78,6 +78,14 @@ test('a folder with no D2 file stops the script with 1', () => {
   assert.equal(r.stderr, 'error: ' + dir + ' holds no D2 file. Run d2.mjs on the model first.\n');
 });
 
+test('two folders with one name stop the script with 1, because one would write over the other', () => {
+  const site = tmp('site');
+  const r = run([site, textDir('hexablock-api', ['a-1']), textDir('hexablock-api', ['b-2'])], standIn(DRAWS));
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr, 'error: two folders have the name hexablock-api. Give each repository its own folder name.\n');
+  assert.ok(!existsSync(path.join(site, 'd2')));
+});
+
 test('a wrong call ends with 2', () => {
   const r = run([tmp('site')], standIn(DRAWS));
   assert.equal(r.status, 2);

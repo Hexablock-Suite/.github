@@ -136,7 +136,8 @@ test('a type has its stereotypes above its name, and each member is one row', ()
     '"#«abstract» area()": "number"',
     '"Root": "«aggregate root, abstract»\\nRoot" {',
     '"Kind": {',
-    String.fromCharCode(34, 39, 97, 39, 34),
+    // The value 'a' of the union, in the quotes of D2.
+    '"' + "'a'" + '"',
   ]) {
     assert.ok(lines.includes(line), line);
   }

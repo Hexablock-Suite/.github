@@ -13,6 +13,7 @@ export const clean = (s) => String(s).replace(/\s+/g, ' ').trim();
 export const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 
 // plainIds gives each type one id of letters, digits and "_" only. Mermaid reads no other id.
+// d2.mjs puts the same id in quotes. D2 needs no plain id, but a type then has one id in both outputs.
 export function plainIds(types) {
   const ids = new Map();
   const taken = new Set();

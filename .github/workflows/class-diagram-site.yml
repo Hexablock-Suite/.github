@@ -28,6 +28,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      d2: ${{ steps.d2.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,8 +98,12 @@ jobs:
         run: node export.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/site/scenarios"
       # d2.mjs writes each class view as D2 text, and the program d2 draws it. The site shows the drawings under d2/.
       # install-d2.sh takes one pinned release of d2 and checks its SHA-256.
-      # A file that d2 cannot draw stops the job here, so the site keeps its last good version.
+      # The drawings are an addition to the page. A fault of this step must not hold the page back:
+      # the job goes on, the page deploys with no d2/ folder, and the job d2-drawings turns the run red.
+      # The step draws outside the site and moves its folder in only when d2 drew each file.
       - name: Draw the class views with D2
+        id: d2
+        continue-on-error: true
         working-directory: tool/tools/drawio-clases
         run: |
           D2_BIN="$(sh install-d2.sh "$RUNNER_TEMP/d2")"
@@ -105,10 +111,23 @@ jobs:
           for repo in hexablock-api hexablock-app; do
             node d2.mjs "$RUNNER_TEMP/models/$repo.model.json" "$RUNNER_TEMP/d2-text/$repo"
           done
-          node d2-site.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/d2-text/hexablock-api" "$RUNNER_TEMP/d2-text/hexablock-app"
+          node d2-site.mjs "$RUNNER_TEMP/d2-drawn" "$RUNNER_TEMP/d2-text/hexablock-api" "$RUNNER_TEMP/d2-text/hexablock-app"
+          mv "$RUNNER_TEMP/d2-drawn/d2" "$RUNNER_TEMP/site/d2"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
+
+  # The build goes on when d2 draws no file, so the page still deploys. This job makes that fault visible.
+  d2-drawings:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail when the build drew no D2 file
+        if: needs.build.outputs.d2 != 'success'
+        run: |
+          echo "::error::The step «Draw the class views with D2» failed. The site has no d2/ folder."
+          exit 1
 
   deploy:
     needs: build

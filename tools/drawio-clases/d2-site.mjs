@@ -94,6 +94,8 @@ async function main(argv) {
     if (!files.length) throw new InputError(dir + ' holds no D2 file. Run d2.mjs on the model first.');
     return { name: path.basename(path.resolve(dir)), dir, views: files.map((n) => n.slice('view-'.length, -'.d2'.length)) };
   });
+  const twice = repos.find((r, k) => repos.findIndex((x) => x.name === r.name) !== k);
+  if (twice) throw new InputError('two folders have the name ' + twice.name + '. Give each repository its own folder name.');
   const jobs = repos.flatMap((r) => r.views.map((v) => ({ repo: r, file: 'view-' + v + '.d2' })));
   for (const r of repos) fs.mkdirSync(path.join(out, r.name), { recursive: true });
   const faults = await inParallel(jobs, async (job) => {
