@@ -21,6 +21,7 @@
 // `merge.mjs` joins this output with the class views. It also drops the local types, the
 // `const` objects and the components that no view draws.
 // The source under src/ and app/ must match HEAD. The script stops when one of them has uncommitted changes.
+// A caller that asks for the working tree gets those changes too. The head of the output then ends with "-dirty".
 // The output has no timestamp, so the same commit always gives the same bytes.
 
 import { createRequire } from 'node:module';
@@ -63,12 +64,11 @@ export function repoName(repo) {
   }
 }
 
-export function extract(repoArg) {
+export function extract(repoArg, { workingTree = false } = {}) {
   const repo = path.resolve(repoArg);
-  for (const root of ROOTS) {
-    if (git(repo, 'status', '--porcelain', '--', root) !== '') {
-      throw new Error(`${repo}/${root} has uncommitted changes; the model must come from HEAD`);
-    }
+  const dirty = ROOTS.filter((root) => git(repo, 'status', '--porcelain', '--', root) !== '');
+  if (dirty.length && !workingTree) {
+    throw new Error(`${repo}/${dirty[0]} has uncommitted changes; the model must come from HEAD`);
   }
   const require = createRequire(path.join(repo, 'package.json'));
   const ts = require('typescript');
@@ -711,7 +711,7 @@ export function extract(repoArg) {
   const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   return {
     repo: repoName(repo),
-    head: git(repo, 'rev-parse', '--short=7', 'HEAD'),
+    head: git(repo, 'rev-parse', '--short=7', 'HEAD') + (dirty.length ? '-dirty' : ''),
     types: types.sort((a, b) => byText(a.file, b.file) || a.line - b.line || byText(a.id, b.id)),
     edges: edges.sort((a, b) => byText(a.from, b.from) || byText(a.to, b.to) || byText(a.kind, b.kind)),
     calls: [...calls.values()]

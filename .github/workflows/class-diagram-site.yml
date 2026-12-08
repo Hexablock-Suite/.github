@@ -2,6 +2,7 @@ name: class-diagram-site
 
 # Publishes the class diagram page of the API and the app to GitHub Pages.
 # No product repository commits its model, so the build job computes both models from the product code.
+# The product repositories are private, and this site is public: it shows their types, members and lines to every reader.
 # A push to a product repository cannot start this workflow, so it also runs on a schedule.
 # Use «Run workflow» to publish at once after a product merge.
 on:
@@ -32,17 +33,29 @@ jobs:
         with:
           path: tool
           persist-credentials: false
-      # The two product repositories are public, so these steps need no token of their own.
+      # The two product repositories are private. The GitHub App of the organization gives a token
+      # that reads the contents of those two repositories and nothing else.
+      # Each checkout below keeps the token out of .git/config with persist-credentials: false.
+      - name: Create a token that reads the product repositories
+        id: reader
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.CI_READER_CLIENT_ID }}
+          private-key: ${{ secrets.CI_READER_PRIVATE_KEY }}
+          repositories: hexablock-api,hexablock-app
+          permission-contents: read
       # merge.mjs names each model after the folder of its repository.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Hexablock-Suite/hexablock-api
           path: hexablock-api
+          token: ${{ steps.reader.outputs.token }}
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Hexablock-Suite/hexablock-app
           path: hexablock-app
+          token: ${{ steps.reader.outputs.token }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

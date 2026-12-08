@@ -112,7 +112,7 @@ const DATA_STEREOTYPES = ['dataType', 'module'];
 // A planned class or interface that no view details shows this line instead of operations.
 // The professor wants an operation in every class box (2026-11-02), and the tool does not invent one.
 const UNDESIGNED = 'members not designed yet';
-const isUndesigned = (t) => (t.kind === 'class' || t.kind === 'interface') && t.status === 'planned' && !(t.ops ?? []).length;
+export const isUndesigned = (t) => (t.kind === 'class' || t.kind === 'interface') && t.status === 'planned' && !(t.ops ?? []).length;
 
 // ---------------------------------------------------------------- text helpers
 
@@ -203,7 +203,7 @@ function opLine(o) {
 
 // ---------------------------------------------------------------- boxes
 
-function stereotypeMarks(t) {
+export function stereotypeMarks(t) {
   const marks = [...(t.stereotypes ?? [])];
   const has = (s) => marks.includes(s);
   if (t.kind === 'interface' && !has('interface') && !has('port')) marks.push('interface');
@@ -313,7 +313,7 @@ function shelf(items, maxW, gapX, gapY, gapOf = null, minTop = 0) {
 }
 
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const cmpList = (a, b) => {
+export const cmpList = (a, b) => {
   for (let k = 0; k < a.length; k += 1) {
     const c = typeof a[k] === 'number' ? a[k] - b[k] : cmp(a[k], b[k]);
     if (c) return c;
@@ -325,7 +325,7 @@ const dirname = (file) => file.split('/').slice(0, -1).join('/') || '.';
 // groupOf returns the group of one page entry: its key, its sort key and its label.
 // A reference box sits in the group of its part. A type of an aggregate sits in the group of its aggregate,
 // which comes first in its part. Any other code type sits in the group of its source folder.
-function groupOf(e, ctx) {
+export function groupOf(e, ctx) {
   const t = e.type;
   const pi = ctx.partIndex.get(t.part);
   const part = ctx.model.parts[pi];
@@ -998,7 +998,7 @@ function vertexXml({ id, label, style, parent, x, y, w, h, data }) {
 }
 
 const fmt = (v) => String(Math.round(v * 1e6) / 1e6);
-const edgeLabel = (e) => (e.status === 'planned' ? (e.label ? `${e.label} · planned` : 'planned') : (e.label ?? ''));
+export const edgeLabel = (e) => (e.status === 'planned' ? (e.label ? `${e.label} · planned` : 'planned') : (e.label ?? ''));
 
 // edgeXml writes one line with its fixed exit, fixed entry, waypoints and label position.
 // draw.io follows the waypoints of an orthogonal edge, so it draws the same path as the router.
@@ -1251,7 +1251,7 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
 // ---------------------------------------------------------------- model to file
 
 // contextOf checks the layers, parts and edges of the model and returns the shared lookups.
-function contextOf(model) {
+export function contextOf(model) {
   const parts = model.parts ?? [];
   const partIndex = new Map(parts.map((p, k) => [p.id, k]));
   for (const t of model.types) {
