@@ -39,6 +39,9 @@ const block = (head, lines) => [head + ' {', ...indent(lines), '}'];
 const esc = (s) => clean(s).replace(/[\\"$]/g, (ch) => '\\' + ch);
 // Each id and each text is in quotes. D2 then reads no keyword in it, such as label or shape.
 const quote = (s) => '"' + esc(s) + '"';
+// D2 reads no row name of more than this many UTF-8 bytes.
+const MAX_ROW_BYTES = 518;
+const fits = (name) => Buffer.byteLength(esc(name)) <= MAX_ROW_BYTES;
 const code = (s) => String.fromCharCode(96) + s + String.fromCharCode(96);
 const layerKey = (layer) => 'layer_' + layer;
 
@@ -51,8 +54,10 @@ function memberRows(t) {
   for (const a of t.attrs ?? []) rows.push([a.vis + planMark(a) + (a.static ? '«static» ' : '') + a.name + (a.optional ? '?' : ''), a.type ?? '']);
   for (const o of t.ops ?? []) {
     const marks = planMark(o) + (o.abstract ? '«abstract» ' : '') + (o.static ? '«static» ' : '');
+    const name = (params) => o.vis + marks + o.name + '(' + params + ')';
+    const full = name(o.params.join(', '));
     // D2 gives "void" to an operation with no type. An empty type keeps a constructor with no return type.
-    rows.push([o.vis + marks + o.name + '(' + o.params.join(', ') + ')', o.ret ?? '']);
+    rows.push([fits(full) ? full : name('…'), o.ret ?? '']);
   }
   if (isUndesigned(t)) rows.push([UNDESIGNED]);
   return rows;
@@ -137,6 +142,7 @@ function indexFile(model, views) {
       '- ' + code('A -> B') + ' with ' + code('class: implements') + ' or ' + code('class: extends') + ' points from the subtype ' + code('A') + ' to ' + code('B') + '.',
       '- ' + code('A <- B') + ' with ' + code('class: aggregation') + ' or ' + code('class: composition') + ' has its diamond at the holder ' + code('A') + '.',
       '- «abstract» and «static» mark a member, because D2 has no italic row and no underlined row.',
+      '- An operation shows ' + code('(…)') + ' for its parameters when its row is longer than ' + MAX_ROW_BYTES + ' bytes, because D2 reads no longer row.',
       '- «planned» or «Sprint N» marks a type or a member that only a class view draws. A planned line says ' + code('planned') + ' in its label.',
     ].join('\n'),
     '## Views',

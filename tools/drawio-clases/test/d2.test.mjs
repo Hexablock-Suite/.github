@@ -159,6 +159,16 @@ test('a text keeps the characters that D2 reads as syntax, and an id that is a D
   }
 });
 
+test('an operation whose row is longer than 518 bytes shows … for its parameters, because D2 reads no longer row', () => {
+  const op = (name, params) => ({ vis: '+', name, typeParams: [], params, ret: 'void', abstract: false, static: false });
+  // "+fits(" and ")" are 7 bytes, so this row is 518 bytes: the longest row that D2 reads.
+  const fits = 'x'.repeat(511);
+  const lines = viewLines([type('Wide', { ops: [op('fits', [fits]), op('big', [fits + 'x', 'more: «T»'])] })]);
+  assert.ok(lines.includes('"+fits(' + fits + ')": "void"'));
+  assert.ok(lines.includes('"+big(…)": "void"'));
+  assert.ok(!lines.some((l) => l.startsWith('"+big(x')));
+});
+
 test('the check ends with 0 for a fresh export and with 1 for a file that differs, is missing or is extra', () => {
   const out = exported(MINI);
   const ok = run([MINI, out, '--check']);
@@ -198,3 +208,25 @@ test('a wrong call ends with 2, and a model that is no file ends with 1', () => 
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /^error: /);
 });
+
+// D2_BIN names the program d2. The workflow of this tool sets it. Without it this test does not run.
+test('the program d2 draws each view file of the fixture, and a view with the texts that D2 reads as syntax', { skip: process.env.D2_BIN ? false : 'D2_BIN is not set' }, () => {
+  const tick = String.fromCharCode(96);
+  const hard = type('label', {
+    stereotypes: ['a"b'],
+    views: ['v'],
+    attrs: [{ vis: '+', name: 'tpl', type: tick + '$' + '{a}-b' + tick + ' | "x" | a\\b | $c', static: false, readonly: false, optional: false }],
+    ops: [{ vis: '+', name: 'big', typeParams: [], params: ['x'.repeat(600)], ret: null, abstract: false, static: false }],
+  });
+  for (const out of [exported(MINI), exported(modelFile([hard]))]) drawn(out);
+});
+
+// drawn runs the program d2 on each D2 file of a directory.
+function drawn(out) {
+  for (const name of readdirSync(out).filter((n) => n.endsWith('.d2'))) {
+    const svg = path.join(out, name.replace(/\.d2$/, '.svg'));
+    const r = spawnSync(process.env.D2_BIN, [path.join(out, name), svg], { encoding: 'utf8' });
+    assert.equal(r.status, 0, name + ': ' + r.stderr);
+    assert.match(readFileSync(svg, 'utf8'), /<svg/);
+  }
+}

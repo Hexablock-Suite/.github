@@ -169,6 +169,7 @@ D2 has no file for a part. A type that no view draws is in the Mermaid part file
 Each id and each text is in quotes, so D2 reads no keyword in a type with a name such as `label`. A backslash keeps a backslash, a double quote and a dollar sign.
 D2 has no italic row, no underlined row and no open arrowhead. So «abstract» and «static» mark a member, and a use has the arrowhead that D2 names `arrow`.
 D2 draws a `+` in front of a row with no visibility sign, such as a value of a union.
+D2 reads no row of more than 518 bytes. An operation with a longer row shows `(…)` for its parameters.
 The export and `--check` work as for `mermaid.mjs`, and the two scripts share that code in `textout.mjs`. Each output has its own folder: a product repository keeps the D2 files in `docs/architecture/classes/d2/`.
 
 ## Pages
@@ -336,6 +337,7 @@ node scenarios.mjs fixtures/mini-repo/docs/architecture/scenarios.json fixtures/
 Give the pattern: a plain `node --test` there also finds the tests of `page/`, and these need `npm ci` in `page/` first.
 `node --test` in `tools/drawio-clases/page/` runs the tests of the page builder, after `npm ci` there.
 The tests of `page/test/zoom.test.mjs` and the image tests of `page/test/export.test.mjs` drive the built page in a headless Chromium. They skip on a machine with no Chromium.
+One test of `test/d2.test.mjs` draws the D2 output with the program `d2`. It runs when `D2_BIN` names the program, and skips on a machine with no `D2_BIN`.
 The workflow `.github/workflows/drawio-clases.yml` runs them on each pull request and push that touches the tool.
 
 ## Render
