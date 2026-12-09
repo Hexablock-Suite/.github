@@ -3,12 +3,18 @@
 // The browser runs in its own process group with a fresh profile in the system temp directory.
 // close() stops only that group and then removes the profile, so other browsers on the machine stay alive.
 // A browser that does not start is stopped and its profile removed too.
+// The browser draws in software (--disable-gpu). GPU raster gives other pixels than software raster, and a machine may or may not start it,
+// so with it two runs of one export could differ (Hexablock-Suite/.github#25). Software raster has no limit of GPU memory either (#12, #18).
+// Every call to the browser has a deadline, CALL_MS by default: a call that the browser never answers ends with an error that names the call, and never hangs.
 // The tests, the maintenance scripts and export.mjs use this file. The build needs no browser.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+
+// The deadline of a call to the browser, and of the load of a page, in milliseconds.
+const CALL_MS = 60000;
 
 // findChrome returns the first browser binary that exists, or null.
 // It looks for CHROME_BIN, then for the Playwright browsers, then for a browser on the PATH, in the order of render.mjs.
@@ -57,7 +63,7 @@ export async function launch() {
   if (!chrome) throw new Error('no Chromium found: set CHROME_BIN');
   const profile = mkdtempSync(path.join(tmpdir(), 'drawio-clases-page-profile-'));
   const proc = spawn(chrome, ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + profile,
-    '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--font-render-hinting=none', 'about:blank'],
+    '--hide-scrollbars', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--font-render-hinting=none', 'about:blank'],
   { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
   const exited = new Promise((r) => proc.once('exit', r));
   // stop ends the process group of the browser and removes its profile.
@@ -98,9 +104,10 @@ export async function launch() {
       if (msg.error) w.rej(new Error(msg.error.message)); else w.res(msg.result);
     } else if (msg.method) for (const l of listeners) l(msg);
   });
-  const send = (method, params = {}, sessionId) => new Promise((res, rej) => {
+  const send = (method, params = {}, sessionId, ms = CALL_MS) => new Promise((res, rej) => {
     const n = ++id;
-    waits.set(n, { res, rej });
+    const timer = setTimeout(() => { waits.delete(n); rej(new Error(`the browser did not answer ${method} in ${ms} ms`)); }, ms);
+    waits.set(n, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } });
     ws.send(JSON.stringify({ id: n, method, params, sessionId }));
   });
   return {
@@ -108,7 +115,7 @@ export async function launch() {
     async page() {
       const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-      const s = (m, p) => send(m, p, sessionId);
+      const s = (m, p, ms) => send(m, p, sessionId, ms);
       const log = [];
       listeners.push((msg) => {
         if (msg.sessionId !== sessionId) return;
@@ -132,9 +139,18 @@ export async function launch() {
           await s('Emulation.setTouchEmulationEnabled', { enabled: mobile });
         },
         async scheme(dark) { await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] }); },
-        async go(url) { const w = waitEvent('Page.loadEventFired'); await s('Page.navigate', { url }); await w; },
-        async eval(expr) {
-          const r = await s('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+        async go(url, ms = CALL_MS) {
+          const w = waitEvent('Page.loadEventFired');
+          await s('Page.navigate', { url }, ms);
+          let timer;
+          const late = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`the page ${url} did not finish loading in ${ms} ms`)), ms); });
+          try { await Promise.race([w, late]); } finally { clearTimeout(timer); }
+        },
+        // eval runs a script in the page and gives its value. It ends with an error when the script has not finished in ms milliseconds.
+        async eval(expr, ms = CALL_MS) {
+          const r = await s('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, ms).catch((e) => {
+            throw new Error(`${e.message} (script: ${expr.replace(/\s+/g, ' ').slice(0, 60)})`);
+          });
           if (r.exceptionDetails) throw new Error('eval: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
           return r.result.value;
         },
@@ -144,9 +160,12 @@ export async function launch() {
           throw new Error('timeout: ' + expr);
         },
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-        // shot takes a PNG of the window. It writes the PNG to file when a file is given, and always gives its bytes.
-        async shot(file) {
-          const { data } = await s('Page.captureScreenshot', { format: 'png' });
+        // shot takes a PNG of the window, or of the rectangle clip (x, y, w, h in CSS pixels of the window) when one is given.
+        // It writes the PNG to file when a file is given, and always gives its bytes.
+        async shot(file, clip) {
+          const params = { format: 'png' };
+          if (clip) params.clip = { x: clip.x, y: clip.y, width: clip.w, height: clip.h, scale: 1 };
+          const { data } = await s('Page.captureScreenshot', params);
           const png = Buffer.from(data, 'base64');
           if (file) writeFileSync(file, png);
           return png;

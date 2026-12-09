@@ -5,7 +5,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findChrome } from '../cdp.mjs';
@@ -30,7 +30,8 @@ const noChrome = () => {
   mkdirSync(empty);
   return { CHROME_BIN: '', HOME: empty, PATH: empty };
 };
-const run = (args, env = {}) => spawnSync(process.execPath, [path.join(DIR, 'export.mjs'), ...args], { cwd: DIR, encoding: 'utf8', env: { ...process.env, ...env } });
+// The timeout stops an export that hangs, so a test never waits for ever.
+const run = (args, env = {}) => spawnSync(process.execPath, [path.join(DIR, 'export.mjs'), ...args], { cwd: DIR, encoding: 'utf8', env: { ...process.env, ...env }, timeout: 170000 });
 
 // site builds the fixture site. With scenarios, scenarios.mjs first writes the checked scenario file next to the model, as the workflow does.
 function site(withScenarios) {
@@ -122,6 +123,46 @@ test('#7: a wrong argument count or a folder with no built page gives one error 
   const r = run([empty, tmp('out')]);
   assert.equal(r.status, 1);
   assert.equal(r.stderr, `error: ${path.join(empty, 'index.html')} is missing: build the site first\n`);
+});
+
+test('#12: when the web fonts do not load, export.mjs gives one error line, writes no image and ends with exit 1', { skip }, () => {
+  // The wrapper sends every request that is not for 127.0.0.1 to a port where nothing listens, as a network that is down does.
+  const wrapper = tmp('chrome-without-network');
+  writeFileSync(wrapper, `#!/bin/sh\nexec "${findChrome()}" --proxy-server=http://127.0.0.1:9 "$@"\n`, { mode: 0o755 });
+  const out = path.join(tmp('images'), 'scenarios');
+  const r = run([site(true), out], { CHROME_BIN: wrapper });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.equal(r.stdout, '');
+  assert.equal(lines(r.stderr).length, 1, r.stderr);
+  assert.match(r.stderr, /^error: the page #mini~square-rules did not show its scenario: the web fonts did not load/);
+  assert.equal(existsSync(out), false);
+});
+
+test('#25: the export starts the browser with --disable-gpu, so a machine with a GPU draws the same pixels as one with none', { skip }, () => {
+  // GPU raster gives other pixels than software raster. The wrapper keeps the arguments that the browser gets.
+  const argv = tmp('chrome-argv');
+  const wrapper = tmp('chrome-logging');
+  writeFileSync(wrapper, `#!/bin/sh\necho "$@" >> "${argv}"\nexec "${findChrome()}" "$@"\n`, { mode: 0o755 });
+  const out = path.join(tmp('images'), 'scenarios');
+  const r = run([site(true), out], { CHROME_BIN: wrapper });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(readFileSync(argv, 'utf8'), /--disable-gpu/);
+});
+
+// fullChrome finds a Chrome with windows and tabs, as the one of a hosted runner. The headless shell has no tabs, so a hidden tab never shows there.
+function fullChrome() {
+  const found = [];
+  const pw = path.join(homedir(), '.cache', 'ms-playwright');
+  if (existsSync(pw)) for (const d of readdirSync(pw).filter((x) => x.startsWith('chromium-'))) found.push(path.join(pw, d, 'chrome-linux64', 'chrome'));
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) for (const name of ['google-chrome', 'google-chrome-stable']) found.push(path.join(dir, name));
+  return found.find((p) => existsSync(p)) ?? null;
+}
+
+test('#25: with a Chrome that has tabs, the export ends: a tab behind another tab draws no frame, and the export never waits for one', { skip: skip || (fullChrome() ? false : 'no Chrome with tabs on this machine') }, () => {
+  const out = path.join(tmp('images'), 'scenarios');
+  const r = run([site(true), out], { CHROME_BIN: fullChrome() });
+  assert.equal(r.status, 0, String(r.signal) + r.stdout + r.stderr);
+  assert.equal(readdirSync(out).length, IMAGES.length);
 });
 
 test('findChrome finds the Playwright headless shell, as render.mjs does', () => {

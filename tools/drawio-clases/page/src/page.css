@@ -295,6 +295,14 @@ h1 { font-family: var(--font-serif); font-weight: 400; font-size: 1.75rem; line-
    The image keeps the diagram, the side panel and the whole legend. It hides the controls and the legend lines about a choice or a highlight. */
 .export .bar, .export .zoom, .export #p-close, .export .legend .lg-act { display: none; }
 .export .legend ul { max-height: none; }
+/* A sheet joins pictures of single groups. A group picture shows the diagram only: no side panel, no legend, no band label.
+   The picture of the side panel and the legend shows them at full height on a plain stage. */
+/* A picture must show the end state of each fade at once: Chromium advances a transition by frames, and a slow first frame leaves it half done. */
+.export *, .export *::before, .export *::after { transition: none !important; animation: none !important; }
+.export[data-part="tile"] #panel, .export[data-part="tile"] .dock, .export[data-part="tile"] #tags { display: none; }
+.export[data-part="ui"] #cv, .export[data-part="ui"] #tags { visibility: hidden; }
+.export[data-part="ui"] #panel { bottom: auto; }
+.export[data-part="ui"] #p-body { overflow: visible; flex: none; }
 .hl-chip { position: absolute; top: 12px; left: 50%; translate: -50% 0; z-index: 4; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px);
   background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 22px -14px var(--shadow); padding: 4px 4px 4px 12px; font-size: 13px; }
 .hl-chip[hidden] { display: none; }
