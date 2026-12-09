@@ -169,7 +169,8 @@ async function settle(page, fail, ms = 450) {
   for (let round = 0; round < 6; round++) {
     state = await page.eval(`(async () => {
       await document.fonts.ready;
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      // A tab behind another tab draws no frame in Chrome, so the wait for two frames has its own deadline.
+      await new Promise((done) => { setTimeout(done, 1000); requestAnimationFrame(() => requestAnimationFrame(done)); });
       const link = document.querySelector('link[href*="fonts.googleapis.com"]');
       const faces = [...document.fonts];
       return { sheet: !link || faces.length > 0, failed: faces.filter((f) => f.status === 'error').length, loading: faces.filter((f) => f.status === 'loading').length };
@@ -292,9 +293,13 @@ async function main(argv) {
   const images = [];
   const server = await serve(site);
   let browser = null, page = null;
+  // The helper tab that decodes pictures comes first and the page of the scenario comes last, and it comes to the front.
+  // Chrome with windows draws no frame in a tab that stands behind another tab, so a page behind the helper tab would wait for ever for a frame.
   const start = async () => {
     browser = await launch();
+    checkers.set(browser, await browser.page());
     page = await browser.page();
+    await page.send('Page.bringToFront');
   };
   const stop = async () => {
     const closing = browser;

@@ -124,7 +124,7 @@ async function difference(a, b) {
 }
 
 test('#12: export.mjs joins the groups that a wide scenario names into one sheet that holds the side panel, and two exports give the same picture', { skip }, async () => {
-  const run = (out) => spawnSync(process.execPath, [path.join(DIR, 'export.mjs'), site, out], { cwd: DIR, encoding: 'utf8' });
+  const run = (out) => spawnSync(process.execPath, [path.join(DIR, 'export.mjs'), site, out], { cwd: DIR, encoding: 'utf8', timeout: 170000 });
   const one = path.join(scratch, 'one'), two = path.join(scratch, 'two');
   const a = run(one);
   assert.equal(a.status, 0, a.stdout + a.stderr);

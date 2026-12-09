@@ -386,6 +386,8 @@ node export.mjs <site> <images>
   - The browser draws in software (`--disable-gpu` in `page/cdp.mjs`). GPU raster gives other pixels than software raster, and a machine may or may not start it.
   - The page needs its web fonts (IBM Plex, from Google Fonts). A font that does not load leaves the fallback font and other pixels, so the export waits for the fonts, starts the scenario again in a new browser up to 4 times when one fails, and then ends with `error: ... the web fonts did not load` and exit code 1. The export needs network access to Google Fonts, as the page does.
   - With the fonts loaded and software raster, Chromium still draws the bold text (weight 600) of the web fonts a little heavier or lighter in a rare run. In the runs of 2026-12-09 it happened about once in 30 to 60 runs, also with no failed request, so the export cannot prevent it. The two pictures then differ in about 0.04 percent of the pixels, by at most 60 of 255 in one channel, at the edge of that text, and the size, the layout and every name are the same. The test of the sheet allows that and nothing more.
+- Every call to the browser has a deadline of 60 seconds, and so has the load of a page. A call that the browser never answers gives one `error:` line that names the call, and exit code 1.
+  The export opens its helper tab first and brings the tab of the scenario to the front, because Chrome with windows (the Chrome of a hosted runner) draws no frame in a tab that stands behind another tab.
 - In the workflow, a failed export stops the build before the deploy. The site then keeps its last good version, as with a model violation.
 
 The workflow `class-diagram-site.yml` runs it after the build, into `<site>/scenarios/`.
