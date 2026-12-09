@@ -326,6 +326,22 @@ test('#7: with a scenario, the side panel lists the edited files with their chan
   ]);
 });
 
+test('#7: clearing a chosen class with a scenario shows the scenario in the side panel again', { skip }, async () => {
+  await open();
+  await pick('file-store');
+  await page.eval("document.querySelector('#p-body [data-go=\"WebServer\"]').click()");
+  await page.wait("document.getElementById('p-name').textContent === 'WebServer'");
+  await page.eval("document.getElementById('p-close').click()");
+  await page.wait("document.getElementById('p-name').textContent === 'A second store: File Store'");
+  assert.equal(await page.eval("document.getElementById('panel').hidden"), false);
+  await pick('');
+});
+
+test('S8 flow: a model with no use case hides the «Use case» tab of the highlight menu', { skip }, async () => {
+  await open();
+  assert.equal(await page.eval("document.getElementById('hl-tab-uc').hidden"), true);
+});
+
 test('#7: the address names the scenario, so a link opens it', { skip }, async () => {
   await open();
   await pick('square-rules');

@@ -425,9 +425,18 @@ In `hexablock-api`, `DrizzleProgressRepository` → `ProgressRepository` → `Ge
 Then the walk goes up to the types that depend on the one it stands on, through the `use`, `aggregation` and `composition` edges. It never crosses an `implements` or `extends` edge backwards, because that leads to a sibling adapter.
 A use case ends the walk: the list names it, and the walk does not go up from it. A chosen use case says that it is one, and the list is empty.
 A widely used class, such as `Result`, reaches almost every use case, and the list shows them all. The list goes by path length, then by name.
-The search finds a class by name or stereotype, the highlight menu lights a stereotype, a view, a layer or a pattern, and a link such as `#app-GameEngine` opens one class.
+The search finds a class by name or stereotype, the highlight menu lights a stereotype, a view, a layer, a pattern or the flow of a use case, and a link such as `#app-GameEngine` opens one class.
 The scenario selector shows one extensibility scenario on the model (see «Scenarios» below).
 The pattern tab shows only when the edges of the model carry a `pattern`. A pattern lights its edges and the two ends of each edge.
+The tab «Use case» lists each box with the stereotype `use case`, by name, with the count of the types its flow lights. It shows only when the model has a use case.
+A use case lights its flow: the edges that the walk crosses (`useCaseFlow` of `page/src/use-cases.js`) and the two ends of each edge.
+The walk starts at the use case and goes down through the `use`, `aggregation` and `composition` edges, from the `from` end to the `to` end.
+For each type it reaches, the walk also takes the types that implement or extend that type, and it goes on from them. So a port brings its adapters.
+Another use case ends the walk: the flow lights it, but the walk does not go on from it.
+While a use case is lit and no class is chosen, the side panel shows the flow instead of the scenario.
+It lists the views of the use case whose name starts with `seq-` (the order of the calls) or `flow-` (the classes of the flow), then the lit types by layer, from layer 4 to layer 1, in walk order.
+Each type is a button that chooses it. Clearing the choice shows the flow again, and clearing the highlight shows the scenario again or closes the panel.
+A large model gives a large flow: in `hexablock-app`, `ApplyMove` lights 384 of 584 types, because each interface brings all its implementations.
 An `aggregation` draws a hollow diamond at its `from` type, and a `composition` a filled one. The label sits near the other end.
 The legend lists a line kind only when the loaded model has an edge of that kind.
 Each class with a file links to its line on GitHub, at the commit of the model.
