@@ -124,6 +124,30 @@ test('#7: a wrong argument count or a folder with no built page gives one error 
   assert.equal(r.stderr, `error: ${path.join(empty, 'index.html')} is missing: build the site first\n`);
 });
 
+test('#12: when the web fonts do not load, export.mjs gives one error line, writes no image and ends with exit 1', { skip }, () => {
+  // The wrapper sends every request that is not for 127.0.0.1 to a port where nothing listens, as a network that is down does.
+  const wrapper = tmp('chrome-without-network');
+  writeFileSync(wrapper, `#!/bin/sh\nexec "${findChrome()}" --proxy-server=http://127.0.0.1:9 "$@"\n`, { mode: 0o755 });
+  const out = path.join(tmp('images'), 'scenarios');
+  const r = run([site(true), out], { CHROME_BIN: wrapper });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.equal(r.stdout, '');
+  assert.equal(lines(r.stderr).length, 1, r.stderr);
+  assert.match(r.stderr, /^error: the page #mini~square-rules did not show its scenario: the web fonts did not load/);
+  assert.equal(existsSync(out), false);
+});
+
+test('#25: the export starts the browser with --disable-gpu, so a machine with a GPU draws the same pixels as one with none', { skip }, () => {
+  // GPU raster gives other pixels than software raster. The wrapper keeps the arguments that the browser gets.
+  const argv = tmp('chrome-argv');
+  const wrapper = tmp('chrome-logging');
+  writeFileSync(wrapper, `#!/bin/sh\necho "$@" >> "${argv}"\nexec "${findChrome()}" "$@"\n`, { mode: 0o755 });
+  const out = path.join(tmp('images'), 'scenarios');
+  const r = run([site(true), out], { CHROME_BIN: wrapper });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(readFileSync(argv, 'utf8'), /--disable-gpu/);
+});
+
 test('findChrome finds the Playwright headless shell, as render.mjs does', () => {
   const home = tmp('home');
   const bin = path.join(home, '.cache', 'ms-playwright', 'chromium_headless_shell-1200', 'chrome-headless-shell-linux64', 'chrome-headless-shell');

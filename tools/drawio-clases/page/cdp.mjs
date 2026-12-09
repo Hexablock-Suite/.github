@@ -3,6 +3,8 @@
 // The browser runs in its own process group with a fresh profile in the system temp directory.
 // close() stops only that group and then removes the profile, so other browsers on the machine stay alive.
 // A browser that does not start is stopped and its profile removed too.
+// The browser draws in software (--disable-gpu). GPU raster gives other pixels than software raster, and a machine may or may not start it,
+// so with it two runs of one export could differ (Hexablock-Suite/.github#25). Software raster has no limit of GPU memory either (#12, #18).
 // The tests, the maintenance scripts and export.mjs use this file. The build needs no browser.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -57,7 +59,7 @@ export async function launch() {
   if (!chrome) throw new Error('no Chromium found: set CHROME_BIN');
   const profile = mkdtempSync(path.join(tmpdir(), 'drawio-clases-page-profile-'));
   const proc = spawn(chrome, ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + profile,
-    '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--font-render-hinting=none', 'about:blank'],
+    '--hide-scrollbars', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--font-render-hinting=none', 'about:blank'],
   { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
   const exited = new Promise((r) => proc.once('exit', r));
   // stop ends the process group of the browser and removes its profile.

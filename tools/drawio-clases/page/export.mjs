@@ -29,8 +29,12 @@ const MIN_K = 0.5, MAX_GROW = 2;
 const TILE_K = 0.5, MARGIN = 40, GAP = 24, HEAD = 56, MAX_ROW = 9000, MIN_NAME_PX = 8;
 // The page has this time to load a scenario, in milliseconds.
 const LOAD_MS = 30000;
+// The export tries a scenario this many times when a web font does not load.
+const FONT_TRIES = 4;
 
 class InputError extends Error {}
+// A FontError says that a web font of the page did not load. The export tries the scenario again, because a failed request is often a passing fault.
+class FontError extends Error {}
 
 // BLANK is the source of the check for a blank picture. A page of the browser runs it, because the browser decodes PNG files and node has no image module.
 // Chromium paints a picture that it cannot raster as one plain color, white or the color of the page, and gives no error (Hexablock-Suite/.github#12 and #18).
@@ -156,6 +160,26 @@ async function readable(page, fail, where) {
   if (bad.length) throw fail(`the name of ${bad[0].id} does not read ${where}`);
 }
 
+// settle waits until every web font that the page asked for has loaded and two frames have drawn, then waits ms more for the fades.
+// It throws a FontError when the stylesheet of the fonts (it declares no font face) or a font did not load.
+// The page links its fonts on Google Fonts. A font that fails leaves the fallback font, so the picture differs from the picture of a run where the font loads,
+// and the same fixture gives two images (the flaky test of Hexablock-Suite/.github#25). The export draws with the web fonts or ends with an error.
+async function settle(page, fail, ms = 450) {
+  let state;
+  for (let round = 0; round < 6; round++) {
+    state = await page.eval(`(async () => {
+      await document.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const link = document.querySelector('link[href*="fonts.googleapis.com"]');
+      const faces = [...document.fonts];
+      return { sheet: !link || faces.length > 0, failed: faces.filter((f) => f.status === 'error').length, loading: faces.filter((f) => f.status === 'loading').length };
+    })()`);
+    if (!state.loading) break;
+  }
+  if (!state.sheet || state.failed || state.loading) throw new FontError(fail('the web fonts did not load').message);
+  await page.sleep(ms);
+}
+
 // inspect fails the export when Chromium left the picture blank.
 const checkers = new WeakMap();
 async function inspect(browser, png, name, fail) {
@@ -194,8 +218,8 @@ async function shoot(browser, page, base, s) {
     await page.viewport(Math.round(WIDTH * grow), Math.round(HEIGHT * grow), false, SCALE);
     view = await page.eval('window.exportScenario()');
   }
-  // The fades of the page end before the image.
-  await page.sleep(400);
+  // The fonts and the fades of the page end before the image.
+  await settle(page, fail, 400);
   const errors = page.log.filter((l) => l.startsWith('exception:'));
   if (errors.length) throw fail(errors.join('; '));
   if (view.k < MIN_K) return sheet(browser, page, s, fail);
@@ -215,22 +239,26 @@ async function sheet(browser, page, s, fail) {
   const tiles = [];
   for (const r of regions) {
     const box = await page.eval(`window.exportView(${JSON.stringify(r)}, ${TILE_K})`);
-    await page.eval('document.fonts.ready.then(() => true)');
     await page.wait("document.getElementById('cv').classList.contains('lod1')", 5000);
-    // The fades of the page end before the picture.
-    await page.sleep(450);
+    // The fonts and the fades of the page end before the picture.
+    await settle(page, fail);
     await readable(page, fail, `in the picture of ${r.label}, ${r.title}`);
     const png = await page.shot(null, { x: box.x, y: box.y, w: Math.ceil(box.w), h: Math.ceil(box.h) });
     await inspect(browser, png, `the group ${r.title} of ${r.label}`, fail);
     tiles.push({ layer: r.layer, label: r.label, name: `the group ${r.title} of ${r.label}`, data: png.toString('base64') });
   }
   // The side column needs the full height of the panel and of the legend.
+  // The text of the panel wraps again when a font arrives, so the window grows until two measures agree, each one taken after the fonts settle.
   let ui = await page.eval('window.exportUi()');
-  const height = Math.ceil(Math.max(ui.panel.y + ui.panel.h, ui.legend.h + 48)) + 8;
-  await page.viewport(Math.max(WIDTH, 1000), Math.max(HEIGHT, height), false, SCALE);
-  ui = await page.eval('window.exportUi()');
-  await page.eval('document.fonts.ready.then(() => true)');
-  await page.sleep(450);
+  let height = 0;
+  for (let step = 0; step < 6; step++) {
+    const need = Math.max(HEIGHT, Math.ceil(Math.max(ui.panel.y + ui.panel.h, ui.legend.h + 48)) + 8);
+    if (need === height) break;
+    height = need;
+    await page.viewport(Math.max(WIDTH, 1000), height, false, SCALE);
+    await settle(page, fail);
+    ui = await page.eval('window.exportUi()');
+  }
   const side = [];
   for (const [name, r] of [['the side panel', ui.panel], ['the legend', ui.legend]]) {
     const png = await page.shot(null, { x: r.x, y: r.y, w: Math.ceil(r.w), h: Math.ceil(r.h) });
@@ -263,15 +291,39 @@ async function main(argv) {
   // All images are taken before the first write, so a failure leaves no partial set.
   const images = [];
   const server = await serve(site);
-  let browser = null;
-  try {
+  let browser = null, page = null;
+  const start = async () => {
     browser = await launch();
-    const page = await browser.page();
-    for (const s of scenarios) images.push({ file: path.join(out, `${s.key}-${s.id}.png`), title: s.title, ...(await shoot(browser, page, server.base, s)) });
+    page = await browser.page();
+  };
+  const stop = async () => {
+    const closing = browser;
+    browser = null;
+    if (closing) await closing.close();
+  };
+  // A scenario that meets a web font that did not load starts again in a new browser.
+  // A new browser starts from nothing, as a first run does.
+  const shootWithFonts = async (s) => {
+    let last;
+    for (let attempt = 1; attempt <= FONT_TRIES; attempt++) {
+      try {
+        return await shoot(browser, page, server.base, s);
+      } catch (err) {
+        if (!(err instanceof FontError)) throw err;
+        last = err;
+        await stop();
+        await start();
+      }
+    }
+    throw new InputError(`${last.message} (${FONT_TRIES} tries)`);
+  };
+  try {
+    await start();
+    for (const s of scenarios) images.push({ file: path.join(out, `${s.key}-${s.id}.png`), title: s.title, ...(await shootWithFonts(s)) });
   } finally {
     // The server closes even when the browser does not close cleanly.
     try {
-      if (browser) await browser.close();
+      await stop();
     } finally {
       server.close();
     }
