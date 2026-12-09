@@ -659,6 +659,20 @@
     }).join('') + '</ul>';
   }
 
+  // useCaseSection lists the use cases that reach a type. Each path is a row of buttons, and each button chooses its type.
+  // The chosen type starts the row as plain text.
+  function useCaseSection(t) {
+    const list = useCasePaths(model, t.id);
+    const head = '<h3>Use cases <span class="n">' + list.length + '</span></h3>';
+    if (isUseCase(t)) return head + '<p class="p-note ucs-note">This class is a use case.</p>';
+    if (!list.length) return head + '<p class="p-note ucs-note">None.</p>';
+    return head + '<ul class="ucs">' + list.map((u) => {
+      const steps = u.path.slice(1);
+      return '<li><ol class="path" aria-label="Path to ' + esc(byId.get(u.id).name) + '"><li class="here">' + esc(t.name) + '</li>' + steps.map((s, i) =>
+        '<li><span class="arr" aria-hidden="true">→</span><button class="rel step' + (i === steps.length - 1 ? ' end' : '') + '" type="button" data-go="' + esc(s) + '"><b>' + esc(byId.get(s).name) + '</b></button></li>').join('') + '</ol></li>';
+    }).join('') + '</ul>';
+  }
+
   function fillPanel(t, deps, dpts) {
     const st = stereoText(t);
     $('#p-st').textContent = st;
@@ -679,6 +693,7 @@
     } else {
       h += '<p class="p-note">Planned class. Only a view draws it, and it has no file.</p>';
     }
+    h += useCaseSection(t);
     // Each view that draws the type links to its picture in the repository.
     if (t.views.length) {
       h += '<h3>Views <span class="n">' + t.views.length + '</span></h3><ul class="views">' + t.views.map((v) =>

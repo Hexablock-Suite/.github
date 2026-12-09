@@ -417,6 +417,14 @@ Each band label gives the Clean name of its layer, then the name of its source f
 The layer chip of the side panel and the layer tab of the highlight menu show the same names. The names live in `LAYER_NAMES` of `page/layout.mjs`, and the build gives them to the page.
 A click on a class chooses it: its lines and its neighbors stay, each neighbor gets a `dependent` or `dependency` tab, and a side panel lists its members, its views and its relations.
 The panel names a diamond by its kind and its label, for example `aggregation · decorate 1`.
+The section «Use cases» comes first in the panel, with its count. It lists each box with the stereotype `use case` that reaches the chosen class, each with its shortest path.
+The path starts at the chosen class, as plain text, and each next step is a button that chooses that class.
+The page computes the list from `<repo>.model.json` (`page/src/use-cases.js`), so the model gains no field.
+The walk first crosses the `implements` and `extends` edges of the chosen class, forward and as far as they go, because nobody uses an adapter directly.
+In `hexablock-api`, `DrizzleProgressRepository` → `ProgressRepository` → `GetProgressUseCase` shows this.
+Then the walk goes up to the types that depend on the one it stands on, through the `use`, `aggregation` and `composition` edges. It never crosses an `implements` or `extends` edge backwards, because that leads to a sibling adapter.
+A use case ends the walk: the list names it, and the walk does not go up from it. A chosen use case says that it is one, and the list is empty.
+A widely used class, such as `Result`, reaches almost every use case, and the list shows them all. The list goes by path length, then by name.
 The search finds a class by name or stereotype, the highlight menu lights a stereotype, a view, a layer or a pattern, and a link such as `#app-GameEngine` opens one class.
 The scenario selector shows one extensibility scenario on the model (see «Scenarios» below).
 The pattern tab shows only when the edges of the model carry a `pattern`. A pattern lights its edges and the two ends of each edge.
