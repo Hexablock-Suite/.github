@@ -27,7 +27,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The page build lays out the app model once for the page and once for each scenario.
+    # With the two app scenarios of 2026-12-09, the build passed 15 minutes and the run was cancelled.
+    timeout-minutes: 45
     outputs:
       d2: ${{ steps.d2.outcome }}
     steps:
