@@ -425,9 +425,29 @@ Each band label gives the Clean name of its layer, then the name of its source f
 The layer chip of the side panel and the layer tab of the highlight menu show the same names. The names live in `LAYER_NAMES` of `page/layout.mjs`, and the build gives them to the page.
 A click on a class chooses it: its lines and its neighbors stay, each neighbor gets a `dependent` or `dependency` tab, and a side panel lists its members, its views and its relations.
 The panel names a diamond by its kind and its label, for example `aggregation · decorate 1`.
-The search finds a class by name or stereotype, the highlight menu lights a stereotype, a view, a layer or a pattern, and a link such as `#app-GameEngine` opens one class.
+The section «Use cases» comes first in the panel, with its count. It lists each box with the stereotype `use case` that reaches the chosen class, each with its shortest path.
+The path starts at the chosen class, as plain text, and each next step is a button that chooses that class.
+The page computes the list from `<repo>.model.json` (`page/src/use-cases.js`), so the model gains no field.
+The walk first crosses the `implements` and `extends` edges of the chosen class, forward and as far as they go, because nobody uses an adapter directly.
+In `hexablock-api`, `DrizzleProgressRepository` → `ProgressRepository` → `GetProgressUseCase` shows this.
+Then the walk goes up to the types that depend on the one it stands on, through the `use`, `aggregation` and `composition` edges. It never crosses an `implements` or `extends` edge backwards, because that leads to a sibling adapter.
+A use case ends the walk: the list names it, and the walk does not go up from it. A chosen use case says that it is one, and the list is empty.
+A widely used class, such as `Result`, reaches almost every use case, and the list shows them all. The list goes by path length, then by name.
+The search finds a class by name or stereotype, the highlight menu lights a stereotype, a view, a layer, a pattern or the flow of a use case, and a link such as `#app-GameEngine` opens one class.
 The scenario selector shows one extensibility scenario on the model (see «Scenarios» below).
 The pattern tab shows only when the edges of the model carry a `pattern`. A pattern lights its edges and the two ends of each edge.
+The tab «Use case» lists each box with the stereotype `use case`, by name, with the count of the types its flow lights. It shows only when the model has a use case.
+A use case lights its flow (`useCaseFlow` of `page/src/use-cases.js`). The flow has one of two sources, and the chip and the side panel name it.
+- **Drawn view.** The use case has one or more views whose name starts with `flow-`. The flow has the use case and every type of those views, and the edges that those views draw. The chip says, for example, `Flow of ApplyMove · drawn view flow-1-apply-move`.
+- **Computed.** The use case has no `flow-` view. The chip says `computed`, and a strict rule gives the flow:
+  - Down: the walk starts at the use case and goes through the `use`, `aggregation` and `composition` edges, from the `from` end to the `to` end.
+  - A layer 2 type is a port: the walk also takes the types that implement or extend it, and it goes on from them. It takes no implementations of a type in another layer.
+  - The walk takes no implementations of an interface or a base class that the use case itself implements or extends, such as `UseCase`: those are the other use cases.
+  - A layer 1 type lights, but the walk does not go on from it. Another use case lights, but the walk does not go on from it.
+  - Up: the callers of the use case light, through the same edge kinds, and their callers, while the caller is in layer 3 or 4. The walk never takes another use case.
+While a use case is lit and no class is chosen, the side panel shows the flow instead of the scenario.
+It names the source, lists the views of the use case whose name starts with `seq-` (the order of the calls) or `flow-` (the classes of the flow), then the lit types by layer, from layer 4 to layer 1.
+Each type is a button that chooses it. Clearing the choice shows the flow again, and clearing the highlight shows the scenario again or closes the panel.
 An `aggregation` draws a hollow diamond at its `from` type, and a `composition` a filled one. The label sits near the other end.
 The legend lists a line kind only when the loaded model has an edge of that kind.
 Each class with a file links to its line on GitHub, at the commit of the model.

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LAYER_NAMES, layoutModel } from './layout.mjs';
 import { BOX_TEXT } from './text.mjs';
+import { USE_CASE_RULES } from './use-cases.mjs';
 import { VIEW_RULES } from './view.mjs';
 
 const USAGE = 'usage: node build.mjs <model.json>... --out <dir> [--artifact]';
@@ -147,7 +148,7 @@ export function pageHtml(repos, artifact) {
   const headPart = src('head.html') + '<style>\n' + src('page.css') + '</style>\n';
   // The layout sizes the band label rooms from LAYER_NAMES, so the page takes its band names from the same map.
   const names = '<script>\nconst LAYER_NAMES = ' + JSON.stringify(LAYER_NAMES) + ';\n</script>\n\n';
-  const bodyPart = '\n' + body + '\n<script>\n' + BOX_TEXT + '</script>\n\n<script>\n' + VIEW_RULES + '</script>\n\n<script>\n' + src('scenario.js') + '</script>\n\n' + names + '<script>\n' + src('app.js') + '</script>\n';
+  const bodyPart = '\n' + body + '\n<script>\n' + BOX_TEXT + '</script>\n\n<script>\n' + VIEW_RULES + '</script>\n\n<script>\n' + USE_CASE_RULES + '</script>\n\n<script>\n' + src('scenario.js') + '</script>\n\n' + names + '<script>\n' + src('app.js') + '</script>\n';
   if (artifact) return headPart + bodyPart;
   return '<!doctype html>\n<html lang="en">\n<head>\n' + headPart + '</head>\n<body>\n' + bodyPart + '</body>\n</html>\n';
 }
