@@ -60,38 +60,80 @@ function useCasePaths(model, id) {
     .sort((a, b) => a.path.length - b.path.length || byId.get(a.id).name.localeCompare(byId.get(b.id).name));
 }
 
-// useCaseFlow gives the types and the edges that the use case `id` reaches when it runs.
-// The walk starts at the use case.
-// It goes down through the use, aggregation and composition edges, from the `from` end to the `to` end.
-// A port, an interface or a base class does no work itself.
-// So the walk also takes each type that implements or extends a type that it reaches, and it goes on from that type.
-// Another use case ends the walk: the flow has it, but the walk does not go on from it.
+// useCaseFlow gives the flow of the use case `id`: its source, its drawn views, its steps and its edges.
+// A use case with one or more views whose name starts with «flow-» has a drawn flow (drawnFlow).
+// A use case with no such view has a computed flow (computedFlow).
 // A step is one type with the edge that reached it first. The step of the use case comes first and has no edge.
-// The steps come in walk order, and the next types of one step come by name.
-// The edges are all the edges that the walk crosses, also an edge to a type that the flow already has.
-// An id that is not a use case gives no steps and no edges.
+// The edges are indexes into model.edges.
+// An id that is not a use case gives no flow.
+const FLOW_VIEW = 'flow-';
 function useCaseFlow(model, id) {
   const byId = new Map(model.types.map((t) => [t.id, t]));
   const start = byId.get(id);
-  if (!start || !isUseCase(start)) return { steps: [], edges: [] };
-  const next = new Map();
-  const add = (from, to, i) => (next.get(from) || next.set(from, []).get(from)).push({ to, i });
+  if (!start || !isUseCase(start)) return { source: null, views: [], steps: [], edges: [] };
+  const views = start.views.filter((v) => v.startsWith(FLOW_VIEW));
+  return views.length ? drawnFlow(model, start, views) : computedFlow(model, byId, start);
+}
+
+// drawnFlow gives the flow that the team drew.
+// The flow has the use case and every type that one of its flow- views draws.
+// The edges are the edges that one of these views draws.
+// The use case comes first, then the other types by name. No step has an edge.
+function drawnFlow(model, start, views) {
+  const drawn = (x) => x.views.some((v) => views.includes(v));
+  const others = model.types.filter((t) => t !== start && drawn(t)).sort((a, b) => a.name.localeCompare(b.name));
+  const ids = new Set([start.id, ...others.map((t) => t.id)]);
+  const edges = [];
+  model.edges.forEach((e, i) => { if (drawn(e) && ids.has(e.from) && ids.has(e.to)) edges.push(i); });
+  return { source: 'drawn', views, steps: [start, ...others].map((t) => ({ id: t.id, edge: null })), edges };
+}
+
+// computedFlow gives a strict flow from the edges, for a use case that has no drawn flow.
+// Down: the walk starts at the use case.
+// It goes through the use, aggregation and composition edges, from the `from` end to the `to` end.
+// A layer 2 type is a port. The walk also takes each type that implements or extends a port, and it goes on from that type.
+// The walk takes no implementations of a type in another layer.
+// The walk takes no implementations of an interface or a base class of the use case itself, because they are other use cases.
+// A layer 1 type is in the flow, but the walk does not go on from it.
+// Another use case is in the flow, but the walk does not go on from it.
+// Up: the flow also has the callers of the use case, the `from` end of each use, aggregation or composition edge to it.
+// The walk takes a caller only in layer 3 or 4, and it goes on up from that caller. It never takes another use case.
+// The steps come in walk order, down first and then up. The next types of one step come by name.
+// The edges are all the edges that the walk crosses, also an edge to a type that the flow already has.
+function computedFlow(model, byId, start) {
+  const down = new Map(), sub = new Map(), up = new Map();
+  const add = (map, key, to, i) => (map.get(key) || map.set(key, []).get(key)).push({ to, i });
   model.edges.forEach((e, i) => {
     if (!byId.has(e.from) || !byId.has(e.to)) return;
-    if (UP_KINDS.includes(e.kind)) add(e.from, e.to, i);
-    else if (FORWARD_KINDS.includes(e.kind)) add(e.to, e.from, i);
+    if (UP_KINDS.includes(e.kind)) { add(down, e.from, e.to, i); add(up, e.to, e.from, i); }
+    else if (FORWARD_KINDS.includes(e.kind)) add(sub, e.to, e.from, i);
   });
+  const own = new Set(model.edges.filter((e) => e.from === start.id && FORWARD_KINDS.includes(e.kind)).map((e) => e.to));
   const byName = (a, b) => byId.get(a.to).name.localeCompare(byId.get(b.to).name) || a.i - b.i;
-  const steps = [{ id, edge: null }], seen = new Set([id]), edges = new Set();
+  const steps = [{ id: start.id, edge: null }], seen = new Set([start.id]), edges = new Set();
+  const take = (n) => {
+    edges.add(n.i);
+    if (seen.has(n.to)) return;
+    seen.add(n.to);
+    steps.push({ id: n.to, edge: n.i });
+  };
   for (let k = 0; k < steps.length; k++) {
-    const here = steps[k].id;
-    if (k > 0 && isUseCase(byId.get(here))) continue;
-    for (const n of (next.get(here) || []).sort(byName)) {
-      edges.add(n.i);
-      if (seen.has(n.to)) continue;
-      seen.add(n.to);
-      steps.push({ id: n.to, edge: n.i });
+    const here = byId.get(steps[k].id);
+    if (k > 0 && (isUseCase(here) || here.layer === 1)) continue;
+    const next = (down.get(here.id) || []).slice();
+    if (k > 0 && here.layer === 2 && !own.has(here.id)) next.push(...(sub.get(here.id) || []));
+    for (const n of next.sort(byName)) take(n);
+  }
+  const callers = [start.id], climbed = new Set(callers);
+  for (let k = 0; k < callers.length; k++) {
+    for (const n of (up.get(callers[k]) || []).slice().sort(byName)) {
+      const t = byId.get(n.to);
+      if (isUseCase(t) || t.layer < 3) continue;
+      take(n);
+      if (climbed.has(n.to)) continue;
+      climbed.add(n.to);
+      callers.push(n.to);
     }
   }
-  return { steps, edges: [...edges].sort((a, b) => a - b) };
+  return { source: 'computed', views: [], steps, edges: [...edges].sort((a, b) => a - b) };
 }

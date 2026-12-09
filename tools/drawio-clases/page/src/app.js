@@ -738,27 +738,34 @@
   }
 
   // fillFlow shows the flow of the highlighted use case in the side panel.
-  // The views of the use case come first, but only the views that show a flow.
+  // A note first says where the flow comes from: a view that the team drew, or the strict rule of useCaseFlow.
+  // The views of the use case come next, but only the views that show a flow.
   // A «seq-» view shows the order of the calls. A «flow-» view shows the classes of the flow.
-  // Then the lit types come by layer, from layer 4 to layer 1, in walk order. Each type is a button that chooses it.
-  // The small text of a type names the edge that reached it first.
+  // Then the lit types come by layer, from layer 4 to layer 1, in the order of the flow. Each type is a button that chooses it.
+  // The small text of a type names the edge that reached it first, or the drawn view that has it.
   const FLOW_VIEWS = [['seq-', 'order of calls'], ['flow-', 'classes of the flow']];
   function fillFlow() {
-    const f = hl.flow, t = byId.get(f.id);
+    const f = hl.flow, t = byId.get(f.id), drawn = f.source === 'drawn';
     $('#p-st').textContent = 'Use case flow';
     $('#p-st').hidden = false;
     $('#p-name').textContent = t.name;
     $('#p-name').classList.remove('abs');
-    $('#p-where').innerHTML = '<span class="chip-l L' + t.layer + '"><i></i>Layer ' + t.layer + ' · ' + esc(LAYER[t.layer]) + '</span><span>' + typesText(f.steps.length) + '</span><span>' + hl.edges.size + (hl.edges.size === 1 ? ' line' : ' lines') + '</span>';
+    $('#p-where').innerHTML = '<span class="chip-l L' + t.layer + '"><i></i>Layer ' + t.layer + ' · ' + esc(LAYER[t.layer]) + '</span><span>' + esc(f.sourceText) + '</span><span>' + typesText(f.steps.length) + '</span><span>' + hl.edges.size + (hl.edges.size === 1 ? ' line' : ' lines') + '</span>';
     $('#p-close').setAttribute('aria-label', 'Close the use case panel');
+    let h = '<p class="p-note flow-src">' + (drawn
+      ? 'The team drew this flow in ' + esc(f.views.join(', ')) + '. The types of that view light.'
+      : 'Computed: no flow- view draws this use case. The rule goes down to the ports and their adapters, stops at layer 1, and adds the callers in layers 3 and 4.') + '</p>';
     const views = t.views.map((v) => [v, FLOW_VIEWS.find(([pre]) => v.startsWith(pre))]).filter(([, fv]) => fv);
-    let h = '<h3>Views <span class="n">' + views.length + '</span></h3>' + (views.length
+    h += '<h3>Views <span class="n">' + views.length + '</span></h3>' + (views.length
       ? '<ul class="views flow-views">' + views.map(([v, fv]) => '<li><a href="' + esc(ghUrl(VIEW_DIR + v + '.png')) + '" target="_blank" rel="noopener">' + esc(v) + '</a><small>' + fv[1] + '</small></li>').join('') + '</ul>'
       : '<p class="p-note">No «seq-» or «flow-» view draws this use case.</p>');
     const item = (s) => {
-      const e = s.edge === null ? null : model.edges[s.edge];
-      const how = !e ? 'the use case' : e.to === s.id ? 'from ' + byId.get(e.from).name : e.kind + ' ' + byId.get(e.to).name;
-      return '<li><button class="rel" type="button" data-go="' + esc(s.id) + '">' + (e ? glyph(e) : '') + '<b>' + esc(byId.get(s.id).name) + '</b><small>' + esc(how) + '</small></button></li>';
+      const e = s.edge === null ? null : model.edges[s.edge], o = byId.get(s.id);
+      const how = s.id === f.id ? 'the use case'
+        : !e ? 'in ' + o.views.filter((v) => f.views.includes(v)).join(', ')
+        : e.to === s.id ? 'from ' + byId.get(e.from).name
+        : (e.kind === 'use' ? 'uses' : e.kind) + ' ' + byId.get(e.to).name;
+      return '<li><button class="rel" type="button" data-go="' + esc(s.id) + '">' + (e ? glyph(e) : '') + '<b>' + esc(o.name) + '</b><small>' + esc(how) + '</small></button></li>';
     };
     for (const l of [4, 3, 2, 1]) {
       const ls = f.steps.filter((s) => byId.get(s.id).layer === l);
@@ -773,7 +780,7 @@
   // ---------- highlight ----------
   // A set is a key: «st:» a stereotype, «v:» a view, «l:» a layer, «p:» a pattern, «uc:» the flow of a use case.
   // A pattern set lights the edges of that pattern and their two ends, not every edge between lit boxes.
-  // A use case set lights the edges of its flow and their ends (useCaseFlow of use-cases.js).
+  // A use case set lights the types and the edges of its flow (useCaseFlow of use-cases.js): a drawn flow- view, or a computed flow.
   const NONE = 'no stereotype';
   function setOptions() {
     const st = new Map(), vw = new Map(), ly = new Map();
@@ -789,9 +796,12 @@
       v: [...vw].sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => ({ key: 'v:' + v, label: v, n })),
       l: [4, 3, 2, 1].map((l) => ({ key: 'l:' + l, label: 'Layer ' + l + ' · ' + LAYER[l], n: ly.get(l) || 0 })),
       p: patternSets(model).map((x) => ({ key: 'p:' + x.name, label: x.name, n: x.ids.length, ids: x.ids, edges: x.edges })),
+      // A use case set names its source: the drawn flow- views, or «computed».
       uc: model.types.filter(isUseCase).sort((a, b) => a.name.localeCompare(b.name)).map((t) => {
         const f = useCaseFlow(model, t.id);
-        return { key: 'uc:' + t.id, label: t.name, chip: 'Flow of ' + t.name, n: f.steps.length, ids: f.steps.map((s) => s.id), edges: f.edges, flow: { id: t.id, steps: f.steps } };
+        const sourceText = f.source === 'drawn' ? (f.views.length === 1 ? 'drawn view ' : 'drawn views ') + f.views.join(', ') : 'computed';
+        return { key: 'uc:' + t.id, label: t.name, chip: 'Flow of ' + t.name + ' · ' + sourceText, n: f.steps.length, ids: f.steps.map((s) => s.id), edges: f.edges,
+          flow: { id: t.id, source: f.source, views: f.views, sourceText, steps: f.steps } };
       }),
     };
   }

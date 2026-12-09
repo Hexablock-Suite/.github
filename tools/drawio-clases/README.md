@@ -429,14 +429,17 @@ The search finds a class by name or stereotype, the highlight menu lights a ster
 The scenario selector shows one extensibility scenario on the model (see «Scenarios» below).
 The pattern tab shows only when the edges of the model carry a `pattern`. A pattern lights its edges and the two ends of each edge.
 The tab «Use case» lists each box with the stereotype `use case`, by name, with the count of the types its flow lights. It shows only when the model has a use case.
-A use case lights its flow: the edges that the walk crosses (`useCaseFlow` of `page/src/use-cases.js`) and the two ends of each edge.
-The walk starts at the use case and goes down through the `use`, `aggregation` and `composition` edges, from the `from` end to the `to` end.
-For each type it reaches, the walk also takes the types that implement or extend that type, and it goes on from them. So a port brings its adapters.
-Another use case ends the walk: the flow lights it, but the walk does not go on from it.
+A use case lights its flow (`useCaseFlow` of `page/src/use-cases.js`). The flow has one of two sources, and the chip and the side panel name it.
+- **Drawn view.** The use case has one or more views whose name starts with `flow-`. The flow has the use case and every type of those views, and the edges that those views draw. The chip says, for example, `Flow of ApplyMove · drawn view flow-1-apply-move`.
+- **Computed.** The use case has no `flow-` view. The chip says `computed`, and a strict rule gives the flow:
+  - Down: the walk starts at the use case and goes through the `use`, `aggregation` and `composition` edges, from the `from` end to the `to` end.
+  - A layer 2 type is a port: the walk also takes the types that implement or extend it, and it goes on from them. It takes no implementations of a type in another layer.
+  - The walk takes no implementations of an interface or a base class that the use case itself implements or extends, such as `UseCase`: those are the other use cases.
+  - A layer 1 type lights, but the walk does not go on from it. Another use case lights, but the walk does not go on from it.
+  - Up: the callers of the use case light, through the same edge kinds, and their callers, while the caller is in layer 3 or 4. The walk never takes another use case.
 While a use case is lit and no class is chosen, the side panel shows the flow instead of the scenario.
-It lists the views of the use case whose name starts with `seq-` (the order of the calls) or `flow-` (the classes of the flow), then the lit types by layer, from layer 4 to layer 1, in walk order.
+It names the source, lists the views of the use case whose name starts with `seq-` (the order of the calls) or `flow-` (the classes of the flow), then the lit types by layer, from layer 4 to layer 1.
 Each type is a button that chooses it. Clearing the choice shows the flow again, and clearing the highlight shows the scenario again or closes the panel.
-A large model gives a large flow: in `hexablock-app`, `ApplyMove` lights 384 of 584 types, because each interface brings all its implementations.
 An `aggregation` draws a hollow diamond at its `from` type, and a `composition` a filled one. The label sits near the other end.
 The legend lists a line kind only when the loaded model has an edge of that kind.
 Each class with a file links to its line on GitHub, at the commit of the model.
