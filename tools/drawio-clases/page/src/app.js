@@ -628,12 +628,7 @@
     sel = null;
     clearMarks();
     cv.classList.remove('has-sel');
-    // With a scenario, the panel shows the scenario again.
-    if (scen) fillScenario();
-    else {
-      panel.hidden = true;
-      app.classList.remove('has-sheet');
-    }
+    restPanel();
     $('#status').textContent = 'No class chosen.';
     setHash(null);
   }
@@ -659,6 +654,20 @@
     }).join('') + '</ul>';
   }
 
+  // useCaseSection lists the use cases that reach a type. Each path is a row of buttons, and each button chooses its type.
+  // The chosen type starts the row as plain text.
+  function useCaseSection(t) {
+    const list = useCasePaths(model, t.id);
+    const head = '<h3>Use cases <span class="n">' + list.length + '</span></h3>';
+    if (isUseCase(t)) return head + '<p class="p-note ucs-note">This class is a use case.</p>';
+    if (!list.length) return head + '<p class="p-note ucs-note">None.</p>';
+    return head + '<ul class="ucs">' + list.map((u) => {
+      const steps = u.path.slice(1);
+      return '<li><ol class="path" aria-label="Path to ' + esc(byId.get(u.id).name) + '"><li class="here">' + esc(t.name) + '</li>' + steps.map((s, i) =>
+        '<li><span class="arr" aria-hidden="true">→</span><button class="rel step' + (i === steps.length - 1 ? ' end' : '') + '" type="button" data-go="' + esc(s) + '"><b>' + esc(byId.get(s).name) + '</b></button></li>').join('') + '</ol></li>';
+    }).join('') + '</ul>';
+  }
+
   function fillPanel(t, deps, dpts) {
     const st = stereoText(t);
     $('#p-st').textContent = st;
@@ -679,6 +688,7 @@
     } else {
       h += '<p class="p-note">Planned class. Only a view draws it, and it has no file.</p>';
     }
+    h += useCaseSection(t);
     // Each view that draws the type links to its picture in the repository.
     if (t.views.length) {
       h += '<h3>Views <span class="n">' + t.views.length + '</span></h3><ul class="views">' + t.views.map((v) =>
@@ -716,9 +726,61 @@
     if (id && boxEl.get(id)) boxEl.get(id).focus({ preventScroll: true });
   });
 
+  // restPanel fills the side panel when no class is chosen.
+  // A use case highlight shows its flow, and a scenario shows the scenario. Else the panel closes.
+  function restPanel() {
+    if (hl && hl.flow) fillFlow();
+    else if (scen) fillScenario();
+    else {
+      panel.hidden = true;
+      app.classList.remove('has-sheet');
+    }
+  }
+
+  // fillFlow shows the flow of the highlighted use case in the side panel.
+  // A note first says where the flow comes from: a view that the team drew, or the strict rule of useCaseFlow.
+  // The views of the use case come next, but only the views that show a flow.
+  // A «seq-» view shows the order of the calls. A «flow-» view shows the classes of the flow.
+  // Then the lit types come by layer, from layer 4 to layer 1, in the order of the flow. Each type is a button that chooses it.
+  // The small text of a type names the edge that reached it first, or the drawn view that has it.
+  const FLOW_VIEWS = [['seq-', 'order of calls'], ['flow-', 'classes of the flow']];
+  function fillFlow() {
+    const f = hl.flow, t = byId.get(f.id), drawn = f.source === 'drawn';
+    $('#p-st').textContent = 'Use case flow';
+    $('#p-st').hidden = false;
+    $('#p-name').textContent = t.name;
+    $('#p-name').classList.remove('abs');
+    $('#p-where').innerHTML = '<span class="chip-l L' + t.layer + '"><i></i>Layer ' + t.layer + ' · ' + esc(LAYER[t.layer]) + '</span><span>' + esc(f.sourceText) + '</span><span>' + typesText(f.steps.length) + '</span><span>' + hl.edges.size + (hl.edges.size === 1 ? ' line' : ' lines') + '</span>';
+    $('#p-close').setAttribute('aria-label', 'Close the use case panel');
+    let h = '<p class="p-note flow-src">' + (drawn
+      ? 'The team drew this flow in ' + esc(f.views.join(', ')) + '. The types of that view light.'
+      : 'Computed: no flow- view draws this use case. The rule goes down to the ports and their adapters, stops at layer 1, and adds the callers in layers 3 and 4.') + '</p>';
+    const views = t.views.map((v) => [v, FLOW_VIEWS.find(([pre]) => v.startsWith(pre))]).filter(([, fv]) => fv);
+    h += '<h3>Views <span class="n">' + views.length + '</span></h3>' + (views.length
+      ? '<ul class="views flow-views">' + views.map(([v, fv]) => '<li><a href="' + esc(ghUrl(VIEW_DIR + v + '.png')) + '" target="_blank" rel="noopener">' + esc(v) + '</a><small>' + fv[1] + '</small></li>').join('') + '</ul>'
+      : '<p class="p-note">No «seq-» or «flow-» view draws this use case.</p>');
+    const item = (s) => {
+      const e = s.edge === null ? null : model.edges[s.edge], o = byId.get(s.id);
+      const how = s.id === f.id ? 'the use case'
+        : !e ? 'in ' + o.views.filter((v) => f.views.includes(v)).join(', ')
+        : e.to === s.id ? 'from ' + byId.get(e.from).name
+        : (e.kind === 'use' ? 'uses' : e.kind) + ' ' + byId.get(e.to).name;
+      return '<li><button class="rel" type="button" data-go="' + esc(s.id) + '">' + (e ? glyph(e) : '') + '<b>' + esc(o.name) + '</b><small>' + esc(how) + '</small></button></li>';
+    };
+    for (const l of [4, 3, 2, 1]) {
+      const ls = f.steps.filter((s) => byId.get(s.id).layer === l);
+      if (ls.length) h += '<h3>Layer ' + l + ' · ' + esc(LAYER[l]) + ' <span class="n">' + ls.length + '</span></h3><ul class="rels">' + ls.map(item).join('') + '</ul>';
+    }
+    $('#p-body').innerHTML = h;
+    $('#p-body').scrollTop = 0;
+    panel.hidden = false;
+    app.classList.add('has-sheet');
+  }
+
   // ---------- highlight ----------
-  // A set is a key: «st:» a stereotype, «v:» a view, «l:» a layer, «p:» a pattern.
+  // A set is a key: «st:» a stereotype, «v:» a view, «l:» a layer, «p:» a pattern, «uc:» the flow of a use case.
   // A pattern set lights the edges of that pattern and their two ends, not every edge between lit boxes.
+  // A use case set lights the types and the edges of its flow (useCaseFlow of use-cases.js): a drawn flow- view, or a computed flow.
   const NONE = 'no stereotype';
   function setOptions() {
     const st = new Map(), vw = new Map(), ly = new Map();
@@ -734,12 +796,19 @@
       v: [...vw].sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => ({ key: 'v:' + v, label: v, n })),
       l: [4, 3, 2, 1].map((l) => ({ key: 'l:' + l, label: 'Layer ' + l + ' · ' + LAYER[l], n: ly.get(l) || 0 })),
       p: patternSets(model).map((x) => ({ key: 'p:' + x.name, label: x.name, n: x.ids.length, ids: x.ids, edges: x.edges })),
+      // A use case set names its source: the drawn flow- views, or «computed».
+      uc: model.types.filter(isUseCase).sort((a, b) => a.name.localeCompare(b.name)).map((t) => {
+        const f = useCaseFlow(model, t.id);
+        const sourceText = f.source === 'drawn' ? (f.views.length === 1 ? 'drawn view ' : 'drawn views ') + f.views.join(', ') : 'computed';
+        return { key: 'uc:' + t.id, label: t.name, chip: 'Flow of ' + t.name + ' · ' + sourceText, n: f.steps.length, ids: f.steps.map((s) => s.id), edges: f.edges,
+          flow: { id: t.id, source: f.source, views: f.views, sourceText, steps: f.steps } };
+      }),
     };
   }
   function idsFor(key) {
     const [kind, ...rest] = key.split(':');
     const val = rest.join(':');
-    if (kind === 'p') return new Set(options.p.find((o) => o.key === key).ids);
+    if (kind === 'p' || kind === 'uc') return new Set(options[kind].find((o) => o.key === key).ids);
     return new Set(model.types.filter((t) => {
       if (kind === 'st') { const s = stereotypesOf(t); return val === NONE ? !s.length : s.includes(val); }
       if (kind === 'v') return t.views.includes(val);
@@ -772,10 +841,13 @@
   }
   function setHighlight(key) {
     if (!key || (hl && hl.key === key)) { clearHighlight(); return; }
-    const opt = [...options.st, ...options.v, ...options.l, ...options.p].find((o) => o.key === key);
-    hl = { key, label: opt.label, ids: idsFor(key), edges: opt.edges ? new Set(opt.edges) : null };
+    const opt = [...options.st, ...options.v, ...options.l, ...options.p, ...options.uc].find((o) => o.key === key);
+    const hadFlow = !!(hl && hl.flow);
+    hl = { key, label: opt.chip || opt.label, ids: idsFor(key), edges: opt.edges ? new Set(opt.edges) : null, flow: opt.flow || null };
     applyHighlight();
     drawOptions();
+    // The panel opens before showSet, so showSet measures the room that the panel leaves.
+    if (!sel && (hadFlow || hl.flow)) restPanel();
     if (!sel) showSet(hl.ids);
     $('#status').textContent = hl.ids.size + ' types highlighted: ' + hl.label + '.';
   }
@@ -797,9 +869,11 @@
   }
   function clearHighlight() {
     if (!hl) return;
+    const hadFlow = !!hl.flow;
     hl = null;
     applyHighlight();
     drawOptions();
+    if (!sel && hadFlow) restPanel();
     $('#status').textContent = 'Highlight cleared.';
   }
   // showTab selects one tab of the highlight menu.
@@ -1287,9 +1361,11 @@
     $('#meta').textContent = m.repo + ' · ' + m.head + ' · ' + m.types.length + ' types · ' + m.edges.length + ' relations';
     if ($('#loading')) $('#loading').remove();
     options = setOptions();
-    // The pattern tab shows only when the edges of the model carry a pattern.
-    $('#hl-tab-p').hidden = !options.p.length;
-    showTab(tab === 'p' && !options.p.length ? 'st' : tab);
+    // The pattern tab shows only when the edges of the model carry a pattern. The use case tab shows only when the model has a use case.
+    const hidden = { p: !options.p.length, uc: !options.uc.length };
+    $('#hl-tab-p').hidden = hidden.p;
+    $('#hl-tab-uc').hidden = hidden.uc;
+    showTab(hidden[tab] ? 'st' : tab);
     buildLegend();
     render();
     // The scenario panel shows before the fit, so the fit leaves room for it.
