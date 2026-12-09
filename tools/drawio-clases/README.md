@@ -371,12 +371,17 @@ node export.mjs <site> <images>
 - The image shows the scenario as the page shows it: the dimmed groups, the lit extension points, the dashed added boxes and the `edited` marks.
   It keeps the side panel with the scenario title and the edited files, and the open legend. It hides the tool bar, the zoom buttons and the legend lines about a choice or a highlight.
 - The view fits the groups that the scenario touches: the groups of its extension points, its added boxes, its edited files and its unchanged types.
-- The window starts at 1440 by 900 CSS pixels. When the fit zoom is under 0.5, the class names do not read, so the window grows, up to three times that size.
+- The window starts at 1440 by 900 CSS pixels. When the fit zoom is under 0.5, the class names do not read, so the window grows, up to twice that size.
+  A larger window is not safe: Chromium leaves areas of a window of 4320 by 2700 at scale 2 blank, and exits with no error (Hexablock-Suite/.github#18).
+- When the fit zoom is still under 0.5 at twice the size, the page hides every class name (it shows names from the zoom 0.44), so one image of the whole map would show empty boxes (Hexablock-Suite/.github#12).
+  The export then writes a sheet: for each group that the scenario names (an extension point, an added box or a box of an edited file), the page draws that group at the zoom 0.5 in a window that holds it, and the browser joins the pictures, layer 4 first, with the side panel and the open legend in one column on the right.
+  Each picture is small, so Chromium paints it whole. The line of the image says `sheet of <n> groups` in place of the window size.
 - It writes `<images>/<repo key>-<scenario id>.png` at scale 2: each side of the PNG has twice the pixels of the window.
   The repository key is the name of the repository without the `hexablock-` prefix, as in the page address: `app-fifth-variant.png` for the scenario `fifth-variant` of `hexablock-app`.
 - It prints one line per image: the file, the scenario title and the window size.
 - With no scenario in the site, it needs no browser. It writes nothing, prints `<site>: no scenario, no image written` and ends with exit code 0.
 - A missing Chromium, or a page that does not show its scenario or throws an exception, gives one `error:` line, writes no image and ends with exit code 1.
+- A picture that Chromium left blank (one plain color, or mostly white), and a name of a box of the scenario that is hidden or under 8 pixels high, give the same error and exit code 1.
 - It stops the browser and the server that it started, also after an error.
 - In the workflow, a failed export stops the build before the deploy. The site then keeps its last good version, as with a model violation.
 

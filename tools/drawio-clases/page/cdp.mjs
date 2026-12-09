@@ -144,9 +144,12 @@ export async function launch() {
           throw new Error('timeout: ' + expr);
         },
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-        // shot takes a PNG of the window. It writes the PNG to file when a file is given, and always gives its bytes.
-        async shot(file) {
-          const { data } = await s('Page.captureScreenshot', { format: 'png' });
+        // shot takes a PNG of the window, or of the rectangle clip (x, y, w, h in CSS pixels of the window) when one is given.
+        // It writes the PNG to file when a file is given, and always gives its bytes.
+        async shot(file, clip) {
+          const params = { format: 'png' };
+          if (clip) params.clip = { x: clip.x, y: clip.y, width: clip.w, height: clip.h, scale: 1 };
+          const { data } = await s('Page.captureScreenshot', params);
           const png = Buffer.from(data, 'base64');
           if (file) writeFileSync(file, png);
           return png;

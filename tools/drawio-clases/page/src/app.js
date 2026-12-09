@@ -894,6 +894,7 @@
   // The view fits the groups that the scenario touches, in the larger free room: beside the legend or above it.
   // A resize keeps that view. export.mjs calls exportScenario again after it changes the window size.
   // exportScenario gives the title of the shown scenario and the fit zoom, or null with no scenario.
+  // A map that no window reads in one picture gets a sheet instead: exportRegions, exportView, exportUi and exportNames serve it.
   function exportScenario() {
     if (!scen) return null;
     app.classList.add('export');
@@ -915,6 +916,71 @@
     return { title: scen.title, k: o.k };
   }
   window.exportScenario = exportScenario;
+
+  // exportNames tells whether the page shows the name of each box that the scenario names: its extension points, its added boxes and its edited files.
+  // A name reads when its box shows the name text and the text is 8 pixels high or more on the screen.
+  // inView tells whether the box lies in the stage. export.mjs asks it before it takes each picture of a sheet.
+  function exportNames() {
+    if (!scen) return null;
+    const points = new Set(scen.extensionPoints), files = new Set(scen.edits.map((e) => e.file));
+    const st = stage.getBoundingClientRect();
+    return model.types.filter((t) => points.has(t.id) || t.added || files.has(t.file)).map((t) => {
+      const el = boxEl.get(t.id).querySelector('.t-nm'), r = el.getBoundingClientRect(), b = boxEl.get(t.id).getBoundingClientRect();
+      const cs = getComputedStyle(el), tx = getComputedStyle(el.parentNode);
+      const shown = cs.visibility !== 'hidden' && tx.visibility !== 'hidden' && +tx.opacity > 0.99;
+      const inView = b.left >= st.left - 1 && b.top >= st.top - 1 && b.right <= st.right + 1 && b.bottom <= st.bottom + 1;
+      return { id: t.id, shown, px: Math.round(r.height * 10) / 10, inView };
+    });
+  }
+
+  // exportRegions gives the groups that the scenario names, each as one rectangle of the canvas.
+  // A group is named when it holds an extension point, an added box or a box of an edited file.
+  // The rectangle holds the named boxes of the group and the room of the group title, with a margin, inside the group frame.
+  // The list goes from layer 4 down to layer 1, and from the left to the right in a layer.
+  // export.mjs draws each rectangle at a zoom where the names read, because the whole map never reads in one window.
+  function exportRegions() {
+    if (!scen) return null;
+    app.classList.add('export');
+    const points = new Set(scen.extensionPoints), files = new Set(scen.edits.map((e) => e.file));
+    const margin = 24, titleRoom = 72, groups = new Map();
+    for (const t of model.types) {
+      if (!(points.has(t.id) || t.added || files.has(t.file))) continue;
+      const key = groupKey(t);
+      if (!groups.has(key)) groups.set(key, { layer: t.layer, frame: P.frames.find((f) => f.kind === 'g' && f.layer + '|' + f.title === key), rects: [] });
+      groups.get(key).rects.push(rectOf(t.id));
+    }
+    const regions = [];
+    for (const g of groups.values()) {
+      const rects = g.frame ? [...g.rects, { x: g.frame.x, y: g.frame.y, w: Math.min(g.frame.w, 360), h: titleRoom }] : g.rects;
+      let x0 = Math.min(...rects.map((r) => r.x)) - margin, y0 = Math.min(...rects.map((r) => r.y)) - margin;
+      let x1 = Math.max(...rects.map((r) => r.x + r.w)) + margin, y1 = Math.max(...rects.map((r) => r.y + r.h)) + margin;
+      if (g.frame) { x0 = Math.max(x0, g.frame.x); y0 = Math.max(y0, g.frame.y); x1 = Math.min(x1, g.frame.x + g.frame.w); y1 = Math.min(y1, g.frame.y + g.frame.h); }
+      regions.push({ layer: g.layer, label: 'Layer ' + g.layer + ' · ' + LAYER[g.layer], title: g.frame ? g.frame.title : '', x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+    return regions.sort((a, b) => b.layer - a.layer || a.x - b.x || a.y - b.y);
+  }
+
+  // exportView shows one rectangle of the canvas at the top left of the stage, at the zoom nk, and hides the side panel and the legend.
+  // It gives the rectangle that shows it, in CSS pixels of the window. exportUi gives the window back to the panel and the legend.
+  function exportView(r, nk) {
+    app.classList.add('export');
+    app.dataset.part = 'tile';
+    moveTo(nk, -r.x * nk, -r.y * nk, false);
+    const st = stage.getBoundingClientRect();
+    return { x: st.left, y: st.top, w: r.w * nk, h: r.h * nk };
+  }
+  // exportUi puts the side panel and the legend at their full height, and gives their rectangles in CSS pixels of the window.
+  function exportUi() {
+    app.classList.add('export');
+    app.dataset.part = 'ui';
+    $('#legend').open = true;
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+    return { panel: rect(panel), legend: rect($('#legend')) };
+  }
+  window.exportNames = exportNames;
+  window.exportRegions = exportRegions;
+  window.exportView = exportView;
+  window.exportUi = exportUi;
 
   // ---------- menus ----------
   const menus = [['#hl-btn', '#hl-menu'], ['#ln-btn', '#ln-menu']].map(([b, m]) => ({ b: $(b), m: $(m) }));
