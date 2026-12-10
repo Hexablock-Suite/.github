@@ -70,7 +70,10 @@ after(async () => {
 });
 
 // open loads the page and waits for the boxes.
+// A headless Chrome draws no frame in a tab behind another one, so it never answers an input event there.
+// The phone tab of S3 can lie in front, so each helper brings its own tab to the front first.
 async function open() {
+  await page.send('Page.bringToFront');
   await page.go(base);
   await page.wait("document.querySelectorAll('#boxes .box').length > 0");
   await page.sleep(500);
@@ -374,6 +377,7 @@ async function withFetch(source, step) {
 }
 // openMini loads the page with the mini model and waits until it shows.
 async function openMini(hash = '#mini') {
+  await page.send('Page.bringToFront');
   await page.go('about:blank');
   await page.go(base + hash);
   await page.wait("document.documentElement.dataset.ready === '1' && document.documentElement.dataset.repo === 'mini'");
@@ -446,6 +450,7 @@ async function phoneAt(hash) {
     phone = await browser.page();
     await phone.viewport(390, 844, true, 1);
   }
+  await phone.send('Page.bringToFront');
   await phone.go('about:blank');
   await phone.go(base + hash);
   await phone.wait("document.documentElement.dataset.ready === '1' && !document.getElementById('stage').hasAttribute('aria-busy')", 60000);
