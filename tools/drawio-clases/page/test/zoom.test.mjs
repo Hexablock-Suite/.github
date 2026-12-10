@@ -437,3 +437,242 @@ test('#7: only a missing scenario file means no scenario; a failed load says so 
     assert.deepEqual(await options(), ['', 'square-rules', 'file-store']);
   });
 });
+
+// ---------- S3 of site-ux: the tool bar, the search, the dock and the fit, on a phone and on a desktop ----------
+// phoneAt opens the page in a second tab, at 390 × 844 with touch, as a phone shows it.
+let phone;
+async function phoneAt(hash) {
+  if (!phone) {
+    phone = await browser.page();
+    await phone.viewport(390, 844, true, 1);
+  }
+  await phone.go('about:blank');
+  await phone.go(base + hash);
+  await phone.wait("document.documentElement.dataset.ready === '1' && !document.getElementById('stage').hasAttribute('aria-busy')", 60000);
+  await phone.sleep(400);
+  return phone;
+}
+// RECTS gives the rectangle of each control of the tool bar, in CSS pixels.
+const RECTS = `(() => {
+  const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+  return { field: r('.field'), repo: r('#repo'), sc: r('#sc'), hl: r('#hl-btn'), ln: r('#ln-btn'), dens: r('#dens'), h1: r('h1') };
+})()`;
+const overlap = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+// PLACEHOLDER gives the width of the placeholder text of the search and the room for it in the field.
+const PLACEHOLDER = `(() => {
+  const q = document.getElementById('q'), cs = getComputedStyle(q), c = document.createElement('canvas').getContext('2d');
+  // The shorthand font of a form control reads empty, so the font comes from its parts.
+  c.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  return { text: c.measureText(q.placeholder).width, room: q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) };
+})()`;
+// typeIn replaces the text of the search field, as a reader types it.
+async function typeIn(p, text) {
+  await p.eval("(() => { const q = document.getElementById('q'); q.focus(); q.value = ''; q.dispatchEvent(new Event('input')); })()");
+  await p.type(text);
+  await p.sleep(200);
+}
+
+test('S3 phone: the search field takes the width of the tool bar and covers no other control', { skip }, async () => {
+  const p = await phoneAt('#mini');
+  const r = await p.eval(RECTS);
+  assert.ok(r.field.w >= 390 - 2 * 16 - 1, `the search field is ${r.field.w} px wide`);
+  for (const k of ['repo', 'sc', 'hl', 'ln', 'dens', 'h1']) {
+    assert.ok(!overlap(r.field, r[k]), `the search field covers ${k}`);
+    assert.ok(r[k].l >= 0 && r[k].r <= 390, `${k} leaves the window: ${r[k].l} to ${r[k].r}`);
+  }
+  await typeIn(p, 'En');
+  const hits = await p.eval("document.getElementById('hits').getBoundingClientRect().width");
+  assert.ok(hits >= r.field.w - 1, `the results are ${hits} px wide`);
+});
+
+test('S3: the placeholder of the search and the facts line show whole, on a desktop and on a phone', { skip }, async () => {
+  try {
+    for (const w of [1440, 1200]) {
+      await page.viewport(w, 900);
+      await open();
+      const s = await page.eval(PLACEHOLDER);
+      assert.ok(s.text <= s.room, `at ${w} px the placeholder needs ${s.text} px and has ${s.room} px`);
+      const meta = await page.eval("(() => { const m = document.getElementById('meta'); return [m.scrollWidth, m.clientWidth, m.textContent]; })()");
+      assert.ok(meta[0] <= meta[1], `at ${w} px the facts line «${meta[2]}» is cut`);
+    }
+    const p = await phoneAt('#mini');
+    const s = await p.eval(PLACEHOLDER);
+    assert.ok(s.text <= s.room, `on a phone the placeholder needs ${s.text} px and has ${s.room} px`);
+  } finally {
+    await page.viewport(1200, 800);
+  }
+});
+
+test('S3: a search with no match names the text and suggests a stereotype that finds classes', { skip }, async () => {
+  await open();
+  await typeIn(page, 'zzqx');
+  const none = await page.eval("document.querySelector('#hits .none').textContent");
+  const m = /^No class matches «zzqx»\. Try part of a name, or a stereotype such as «([^»]+)»\.$/.exec(none);
+  assert.ok(m, `the message is «${none}»`);
+  await typeIn(page, m[1]);
+  assert.ok(await page.eval("document.querySelectorAll('#hits li[data-id]').length") > 0, `the stereotype ${m[1]} finds no class`);
+});
+
+test('S3 phone: «Fit» shows the whole canvas of a large model, and «Zoom out» from there does not zoom in', { skip }, async () => {
+  const p = await phoneAt('#wide');
+  const view = `(async () => {
+    const P = (await (await fetch('hexablock-wide.positions.json')).json()).compact;
+    const k = +/scale\\(([\\d.]+)\\)/.exec(document.getElementById('vp').getAttribute('transform'))[1];
+    const st = document.getElementById('stage').getBoundingClientRect();
+    return { k, w: P.w * k, h: P.h * k, sw: st.width, sh: st.height };
+  })()`;
+  await p.eval("document.getElementById('fit').click()");
+  await p.sleep(800);
+  const s = await p.eval(view);
+  assert.ok(s.w <= s.sw && s.h <= s.sh, `the canvas shows ${s.w} × ${s.h} px in a stage of ${s.sw} × ${s.sh} px`);
+  await p.eval("document.getElementById('zout').click()");
+  await p.sleep(800);
+  const t = await p.eval(view);
+  assert.ok(t.k <= s.k + 1e-6, `«Zoom out» went from ${s.k} to ${t.k}`);
+});
+
+test('S3: the legend button and the zoom buttons share one row at the bottom of the stage', { skip }, async () => {
+  const DOCK = `(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const lg = r('#legend'), zm = r('.zoom');
+    return { lg: { l: lg.left, r: lg.right, t: lg.top, b: lg.bottom }, zm: { l: zm.left, r: zm.right, t: zm.top, b: zm.bottom } };
+  })()`;
+  const oneRow = (d, where) => {
+    assert.ok(Math.abs(d.lg.b - d.zm.b) < 1, `${where}: the legend ends at ${d.lg.b} and the zoom buttons at ${d.zm.b}`);
+    assert.ok(d.lg.r <= d.zm.l || d.zm.r <= d.lg.l, `${where}: the legend and the zoom buttons overlap`);
+  };
+  // A closed legend has the height of the zoom buttons, so the row reads as one band.
+  const sameHeight = (d, where) => assert.ok(Math.abs(d.lg.t - d.zm.t) < 1, `${where}: the legend starts at ${d.lg.t} and the zoom buttons at ${d.zm.t}`);
+  await open();
+  const closed = await page.eval(DOCK);
+  oneRow(closed, 'desktop');
+  sameHeight(closed, 'desktop');
+  await page.eval("document.getElementById('legend').open = true");
+  const opened = await page.eval(DOCK);
+  oneRow(opened, 'desktop, open legend');
+  const onPhone = await (await phoneAt('#mini')).eval(DOCK);
+  oneRow(onPhone, 'phone');
+  sameHeight(onPhone, 'phone');
+});
+
+test('S3 phone: each tab of the highlight menu reads on one line, with all five tabs', { skip }, async () => {
+  const p = await phoneAt('#mini');
+  await p.eval("document.getElementById('hl-tab-p').hidden = false; document.getElementById('hl-tab-uc').hidden = false; document.getElementById('hl-btn').click()");
+  await p.sleep(200);
+  const tabs = await p.eval(`[...document.querySelectorAll('.hl-tabs button')].map((b) => {
+    const range = document.createRange();
+    range.selectNodeContents(b);
+    return [b.textContent, new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size];
+  })`);
+  for (const [name, lines] of tabs) assert.equal(lines, 1, `the tab «${name}» takes ${lines} lines`);
+  const row = await p.eval("(() => { const r = document.querySelector('.hl-tabs'); return [r.scrollWidth, r.clientWidth]; })()");
+  assert.ok(row[0] <= row[1], `the tab row needs ${row[0]} px and has ${row[1]} px`);
+});
+
+test('S3 phone: the scenario selector shows «No scenario» whole', { skip }, async () => {
+  const p = await phoneAt('#mini');
+  const s = await p.eval(`(() => {
+    const sc = document.getElementById('sc'), cs = getComputedStyle(sc), c = document.createElement('canvas').getContext('2d');
+    // The shorthand font of a form control reads empty, so the font comes from its parts.
+  c.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    // The arrow of a select takes about 20 px at its right end in Chromium.
+    return { text: c.measureText(sc.options[sc.selectedIndex].text).width, room: sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 20 };
+  })()`);
+  assert.ok(s.text <= s.room, `«No scenario» needs ${s.text} px and has ${s.room} px`);
+});
+
+test('S3: a first visit shows how to find a class and move the map, and the hint goes at the first use', { skip }, async () => {
+  const hint = (p) => p.eval("(() => { const h = document.getElementById('hint'); return h && !h.hidden ? h.textContent : null; })()");
+  await open();
+  assert.equal(await hint(page), 'Find a class above, or click a folder to zoom in. Drag to move, scroll to zoom.');
+  await wheel(600, 400, 10);
+  await page.sleep(200);
+  assert.equal(await hint(page), null, 'the hint stays after a wheel zoom');
+  const p = await phoneAt('#mini');
+  assert.equal(await hint(p), 'Find a class above, or tap a folder to zoom in. Drag to move, pinch to zoom.');
+  await typeIn(p, 'En');
+  assert.equal(await hint(p), null, 'the hint stays after a search');
+  // A link that names a class opens it, so the hint does not show.
+  await page.go('about:blank');
+  await page.go(base + '#mini-Engine');
+  await page.wait("!document.getElementById('panel').hidden");
+  assert.equal(await hint(page), null, 'the hint shows over a chosen class');
+});
+
+test('S3 phone: the handle of the bottom sheet is a button that grows the sheet and shrinks it again', { skip }, async () => {
+  const p = await phoneAt('#mini-Engine');
+  await p.wait("!document.getElementById('panel').hidden");
+  const size = "(() => { const g = document.getElementById('p-grow'); return { h: document.getElementById('panel').getBoundingClientRect().height, st: document.getElementById('stage').getBoundingClientRect().height, exp: g.getAttribute('aria-expanded'), label: g.getAttribute('aria-label') }; })()";
+  const small = await p.eval(size);
+  assert.equal(small.exp, 'false');
+  assert.equal(small.label, 'Expand the panel');
+  await p.eval("document.getElementById('p-grow').click()");
+  await p.sleep(300);
+  const tall = await p.eval(size);
+  assert.equal(tall.exp, 'true');
+  assert.equal(tall.label, 'Shrink the panel');
+  assert.ok(tall.h >= tall.st * 0.9, `the grown sheet is ${tall.h} px in a stage of ${tall.st} px`);
+  await p.eval("document.getElementById('p-grow').click()");
+  await p.sleep(300);
+  const back = await p.eval(size);
+  assert.ok(Math.abs(back.h - small.h) < 1, `the sheet went back to ${back.h} px, not ${small.h} px`);
+  // The desktop panel has no handle.
+  await open();
+  assert.equal(await page.eval("getComputedStyle(document.getElementById('p-grow')).display"), 'none');
+});
+
+test('S3: the key / moves the focus to the search, and the field shows that key on a desktop', { skip }, async () => {
+  await open();
+  await page.eval("document.getElementById('cv').focus()");
+  // The empty field shows the key until it takes the focus.
+  assert.notEqual(await page.eval("getComputedStyle(document.querySelector('.find kbd')).display"), 'none', 'the field shows no key on a desktop');
+  await page.key('/', 'Slash', 191, '/');
+  await page.sleep(100);
+  assert.equal(await page.eval("document.activeElement.id"), 'q');
+  assert.equal(await page.eval("document.getElementById('q').value"), '', 'the key / went into the field');
+  assert.equal(await page.eval("getComputedStyle(document.querySelector('.find kbd')).display"), 'none', 'the focused field still shows the key');
+  const p = await phoneAt('#mini');
+  assert.equal(await p.eval("getComputedStyle(document.querySelector('.find kbd')).display"), 'none', 'a phone shows the key');
+});
+
+test('S3: the Tab key reaches the dock in the order that the eye reads it, from left to right', { skip }, async () => {
+  await open();
+  const items = await page.eval(`[...document.querySelectorAll('.dock > *')].map((el) => [el.className, Math.round(el.getBoundingClientRect().left)])`);
+  const byLeft = items.slice().sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  assert.deepEqual(items.map((x) => x[0]), byLeft, `the dock holds ${JSON.stringify(items)}`);
+});
+
+test('S3: the hint of a first visit ends with a scenario, also with a linked one', { skip }, async () => {
+  const hint = () => page.eval("!document.getElementById('hint').hidden");
+  await openMini();
+  assert.equal(await hint(), true);
+  await choose('square-rules');
+  await page.wait("document.documentElement.dataset.scenario === 'square-rules'");
+  assert.equal(await hint(), false, 'the hint stays over a chosen scenario');
+  await openMini('#mini~file-store');
+  await page.wait("document.documentElement.dataset.scenario === 'file-store'");
+  assert.equal(await hint(), false, 'the hint shows over a linked scenario');
+});
+
+test('S3: while a model loads, the stage names the repository that it loads', { skip }, async () => {
+  const slow = `(() => { const f = window.fetch; window.fetch = (u, ...a) => String(u).endsWith('mini.model.json')
+    ? new Promise((r) => setTimeout(r, 1500)).then(() => f(u, ...a)) : f(u, ...a); })()`;
+  await withFetch(slow, async () => {
+    await page.go('about:blank');
+    await page.go(base + '#mini');
+    assert.equal(await page.eval("document.getElementById('loading').textContent"), 'Loading the Mini model.');
+    await page.wait("document.documentElement.dataset.ready === '1'");
+  });
+});
+
+test('S3: opening the legend or a menu ends the hint of a first visit, so nothing covers it half', { skip }, async () => {
+  const hint = () => page.eval("!document.getElementById('hint').hidden");
+  await openMini();
+  assert.equal(await hint(), true);
+  await page.eval("document.querySelector('#legend summary').click()");
+  await page.sleep(100);
+  assert.equal(await hint(), false, 'the hint stays under the open legend');
+  await openMini();
+  await page.eval("document.getElementById('ln-btn').click()");
+  assert.equal(await hint(), false, 'the hint stays under an open menu');
+});

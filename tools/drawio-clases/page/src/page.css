@@ -44,9 +44,9 @@ svg.ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-wid
 .bar { flex: none; display: flex; align-items: center; gap: 12px; background: var(--surface); border-bottom: 1px solid var(--rule);
   padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gut-r) 10px var(--gut-l); position: relative; z-index: 6; }
 .id { min-width: 0; margin-right: auto; display: flex; align-items: baseline; gap: 14px; }
-h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; white-space: nowrap; }
+h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white-space: nowrap; }
 #meta { margin: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.find { position: relative; display: flex; gap: 6px; flex: 0 1 300px; min-width: 0; }
+.find { position: relative; display: flex; gap: 6px; flex: 0 1 260px; min-width: 0; }
 .field { position: relative; flex: 1; min-width: 0; }
 .field svg { position: absolute; left: 9px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 #q { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px 7px 31px; caret-color: var(--focal); min-height: 36px; text-overflow: ellipsis; }
@@ -81,7 +81,7 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
 .gl .dia.hol { fill: var(--surface); }
 #repo { align-self: center; }
 .scn { flex: none; min-width: 0; }
-#sc { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; min-height: 36px; padding: 6px 8px; max-width: 260px; text-overflow: ellipsis; cursor: pointer; }
+#sc { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; min-height: 36px; padding: 6px 8px; max-width: 220px; text-overflow: ellipsis; cursor: pointer; }
 #sc:hover { border-color: var(--muted); }
 .short { display: none; }
 
@@ -96,7 +96,7 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
 .kinds input { accent-color: var(--focal); margin: 0; width: 15px; height: 15px; }
 #hl-menu { width: min(520px, calc(100vw - 32px)); }
 .hl-tabs { display: flex; margin-bottom: 10px; }
-.hl-tabs button { flex: 1; }
+.hl-tabs button { flex: 1 1 auto; white-space: nowrap; }
 .hl-tabs button[hidden] { display: none; }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; max-height: min(470px, 62vh); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; }
 .opt { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; min-height: 34px; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; text-align: left; }
@@ -275,6 +275,8 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
    The image keeps the diagram, the side panel and the whole legend. It hides the controls and the legend lines about a choice or a highlight. */
 .export .bar, .export .zoom, .export #p-close, .export .legend .lg-act { display: none; }
 .export .legend ul { max-height: none; }
+/* The image keeps the legend of the earlier look: the zoom buttons are hidden, so the legend has no row height to match. */
+.export .legend summary { min-height: 36px; }
 /* A sheet joins pictures of single groups. A group picture shows the diagram only: no side panel, no legend, no band label.
    The picture of the side panel and the legend shows them at full height on a plain stage. */
 /* A picture must show the end state of each fade at once: Chromium advances a transition by frames, and a slow first frame leaves it half done. */
@@ -290,7 +292,16 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
 .hl-chip span { color: var(--muted); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .hl-chip .btn { min-height: 30px; padding: 4px 8px; border-color: transparent; }
 .hl-chip .btn:hover { border-color: var(--rule); }
-.has-sheet .hl-chip { left: calc((100% - min(400px, 42vw)) / 2); }
+.has-sheet .hl-chip, .has-sheet .hint { left: calc((100% - min(400px, 42vw)) / 2); }
+/* The hint of a first visit sits where the highlight chip sits. A highlight ends the hint, so the two never show together. */
+.hint { position: absolute; top: 12px; left: 50%; translate: -50% 0; z-index: 4; width: max-content; max-width: calc(100% - 32px); margin: 0; text-align: center; text-wrap: balance;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 22px -14px var(--shadow); padding: 7px 12px; font-size: 13px; color: var(--muted); pointer-events: none; }
+.hint[hidden], .export .hint { display: none; }
+/* The key / moves the focus to the search. The field shows it while it is empty, on a device that is not a touch screen. */
+.find kbd { position: absolute; right: 8px; top: 50%; translate: 0 -50%; font: inherit; font-size: 11.5px; line-height: 18px; color: var(--muted); background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 4px; padding: 0 6px; pointer-events: none; }
+#q:focus ~ kbd, #q:not(:placeholder-shown) ~ kbd { display: none; }
+@media (pointer: coarse) { .find kbd { display: none; } }
 
 /* Band labels stay on screen while their band is in view, at every zoom. */
 .tags { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
@@ -299,13 +310,17 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
 .tag[hidden] { display: none; }
 
 /* ---------- floating controls ---------- */
-.dock { position: absolute; left: calc(var(--gut-l) - 4px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; z-index: 4; pointer-events: none; }
-.dock > * { pointer-events: auto; }
-.zoom { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 4px; box-shadow: 0 6px 18px -10px var(--shadow); }
+/* The zoom buttons and the legend share one row, so they cover less of the map.
+   An open legend that the row cannot hold wraps to a line above the zoom buttons. The reversed wrap puts the first line at the bottom,
+   so align-items: flex-start aligns each item to the bottom of its line. */
+.dock { position: absolute; left: calc(var(--gut-l) - 4px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - var(--gut-l) - var(--gut-r) + 4px);
+  display: flex; flex-flow: row wrap-reverse; align-items: flex-start; gap: 8px; z-index: 4; pointer-events: none; }
+.dock > * { pointer-events: auto; }.zoom { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 4px; box-shadow: 0 6px 18px -10px var(--shadow); }
 .zoom .btn { border-color: transparent; min-height: 34px; }
 .zoom .btn:hover { border-color: var(--rule); }
 .legend { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px -10px var(--shadow); max-width: min(380px, calc(100vw - 32px)); }
-.legend summary { list-style: none; cursor: pointer; padding: 7px 12px; font-size: 13px; display: flex; align-items: center; gap: 8px; min-height: 36px; }
+/* A closed legend has the height of the zoom buttons: 34px buttons, 4px of padding and a border, and 44px buttons on a touch screen. */
+.legend summary { list-style: none; cursor: pointer; padding: 7px 12px; font-size: 13px; display: flex; align-items: center; gap: 8px; min-height: 42px; }
 .legend summary::-webkit-details-marker { display: none; }
 .legend summary svg { transition: rotate .15s ease-out; }
 .legend[open] summary svg { rotate: 180deg; }
@@ -355,7 +370,9 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
 .rels { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .rel { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; min-height: 36px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); cursor: pointer; }
 .rel:hover { border-color: var(--focal); }
+/* The name keeps most of the row, so the note beside it wraps first and a name does not break before its last letter. */
 .rel b { font-size: 13px; overflow-wrap: anywhere; }
+.rel:not(.step) b { flex: 0 0 auto; max-width: 75%; }
 .rel small { margin-left: auto; font-size: 11px; color: var(--muted); text-align: right; overflow-wrap: anywhere; max-width: 50%; }
 .rel .gl { width: 22px; }
 .ucs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -378,20 +395,22 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
 
 /* Below 1600px the search button shows its arrow only, so the facts line keeps its room. */
 @media (max-width: 1599px) { #go .long { display: none; } #go .short { display: inline; } #go { padding: 6px; min-width: 36px; } }
-@media (max-width: 1100px) { #meta { display: none; } }
+/* Below 1280px the tool bar has no room for the facts line, so it hides instead of being cut. */
+@media (max-width: 1279px) { #meta { display: none; } }
 @media (max-width: 720px) {
-  /* Two rows on a phone. The title and the density come first.
-     Then the search takes the free width, beside the repository switch and the menus.
-     A full-width spacer breaks the row, so each row sizes its own items. */
-  .bar { flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
-  .bar::after { content: ''; flex: 0 0 100%; height: 8px; order: 2; }
+  /* Three rows on a phone. The title and the repository switch come first.
+     The search takes a whole row, because a reader finds a class with it first.
+     The last row holds the scenario selector, the two menus and the density. */
+  .bar { flex-wrap: wrap; gap: 8px; }
   .id { display: contents; }
   h1 { order: 1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  #dens { order: 1; flex: none; }
-  .find { order: 3; flex: 1 1 0; }
-  #repo { order: 4; flex: none; }
-  .menu-w, .scn { order: 5; }
-  #sc { max-width: 132px; }
+  #repo { order: 2; flex: none; }
+  .find { order: 3; flex: 1 1 100%; }
+  .scn { order: 4; flex: 1 1 0; min-width: 0; }
+  #sc { width: 100%; max-width: none; }
+  .menu-w { order: 5; }
+  #dens { order: 6; flex: none; }
+  .hl-tabs button[role="tab"] { padding-inline: 5px; font-size: 13px; }
   /* Enter and a tap on a result go to the class, so the phone needs no extra button. */
   #go { display: none; }
   .menu-w { position: static; }
@@ -399,19 +418,26 @@ h1 { font-size: 1.75rem; line-height: 1; margin: 0; letter-spacing: -.01em; whit
   #hl-menu { width: auto; }
   .opts { grid-template-columns: 1fr; }
   h1 { font-size: 1.3rem; }
-  .seg button { padding: 5px 9px; }
+  .seg button { padding: 5px 7px; }
+  #sc { padding: 6px 4px 6px 7px; }
   .long { display: none; }
   .short { display: inline; }
   .menu-w .btn .chev { display: none; }
   .menu-w .btn { padding: 6px; min-width: 44px; }
   #panel { top: auto; left: 0; width: auto; max-height: 56%; border-left: 0; border-top: 1px solid var(--rule); border-radius: 14px 14px 0 0;
     box-shadow: 0 -14px 32px -22px var(--shadow); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
-  .grab { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--rule); margin: 8px auto 0; }
-  .p-head { padding: 8px 16px 10px; }
+  /* The handle is a button as wide as the sheet. Its bar is drawn by ::before. */
+  .grab { display: block; flex: none; width: 100%; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 14px 14px 0 0; background: none; cursor: pointer; }
+  .grab::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--rule); margin: 0 auto; transition: background-color .15s ease-out; }
+  .grab:hover::before, .grab:focus-visible::before { background: var(--muted); }
+  .grab:focus-visible { outline-offset: -2px; }
+  #panel.tall { height: calc(100% - 8px); max-height: none; }
+  .has-sheet .hint { left: 50%; }
+  .p-head { padding: 0 16px 10px; }
   .p-body { padding: 0 16px 20px; }
   .has-sheet .dock { display: none; }
   .has-sheet .hl-chip { left: 50%; }
   .hl-chip { top: 8px; }
 }
-@media (pointer: coarse) { .rel, .rel.step, .btn, .opt { min-height: 44px; } .btn.icon { width: 44px; } .seg button { min-height: 38px; } .kinds label { min-height: 44px; } }
+@media (pointer: coarse) { .legend summary { min-height: 52px; } .zoom .btn { min-height: 44px; } .rel, .rel.step, .btn, .opt { min-height: 44px; } .btn.icon { width: 44px; } .seg button { min-height: 38px; } .kinds label { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -416,10 +416,15 @@
     anim = requestAnimationFrame(step);
   }
 
-  const clampK = (v) => Math.min(3, Math.max(0.03, v));
+  // The smallest zoom is 0.03, or the fit zoom when the whole canvas needs less, as a large model does on a phone.
+  // So «Fit» always shows the whole canvas, and a zoom out from there never zooms in.
+  let kMin = 0.03;
+  const clampK = (v) => Math.min(3, Math.max(kMin, v));
   function fit(animate = true) {
     const v = view(), m = 20;
-    const nk = clampK(Math.min((v.w - 2 * m) / P.w, (v.h - 2 * m) / P.h));
+    const whole = Math.min((v.w - 2 * m) / P.w, (v.h - 2 * m) / P.h);
+    kMin = Math.min(0.03, whole);
+    const nk = clampK(whole);
     moveTo(nk, (v.w - P.w * nk) / 2, (v.h - P.h * nk) / 2, animate, 360);
   }
   // fitK gives the zoom that shows one rectangle whole, with a margin.
@@ -555,6 +560,7 @@
 
   function choose(id, opts = {}) {
     if (!byId.has(id) || !P.boxes[id]) return;
+    endHint();
     sel = id;
     clearMarks();
     cv.classList.add('has-sel');
@@ -720,6 +726,12 @@
     const b = ev.target.closest('[data-go]');
     if (b) choose(b.dataset.go, { center: true, minK: Math.max(k, LOD2) });
   });
+  // On a phone the handle of the bottom sheet grows the sheet to the height of the stage, and shrinks it again.
+  $('#p-grow').addEventListener('click', () => {
+    const tall = panel.classList.toggle('tall');
+    $('#p-grow').setAttribute('aria-expanded', String(tall));
+    $('#p-grow').setAttribute('aria-label', tall ? 'Shrink the panel' : 'Expand the panel');
+  });
   $('#p-close').addEventListener('click', () => {
     // With a scenario and no chosen class, the button closes the scenario panel.
     if (!sel) { panel.hidden = true; app.classList.remove('has-sheet'); return; }
@@ -843,6 +855,7 @@
   }
   function setHighlight(key) {
     if (!key || (hl && hl.key === key)) { clearHighlight(); return; }
+    endHint();
     const opt = [...options.st, ...options.v, ...options.l, ...options.p, ...options.uc].find((o) => o.key === key);
     const hadFlow = !!(hl && hl.flow);
     hl = { key, label: opt.chip || opt.label, ids: idsFor(key), edges: opt.edges ? new Set(opt.edges) : null, flow: opt.flow || null };
@@ -1070,6 +1083,7 @@
   }
   for (const x of menus) {
     x.b.addEventListener('click', () => {
+      endHint();
       const open = x.m.hidden;
       closeMenus();
       if (!open) return;
@@ -1085,6 +1099,7 @@
   const pts = new Map();
   let downAt = null, moved = false, pinch = null;
   cv.addEventListener('pointerdown', (ev) => {
+    endHint();
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
     cv.setPointerCapture(ev.pointerId);
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
@@ -1136,6 +1151,7 @@
   cv.addEventListener('pointercancel', endPointer);
   cv.addEventListener('wheel', (ev) => {
     ev.preventDefault();
+    endHint();
     // The stage gives the pointer origin, because a preview moves the canvas.
     const r = stage.getBoundingClientRect();
     const f = Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0018) * (ev.deltaMode === 1 ? 16 : 1));
@@ -1201,11 +1217,33 @@
       return;
     }
     if (closest(ev.target, 'input, textarea')) return;
+    // The key / moves the focus to the search, as on many sites. It types nothing.
+    if (ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); q.focus(); q.select(); return; }
     const v = view();
+    if ('+=-0'.includes(ev.key)) endHint();
     if (ev.key === '+' || ev.key === '=') zoomAt(v.w / 2, v.h / 2, 1.25);
     else if (ev.key === '-') zoomAt(v.w / 2, v.h / 2, 0.8);
     else if (ev.key === '0') fit();
   });
+
+  // ---------- first visit ----------
+  // The hint tells a first-time reader how to find a class and how to move the map, with the words of a touch screen or of a mouse.
+  // The first use of the map, the search, the zoom buttons, a choice or a highlight ends it for this visit.
+  const hint = $('#hint');
+  const touch = matchMedia('(pointer: coarse)').matches;
+  let hinted = false;
+  function showHint() {
+    if (hinted) return;
+    hint.textContent = 'Find a class above, or ' + (touch ? 'tap' : 'click') + ' a folder to zoom in. Drag to move, ' + (touch ? 'pinch' : 'scroll') + ' to zoom.';
+    hint.hidden = false;
+  }
+  function endHint() {
+    hinted = true;
+    hint.hidden = true;
+  }
+  $('.zoom').addEventListener('click', endHint);
+  // The open legend and the menus cover the hint, so opening one ends it.
+  $('#legend').addEventListener('toggle', () => { if ($('#legend').open) endHint(); });
 
   // ---------- zoom buttons ----------
   $('#zin').addEventListener('click', () => { const v = view(); const c = [v.w / 2, v.h / 2], nk = clampK(k * 1.4); moveTo(nk, c[0] - (c[0] - tx) * nk / k, c[1] - (c[1] - ty) * nk / k); });
@@ -1248,11 +1286,16 @@
     hits.hidden = false;
     q.setAttribute('aria-expanded', 'true');
     go.disabled = !found.length;
-    if (!found.length) { hits.innerHTML = '<li class="none" role="option" aria-disabled="true">No class matches.</li>'; return; }
+    if (!found.length) { hits.innerHTML = '<li class="none" role="option" aria-disabled="true">' + esc(noMatch(q.value.trim())) + '</li>'; return; }
     hits.innerHTML = found.map((t, i) => '<li role="option" id="hit-' + i + '" data-id="' + esc(t.id) + '" aria-selected="' + (i === active) + '"><b>' + esc(t.name) + '</b><small>' + esc(stereoText(t) || 'layer ' + t.layer) + '</small></li>').join('');
     q.setAttribute('aria-activedescendant', 'hit-' + active);
     const a = hits.children[active];
     if (a) a.scrollIntoView({ block: 'nearest' });
+  }
+  // noMatch names the text that found nothing, and suggests the most frequent stereotype of the model, which finds classes.
+  function noMatch(text) {
+    const st = options.st.find((o) => o.key !== 'st:' + NONE);
+    return 'No class matches «' + text + '». Try part of a name' + (st ? ', or a stereotype such as ' + st.label + '.' : '.');
   }
   function goTo(t) {
     if (!t) return;
@@ -1260,7 +1303,7 @@
     q.value = t.name;
     choose(t.id, { center: true, minK: 0.9 });
   }
-  q.addEventListener('input', () => { found = search(q.value); active = 0; drawHits(); });
+  q.addEventListener('input', () => { endHint(); found = search(q.value); active = 0; drawHits(); });
   q.addEventListener('focus', () => { if (q.value.trim()) { found = search(q.value); drawHits(); } });
   q.addEventListener('blur', () => setTimeout(closeHits, 150));
   q.addEventListener('keydown', (ev) => {
@@ -1426,7 +1469,9 @@
       (outE.get(e.from) || outE.set(e.from, []).get(e.from)).push(i);
       (inE.get(e.to) || inE.set(e.to, []).get(e.to)).push(i);
     });
-    $('#meta').textContent = m.repo + ' · ' + m.head + ' · ' + m.types.length + ' types · ' + m.edges.length + ' relations';
+    // The switch names the repository, so the facts line gives the commit and the size only. Its title gives every fact.
+    $('#meta').textContent = m.head + ' · ' + typesText(m.types.length);
+    $('#meta').title = m.repo + ' at commit ' + m.head + ': ' + typesText(m.types.length) + ', ' + m.edges.length + ' relations';
     if ($('#loading')) $('#loading').remove();
     options = setOptions();
     // The pattern tab shows only when the edges of the model carry a pattern. The use case tab shows only when the model has a use case.
@@ -1439,7 +1484,8 @@
     // The scenario panel shows before the fit, so the fit leaves room for it.
     if (scen) fillScenario();
     fit(false);
-    if (id && byId.has(id)) choose(id, { center: true }); else setHash(null);
+    // A chosen class or a scenario means that the reader knows the page, so the hint does not show.
+    if (id && byId.has(id)) choose(id, { center: true }); else { setHash(null); if (scen) endHint(); else showHint(); }
     document.documentElement.dataset.ready = '1';
     document.documentElement.dataset.repo = repo;
     document.documentElement.dataset.scenario = scen ? scen.id : '';
@@ -1467,6 +1513,8 @@
     const seq = ++loadSeq;
     markRepo(r);
     stage.setAttribute('aria-busy', 'true');
+    // The first load names the repository that it loads. The text goes away with the first model.
+    if ($('#loading')) $('#loading').textContent = 'Loading the ' + document.querySelector('#repo [data-r="' + r + '"]').textContent + ' model.';
     let d, sp = null;
     try { [d] = await Promise.all([dataOf(r), fonts]); } catch {
       if (seq !== loadSeq) return;
@@ -1514,7 +1562,7 @@
   document.querySelectorAll('#repo button').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.r !== repo) openRepo(b.dataset.r, null, null);
   }));
-  $('#sc').addEventListener('change', () => { if (data) openScenario($('#sc').value || null, null); });
+  $('#sc').addEventListener('change', () => { endHint(); if (data) openScenario($('#sc').value || null, null); });
 
   // ---------- start ----------
   let resizeTimer = 0;

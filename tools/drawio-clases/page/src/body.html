@@ -11,8 +11,9 @@
       <div class="field">
         <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
         <label for="q" class="sr">Search a class by name or stereotype</label>
-        <input id="q" type="search" placeholder="Search class or stereotype" autocomplete="off" spellcheck="false"
-          role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+        <input id="q" type="search" placeholder="Find a class" autocomplete="off" spellcheck="false"
+          role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-keyshortcuts="/">
+        <kbd aria-hidden="true">/</kbd>
         <ul id="hits" role="listbox" aria-label="Results" hidden></ul>
       </div>
       <button class="btn" id="go" type="button" disabled aria-label="Go to the class"><span class="long">Go to the class</span><svg class="ic short" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
@@ -78,20 +79,23 @@
       <button class="btn" id="hl-clear" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>Clear</button>
     </div>
     <p class="loading" id="loading">Loading the model.</p>
+    <!-- The script writes the hint for the pointer of the device, and hides it at the first use of the map. -->
+    <p class="hint" id="hint" aria-hidden="true" hidden></p>
+    <!-- The zoom buttons come first, at the left, so the Tab key follows the order that the eye reads. -->
     <div class="dock">
-      <details class="legend" id="legend">
-        <summary>Legend <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></summary>
-        <!-- The script fills the legend from the loaded model, so it lists only what the model has. -->
-        <ul id="legend-list"></ul>
-      </details>
       <div class="zoom" role="group" aria-label="Zoom">
         <button class="btn icon" id="zout" type="button" aria-label="Zoom out"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>
         <button class="btn icon" id="zin" type="button" aria-label="Zoom in"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg></button>
         <button class="btn" id="fit" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>Fit</button>
       </div>
+      <details class="legend" id="legend">
+        <summary>Legend <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></summary>
+        <!-- The script fills the legend from the loaded model, so it lists only what the model has. -->
+        <ul id="legend-list"></ul>
+      </details>
     </div>
     <aside id="panel" aria-labelledby="p-name" hidden>
-      <div class="grab" aria-hidden="true"></div>
+      <button class="grab" id="p-grow" type="button" aria-expanded="false" aria-label="Expand the panel"></button>
       <div class="p-head">
         <div>
           <p class="p-st" id="p-st"></p>
