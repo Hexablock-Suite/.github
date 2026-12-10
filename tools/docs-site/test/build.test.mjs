@@ -2,12 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from '../build.mjs';
 import { checkSite } from '../check-links.mjs';
-import { SECRETS, scratch, tinyApi, tinyApp, writeTree } from './fixture.mjs';
+import { PNG, SECRETS, scratch, tinyApi, tinyApp, writeTree } from './fixture.mjs';
 
 const CLI = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'build.mjs');
 
@@ -144,4 +144,40 @@ test('the command line builds the site, and refuses a bad call or a folder that 
   const none = spawnSync(process.execPath, [CLI, '--repo', 'empty=' + noReadme, '--out', path.join(dir, 'y')], { encoding: 'utf8' });
   assert.equal(none.status, 1);
   assert.match(none.stderr, /empty: no README\.md/);
+});
+
+test('an img src with a lone "%" builds, and the link check reports the missing file', async (t) => {
+  const dir = scratch(t);
+  const app = writeTree(path.join(dir, 'hexablock-app'), { 'README.md': '# App\n\n<img src="100%.png" alt="x">\n' });
+  const site = writeTree(path.join(dir, 'site'), { 'index.html': 'landing', 'diagram/index.html': 'diagram', 'd2/index.html': 'd2' });
+  await build({ repos: [{ name: 'hexablock-app', dir: app }], out: path.join(site, 'docs') });
+  assert.match(readFileSync(path.join(site, 'docs/hexablock-app/index.html'), 'utf8'), /<img src="100%\.png" alt="x" loading="lazy" decoding="async">/);
+  assert.deepEqual(checkSite(site).broken, [{ page: 'docs/hexablock-app/index.html', target: '100%.png' }]);
+});
+
+test('two sources that write one site file stop the build with one line that names both', async (t) => {
+  const dir = scratch(t);
+  const cases = [
+    [{ 'README.md': '# A\n', 'docs/x.md': '# X\n\n[view](x.html)\n', 'docs/x.html': '<p>x</p>' },
+      'two sources write hexablock-app/docs/x.html: hexablock-app/docs/x.md and hexablock-app/docs/x.html'],
+    [{ 'README.md': '# A\n', 'docs/README.md': '# Docs\n', 'docs/index.md': '# Index\n' },
+      'two sources write hexablock-app/docs/index.html: hexablock-app/docs/README.md and hexablock-app/docs/index.md'],
+  ];
+  for (const [i, [files, line]] of cases.entries()) {
+    const app = writeTree(path.join(dir, 'app' + i), files);
+    const out = path.join(dir, 'out' + i);
+    const cli = spawnSync(process.execPath, [CLI, '--repo', 'hexablock-app=' + app, '--out', out], { encoding: 'utf8' });
+    assert.equal(cli.status, 1, cli.stdout + cli.stderr);
+    assert.equal(cli.stderr, 'docs-site: ' + line + '\n');
+    assert.equal(existsSync(out), false, 'the build writes nothing');
+  }
+});
+
+test('the command runs through a symbolic link to its folder', (t) => {
+  const dir = scratch(t);
+  const link = path.join(dir, 'tool');
+  symlinkSync(path.dirname(CLI), link);
+  const bad = spawnSync(process.execPath, [path.join(link, 'build.mjs'), '--repo', 'x'], { encoding: 'utf8' });
+  assert.equal(bad.status, 2, bad.stdout + bad.stderr);
+  assert.match(bad.stderr, /usage: node build\.mjs/);
 });

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Checks the links of one assembled site (S7).
-// It reads every .html file of the site folder and each href and src in it.
+// It reads every .html file of the site folder and each link of its tags: href, src, xlink:href, poster,
+// each URL of a srcset (also on <source>), and the data of an <object>.
 // A link with a scheme (http, https, mailto, data, tel), a protocol-relative link and a bare hash need no file.
 // Each other link resolves against its page, with no query and no hash. It must name a file of the site,
 // or a folder of the site that holds an index.html. A root path such as /docs/ fails, because the site lives under /.github/.
 // The command prints one line per broken link, "<page>: <target>", and ends with exit 1. A clean site ends with exit 0.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,7 +30,47 @@ export function decodeEntities(s) {
   });
 }
 
-// linksOf gives each href and src value of the tags of one page.
+// TAG matches one start tag. A quoted attribute value can hold "<" and ">".
+export const TAG = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+
+// ATTR matches one attribute of a tag: its name, then its value in double quotes, in single quotes or with no quotes.
+// A match consumes a whole quoted value, so text inside a value never reads as an attribute.
+export const ATTR = /\s([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+
+// tagName gives the lowercase name of one start tag.
+export function tagName(tag) {
+  return /^<([a-z][^\s/>]*)/i.exec(tag)[1].toLowerCase();
+}
+
+// linkKind tells how one attribute of a tag holds links: "url" (one address), "srcset" (a list) or null (no link).
+export function linkKind(tag, attr) {
+  const a = attr.toLowerCase();
+  if (a === 'href' || a === 'src' || a === 'xlink:href' || a === 'poster') return 'url';
+  if (a === 'data' && tag === 'object') return 'url';
+  return a === 'srcset' ? 'srcset' : null;
+}
+
+// srcsetUrls gives the start and the end of each URL of a srcset value.
+// A URL runs to the next white space. Commas at its end separate it from the next candidate.
+// The descriptors after a URL run to the next comma.
+export function srcsetUrls(value) {
+  const out = [];
+  let i = 0;
+  while (i < value.length) {
+    while (i < value.length && /[\s,]/.test(value[i])) i++;
+    if (i === value.length) break;
+    const start = i;
+    while (i < value.length && !/\s/.test(value[i])) i++;
+    let end = i;
+    while (end > start && value[end - 1] === ',') end--;
+    if (end > start) out.push([start, end]);
+    if (end < i) continue;
+    while (i < value.length && value[i] !== ',') i++;
+  }
+  return out;
+}
+
+// linksOf gives each link of the tags of one page, see linkKind.
 // It skips comments, and the text inside script and style elements, because that text holds no tag.
 export function linksOf(html) {
   const text = html
@@ -37,9 +78,15 @@ export function linksOf(html) {
     .replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/gi, '$1$2')
     .replace(/(<style\b[^>]*>)[\s\S]*?(<\/style>)/gi, '$1$2');
   const out = [];
-  for (const tag of text.matchAll(/<[a-z][^<>]*>/gi)) {
-    for (const a of tag[0].matchAll(/\s(?:xlink:)?(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-      out.push(decodeEntities(a[1] ?? a[2] ?? a[3]));
+  for (const [tag] of text.matchAll(TAG)) {
+    const name = tagName(tag);
+    for (const a of tag.matchAll(ATTR)) {
+      const raw = a[2] ?? a[3] ?? a[4];
+      const kind = raw === undefined ? null : linkKind(name, a[1]);
+      if (!kind) continue;
+      const value = decodeEntities(raw);
+      if (kind === 'url') out.push(value);
+      else for (const [s, e] of srcsetUrls(value)) out.push(value.slice(s, e));
     }
   }
   return out;
@@ -105,4 +152,5 @@ function main(args) {
   return broken.length ? 1 : 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+// The command runs only when node starts this file, also through a symbolic link.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

@@ -76,3 +76,19 @@ test('rewriteHtml rewrites href and src of every tag, collects the files and cou
   assert.deepEqual([...out.assets], ['docs/architecture/layers/views/rings.png']);
   assert.equal(out.github, 1);
 });
+
+test('rewriteHtml also rewrites srcset, poster and object data, and reads past a quoted ">"', () => {
+  const html = '<a title="a > b" href="docs/DEPLOY.md">d</a>'
+    + '<img srcset="docs/architecture/layers/views/rings.png 2x, https://example.org/x.png 1x" alt="">'
+    + '<video poster="docs/architecture/layers/views/rings.html"></video><object data="docs/guide.pdf"></object>'
+    + '<div data="docs/guide.pdf"></div>';
+  const out = rewriteHtml(html, ctx('README.md'));
+  assert.equal(out.html, '<a title="a > b" href="docs/DEPLOY.html">d</a>'
+    + '<img srcset="docs/architecture/layers/views/rings.png 2x, https://example.org/x.png 1x" alt="">'
+    + '<video poster="docs/architecture/layers/views/rings.html"></video><object data="docs/guide.pdf"></object>'
+    + '<div data="docs/guide.pdf"></div>');
+  assert.deepEqual([...out.assets].sort(), ['docs/architecture/layers/views/rings.html', 'docs/architecture/layers/views/rings.png', 'docs/guide.pdf']);
+  const l = rewriteHtml('<picture><source srcset="layers/views/rings.png 600w, ../../src/main.ts 300w"></picture>', ctx('docs/architecture/layers.md'));
+  assert.equal(l.html, '<picture><source srcset="layers/views/rings.png 600w, ' + BLOB + 'src/main.ts 300w"></picture>');
+  assert.equal(l.github, 1);
+});

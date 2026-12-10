@@ -2,7 +2,7 @@
 // A link to a published page takes its .html. A linked file of a published type under docs/ stays relative and is copied.
 // A link to another file of the repository goes to GitHub. An external link, a bare anchor and a link that leaves the repository stay.
 import path from 'node:path';
-import { decodeEntities } from '../check-links.mjs';
+import { ATTR, TAG, decodeEntities, linkKind, srcsetUrls, tagName } from '../check-links.mjs';
 import { classify, outPath } from './publish.mjs';
 
 export const GITHUB = 'https://github.com/Hexablock-Suite';
@@ -52,20 +52,39 @@ export function rewriteUrl(url, ctx) {
   return { url: `${GITHUB}/${ctx.repo}/blob/main/${encodeURI(rel)}${query}${hash}`, kind: 'github' };
 }
 
-// rewriteHtml rewrites the href and src of every tag of one page.
+// rewriteHtml rewrites each link of every tag of one page: href, src, xlink:href, poster, each URL of a srcset,
+// and the data of an <object> (see linkKind of check-links.mjs).
 // It gives the new HTML, the repository paths of the files to copy, and the count of links that now go to GitHub.
 // Code is escaped text, so a link inside a code block is not a tag and stays as it is.
 export function rewriteHtml(html, ctx) {
   const assets = new Set();
   let github = 0;
-  const out = html.replace(/<[a-z][^<>]*>/gi, (tag) =>
-    tag.replace(/(\s(?:href|src)\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi, (m, head, dq, sq) => {
-      const r = rewriteUrl(decodeEntities(dq ?? sq), ctx);
-      if (r.kind === 'asset') assets.add(r.asset);
-      if (r.kind === 'github') github++;
-      if (r.kind === 'external' || r.kind === 'kept') return m;
-      return head + '"' + escapeAttr(r.url) + '"';
-    }),
-  );
+  // one gives the new address of one link, or null when the link stays.
+  const one = (url) => {
+    const r = rewriteUrl(url, ctx);
+    if (r.kind === 'asset') assets.add(r.asset);
+    if (r.kind === 'github') github++;
+    return r.kind === 'external' || r.kind === 'kept' ? null : r.url;
+  };
+  const out = html.replace(TAG, (tag) => {
+    const name = tagName(tag);
+    return tag.replace(ATTR, (m, attr, dq, sq, uq) => {
+      const raw = dq ?? sq ?? uq;
+      const kind = raw === undefined ? null : linkKind(name, attr);
+      if (!kind) return m;
+      const value = decodeEntities(raw);
+      let next = value;
+      if (kind === 'url') next = one(value) ?? value;
+      else {
+        for (const [s, e] of srcsetUrls(value).reverse()) {
+          const url = one(value.slice(s, e));
+          if (url !== null) next = next.slice(0, s) + url + next.slice(e);
+        }
+      }
+      if (next === value) return m;
+      const quoted = uq === undefined ? raw.length + 2 : raw.length;
+      return m.slice(0, m.length - quoted) + '"' + escapeAttr(next) + '"';
+    });
+  });
   return { html: out, assets, github };
 }

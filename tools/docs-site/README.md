@@ -28,7 +28,11 @@ node check-links.mjs <site>
   The name is the name of the repository on GitHub, because the links to its other files go to `https://github.com/Hexablock-Suite/<name>`.
 - `--out <dir>` is the docs folder of the site. It must be absent or empty.
 - The build prints one line, for example `docs-site: 2 repositories, 90 pages, 111 files, 709 GitHub links, 128 mermaid blocks`.
-- Exit 0 means the site is written. Exit 1 means an error, such as a checkout with no `README.md` or an output folder that is not empty. Exit 2 means a bad call.
+- Exit 0 means the site is written. Exit 1 means an error, such as a checkout with no `README.md`, an output folder that is not empty,
+  or two sources that write one site file. Exit 2 means a bad call.
+- Two sources write one site file when, for example, `docs/x.md` sits next to a linked `docs/x.html`, or `docs/index.md` next to `docs/README.md`.
+  The build checks every output path before it writes, and stops with one line that names both sources:
+  `docs-site: two sources write hexablock-app/docs/x.html: hexablock-app/docs/x.md and hexablock-app/docs/x.html`.
 
 In CI the workflow checks out both repositories next to this one:
 
@@ -50,9 +54,22 @@ The filter is in `lib/publish.mjs`.
 
 The build copies a linked file as it is. It reads no other part of a checkout.
 
+## Trust of the product content
+
+The build publishes the raw HTML of the product Markdown as it is, and copies each linked `.html`, `.svg` and `.pdf` file under `docs/` as it is.
+It runs no sanitizer. This is safe only because both product repositories are trusted: the same team writes hexablock-api, hexablock-app and this site.
+
+The risk: a script in that content runs on the shared origin `https://hexablock-suite.github.io`, the origin of every Pages site of the organization.
+Such a script can read and change what any page of that origin keeps in the browser, such as the stored repository of the class diagram page,
+and it can act as any page of that origin.
+
+When a person outside the team can write the docs of a product, for example through a pull request from a fork, a future change must add a sanitizer to the build.
+The sanitizer removes scripts, event handler attributes and `javascript:` links from the raw HTML, and it sanitizes or refuses each linked `.html` and `.svg` file.
+
 ## Links
 
-`lib/links.mjs` rewrites each `href` and `src` of a page, also in raw HTML.
+`lib/links.mjs` rewrites each link of a page, also in raw HTML: `href`, `src`, `xlink:href`, `poster`, each URL of a `srcset` (also on `<source>`),
+and the `data` of an `<object>`. A quoted attribute value can hold `>`; the tag does not end there.
 
 | A link to | Becomes |
 |---|---|
@@ -89,9 +106,11 @@ The look follows `brand/DESIGN.md`: one light look on the warm panel, and Young 
 
 `check-links.mjs <site-dir>` reads every `.html` file of the whole assembled site: the landing page, `docs/`, `diagram/` and `d2/`.
 A link with a scheme (http, https, mailto, data, tel), a protocol-relative link and a bare anchor need no file.
-Each other `href` and `src`, with no query and no hash, must name a file of the site, or a folder with an `index.html`.
+It reads the same links as the rewrite: `href`, `src`, `xlink:href`, `poster`, each URL of a `srcset` and the `data` of an `<object>`.
+Each other link, with no query and no hash, must name a file of the site, or a folder with an `index.html`.
 A root path such as `/docs/` fails, because the site lives under `/.github/`.
 The command prints one line for each broken link, `<page>: <target>`, and ends with exit 1. A clean site ends with exit 0.
+Both commands also run through a symbolic link to this folder.
 
 To check the docs alone, put stubs next to them:
 

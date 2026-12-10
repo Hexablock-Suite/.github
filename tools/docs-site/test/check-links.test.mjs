@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkSite } from '../check-links.mjs';
@@ -51,6 +52,28 @@ test('a link that leaves the site, a root path and a folder with no index.html a
     'pic one.png': 'png',
   });
   assert.deepEqual(checkSite(dir).broken.map((b) => b.target), ['../outside.html', '/docs/', 'empty/']);
+});
+
+test('srcset, source srcset, poster and object data are links too, and a quoted ">" does not end the tag', (t) => {
+  const dir = writeTree(scratch(t), {
+    'index.html': '<img srcset="a.png 1x, missing-2x.png 2x" src="a.png" alt="">'
+      + '<a title="a > b" href="missing.html">x</a>'
+      + '<a title="see href=fake.html" href="a.png">y</a>'
+      + '<picture><source srcset="gone.webp 600w,a.png 300w"></picture>'
+      + '<video poster="poster.png"></video><object data="obj.svg"></object><div data="not-a-link.svg"></div>',
+    'a.png': 'png',
+  });
+  assert.deepEqual(checkSite(dir).broken.map((b) => b.target), ['gone.webp', 'missing-2x.png', 'missing.html', 'obj.svg', 'poster.png']);
+});
+
+test('the command runs through a symbolic link to its folder', (t) => {
+  const dir = scratch(t);
+  const link = path.join(dir, 'tool');
+  symlinkSync(path.dirname(CLI), link);
+  const broken = writeTree(path.join(dir, 'site'), { 'index.html': '<a href="missing.html">x</a>' });
+  const cli = spawnSync(process.execPath, [path.join(link, 'check-links.mjs'), broken], { encoding: 'utf8' });
+  assert.equal(cli.status, 1, cli.stdout + cli.stderr);
+  assert.match(cli.stderr, /^index\.html: missing\.html$/m);
 });
 
 test('the command needs one existing folder', (t) => {

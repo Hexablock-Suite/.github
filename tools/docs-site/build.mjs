@@ -2,10 +2,11 @@
 // Builds the /docs part of the HexaBlock site from the README.md and the docs/ folder of each product repository.
 // usage: node build.mjs --repo <name>=<checkout> [--repo ...] --out <dir>
 // The output folder must be absent or empty. The build reads nothing else of a checkout (S6), see lib/publish.mjs.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ATTR, TAG, decodeEntities, tagName } from './check-links.mjs';
 import { rewriteHtml } from './lib/links.mjs';
 import { homeHtml, pageHtml } from './lib/layout.mjs';
 import { renderMarkdown, textOf } from './lib/markdown.mjs';
@@ -30,17 +31,27 @@ function pngSize(file) {
 }
 
 // sizeImages gives each image the loading hints, and a PNG under docs/ its width and height, so the page does not jump.
+// A src that does not decode, such as "100%.png", stays as it is, so the link check reports it.
 function sizeImages(html, checkout, page) {
-  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+  return html.replace(TAG, (tag) => {
+    if (tagName(tag) !== 'img') return tag;
+    const attrs = new Map([...tag.matchAll(ATTR)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4]]));
     let extra = '';
-    const src = tag.match(/\ssrc="([^"]*)"/i)?.[1];
-    if (src && !/\swidth=/i.test(tag) && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(src)) {
-      const rel = path.posix.normalize(path.posix.join(path.posix.dirname(outPath(page)), decodeURI(src.split(/[?#]/)[0])));
+    const src = attrs.get('src') === undefined ? undefined : decodeEntities(attrs.get('src'));
+    if (src && !attrs.has('width') && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(src)) {
+      const bare = src.split(/[?#]/)[0];
+      let decoded;
+      try {
+        decoded = decodeURI(bare);
+      } catch {
+        decoded = bare;
+      }
+      const rel = path.posix.normalize(path.posix.join(path.posix.dirname(outPath(page)), decoded));
       const file = path.join(checkout, rel);
       const size = classify(rel) === 'asset' && rel.toLowerCase().endsWith('.png') && inside(checkout, rel) ? pngSize(file) : null;
       if (size) extra += ` width="${size[0]}" height="${size[1]}"`;
     }
-    if (!/\sloading=/i.test(tag)) extra += ' loading="lazy" decoding="async"';
+    if (!attrs.has('loading')) extra += ' loading="lazy" decoding="async"';
     return tag.replace(/\s*\/?>$/, (end) => extra + (end.includes('/') ? ' />' : '>'));
   });
 }
@@ -89,18 +100,38 @@ function writeFile(out, rel, data) {
   writeFileSync(file, data);
 }
 
+// The files that the build writes from its own sources, not from a repository.
+const OWN_FILES = ['index.html', 'assets/site.css', 'assets/site.js', 'assets/mermaid.min.js', 'assets/fonts/YoungSerif-Regular.ttf', 'assets/fonts/OFL.txt'];
+
+// claimFiles maps each site file to its one source. Two sources of one site file stop the build,
+// because the later write would replace the earlier one with no notice.
+function claimFiles(built, copies) {
+  const sources = new Map();
+  const claim = (file, source) => {
+    if (sources.has(file)) throw new Error(`two sources write ${file}: ${sources.get(file)} and ${source}`);
+    sources.set(file, source);
+  };
+  for (const [i, repo] of built.entries()) {
+    for (const page of repo.pages) claim(page.out, `${repo.name}/${page.rel}`);
+    for (const rel of copies[i]) claim(`${repo.name}/${rel}`, `${repo.name}/${rel}`);
+  }
+  for (const f of OWN_FILES) claim(f, 'docs-site/' + f);
+}
+
 // build builds the site of the given repositories into the folder out, and gives counts of what it wrote.
+// It checks every output path before it writes a file.
 export async function build({ repos, out, tokensFile }) {
   if (existsSync(out) && readdirSync(out).length) throw new Error(`${out} is not empty`);
   const tokens = readTokens(tokensFile);
   const theme = diagramTheme(tokens);
   const built = repos.map((r) => renderRepo(r.name, r.dir));
+  const copies = built.map((repo, i) => [...repo.assets].sort().filter((rel) => classify(rel) === 'asset' && inside(repos[i].dir, rel)));
+  claimFiles(built, copies);
   mkdirSync(out, { recursive: true });
   let files = 0;
   for (const [i, repo] of built.entries()) {
     for (const page of repo.pages) writeFile(out, page.out, pageHtml({ repos: built, repo, page, theme }));
-    for (const rel of [...repo.assets].sort()) {
-      if (classify(rel) !== 'asset' || !inside(repos[i].dir, rel)) continue;
+    for (const rel of copies[i]) {
       mkdirSync(path.dirname(path.join(out, repo.name, rel)), { recursive: true });
       copyFileSync(path.join(repos[i].dir, rel), path.join(out, repo.name, rel));
       files++;
@@ -153,4 +184,5 @@ async function main(args) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
+// The command runs only when node starts this file, also through a symbolic link.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
