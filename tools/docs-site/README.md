@@ -1,0 +1,121 @@
+# docs-site
+
+This tool builds the `/docs` part of the HexaBlock site, `https://hexablock-suite.github.io/.github/docs/`.
+It reads the `README.md` and the `docs/` folder of each product repository and writes one static HTML site.
+No page copies product text by hand: every page comes from the Markdown of `main` at build time.
+
+The site has:
+
+- a docs home, `index.html`, with each repository, the sections of its README and its pages by group;
+- for each repository, the README as one page with a table of contents, and one page for each `.md` file under `docs/`;
+- a navigation with the groups Overview, Architecture, Diagrams and Project, a switch between the repositories,
+  and links to the class diagram explorer (`../diagram/`), the D2 drawings (`../d2/`) and the landing page (`../`).
+
+Every link inside the site is relative, so the site works under the base path `/.github/`.
+
+## Command
+
+You need Node 24. Install the pinned dependencies once in this folder.
+
+```sh
+cd tools/docs-site
+npm ci --ignore-scripts
+node build.mjs --repo hexablock-api=<api-checkout> --repo hexablock-app=<app-checkout> --out <site>/docs
+node check-links.mjs <site>
+```
+
+- `--repo <name>=<checkout>` names one repository and its checkout. Give it once for each repository, in the order of the docs home.
+  The name is the name of the repository on GitHub, because the links to its other files go to `https://github.com/Hexablock-Suite/<name>`.
+- `--out <dir>` is the docs folder of the site. It must be absent or empty.
+- The build prints one line, for example `docs-site: 2 repositories, 90 pages, 111 files, 709 GitHub links, 128 mermaid blocks`.
+- Exit 0 means the site is written. Exit 1 means an error, such as a checkout with no `README.md` or an output folder that is not empty. Exit 2 means a bad call.
+
+In CI the workflow checks out both repositories next to this one:
+
+```sh
+node build.mjs --repo hexablock-api=$GITHUB_WORKSPACE/hexablock-api --repo hexablock-app=$GITHUB_WORKSPACE/hexablock-app --out $RUNNER_TEMP/site/docs
+```
+
+## What the site publishes and what it refuses
+
+The filter is in `lib/publish.mjs`.
+
+| Published | Refused |
+|---|---|
+| `README.md` at the root of the checkout | every other file outside `docs/`: `src/`, `test/`, `AGENTS.md`, `package.json`, ... |
+| each `.md` file under `docs/` | each path with a part that starts with a dot: `.env`, `.env.local`, `docs/.env`, `docs/.hidden/` |
+| a file under `docs/` that a published page links to, of the types png, svg, jpg, jpeg, gif, webp, html, pdf | a file of another type, such as `.drawio`, `.json` or `.d2` |
+| | a file under `docs/` that no page links to |
+| | a symbolic link whose real file lies outside `README.md` and `docs/` |
+
+The build copies a linked file as it is. It reads no other part of a checkout.
+
+## Links
+
+`lib/links.mjs` rewrites each `href` and `src` of a page, also in raw HTML.
+
+| A link to | Becomes |
+|---|---|
+| a published page, such as `docs/architecture/layers.md#the-rings` | its `.html`, with the same anchor: `docs/architecture/layers.html#the-rings`. A `README.md` becomes the `index.html` of its folder |
+| a folder with a published `README.md` | that folder, `docs/web/` |
+| a published file under `docs/` | the same relative path; the build copies the file |
+| another file of the repository | `https://github.com/Hexablock-Suite/<repo>/blob/main/<path>` |
+| another folder of the repository | `https://github.com/Hexablock-Suite/<repo>/tree/main/<path>` |
+| an address with a scheme, such as `https://hexablock-suite.github.io/.github/...`, or a bare anchor | no change |
+| a path that leaves the repository, such as `../.env`, or a file that does not exist | no change, so the link check reports it |
+
+The heading ids follow the rule of GitHub (`Project Title & Badges` gives `project-title--badges`, a repeated heading takes `-1`), so the anchors of the Markdown keep working.
+
+## Diagrams and code
+
+A `mermaid` code block becomes a `<pre class="mermaid">` with its source.
+In the browser, `src/site.js` draws each one with mermaid when it comes near the window, with the theme of the tokens.
+The site serves `mermaid.min.js` itself, from the npm package; it uses no CDN.
+A diagram that is wider than its box gets a «Full size» button. A diagram that does not draw keeps its source and gets a note.
+Other code blocks are plain text with no highlighter.
+
+## Look
+
+The look follows `brand/DESIGN.md`: one light look on the warm panel, and Young Serif for every text. Code takes the mono face of the system.
+
+- The colors come from `tools/drawio-clases/theme-tokens.json`, the tokens of hexablock-app `theme.ts`.
+  `lib/theme.mjs` writes them as custom properties at the top of `assets/site.css`, and gives mermaid its theme.
+  `src/site.css` holds no color literal, only those properties and `color-mix()` of two of them. A test checks this.
+- The four world tones show only in the mark of the site, one hexagon for each game.
+- The build copies `tools/drawio-clases/fonts/YoungSerif-Regular.ttf` and its `OFL.txt` into `assets/fonts/`.
+- A phone gets the navigation in a drawer. Each page has a skip link and a visible keyboard focus.
+
+## Link check
+
+`check-links.mjs <site-dir>` reads every `.html` file of the whole assembled site: the landing page, `docs/`, `diagram/` and `d2/`.
+A link with a scheme (http, https, mailto, data, tel), a protocol-relative link and a bare anchor need no file.
+Each other `href` and `src`, with no query and no hash, must name a file of the site, or a folder with an `index.html`.
+A root path such as `/docs/` fails, because the site lives under `/.github/`.
+The command prints one line for each broken link, `<page>: <target>`, and ends with exit 1. A clean site ends with exit 0.
+
+To check the docs alone, put stubs next to them:
+
+```sh
+mkdir -p <site>/diagram <site>/d2
+echo stub > <site>/index.html; echo stub > <site>/diagram/index.html; echo stub > <site>/d2/index.html
+node check-links.mjs <site>
+```
+
+## Tests
+
+```sh
+cd tools/docs-site
+node --test 'test/*.test.mjs'
+```
+
+The tests build two tiny repositories in a temp folder. They cover the publish filter, the link rewriting,
+the Markdown rendering, the link check, the build and its command line, and the colors of the style files.
+
+## Dependencies
+
+| Package | Version | Why |
+|---|---|---|
+| `marked` | 18.4.1 | Renders GitHub Markdown: tables, task lists, raw HTML. Node has no Markdown parser, and a parser of our own would miss cases of GitHub Markdown. |
+| `mermaid` | 12.4.1 | Draws the 128 mermaid blocks of both repositories in the browser. The site serves its `dist/mermaid.min.js`. |
+
+`package-lock.json` pins every package. `node_modules/` stays out of git.
