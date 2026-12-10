@@ -1,0 +1,18 @@
+{
+  "name": "docs-site",
+  "private": true,
+  "type": "module",
+  "description": "Builds the /docs part of the HexaBlock site from the README.md and docs/ of each product repository.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check-links.mjs",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "dependencies": {
+    "marked": "18.4.1",
+    "mermaid": "12.4.1"
+  }
+}
