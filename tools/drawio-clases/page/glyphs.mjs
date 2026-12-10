@@ -28,7 +28,10 @@ try {
     await new Promise((r) => { link.onload = r; link.onerror = r; });
     const fonts = { normal: "${WEIGHT} ${SIZE}px '${FAMILY}'", italic: "italic ${WEIGHT} ${SIZE}px '${FAMILY}'" };
     for (const f of Object.values(fonts)) await document.fonts.load(f);
-    if (!Object.values(fonts).every((f) => document.fonts.check(f))) return null;
+    // link.onerror also ends the wait, and document.fonts.check is true for a family with no face.
+    // So the guard of settle() in export.mjs applies: the family has a loaded face, and no face has the status 'error'.
+    const faces = [...document.fonts].filter((f) => f.family.replace(/^["']|["']$/g, '') === '${FAMILY}');
+    if (!faces.some((f) => f.status === 'loaded') || faces.some((f) => f.status === 'error')) return null;
     const ctx = document.createElement('canvas').getContext('2d');
     const chars = ${JSON.stringify(CHARS)};
     const out = {};

@@ -300,6 +300,7 @@ Every text is Young Serif, the one face of the app (SIL Open Font License):
 - The page loads it from Google Fonts.
 - Each cell of the `.drawio` file names it (`fontFamily=Young Serif`), with `fontSource` at Google Fonts, so draw.io loads it. Without network, draw.io takes an installed Young Serif or its fallback.
 - `render.mjs` loads `fonts/YoungSerif-Regular.ttf`, a copy of the file of the app (`fonts/OFL.txt` gives its license), so a picture needs no network.
+- `page/export.mjs` joins a sheet image in a helper tab that loads no page and so no web font. The export gives that tab the bytes of `fonts/YoungSerif-Regular.ttf`, so the layer headings of the sheet are Young Serif and not Georgia. A face that does not load there ends the export with an `error:` line and exit code 1.
 
 The member lines use Young Serif too. The widest box of hexablock-api, `AuthorizationAspect`, read as well at the near zoom in Young Serif as in IBM Plex Mono, so the tool keeps no monospace fallback.
 The face has one weight, so no text is bold: the page turns off the bold that a browser makes, and the `.drawio` file draws the names in regular.
@@ -398,7 +399,7 @@ node scenarios.mjs fixtures/mini-repo/docs/architecture/scenarios.json fixtures/
 `node --test 'test/*.test.mjs'` in `tools/drawio-clases/` runs the tests of `test/`. They use Node built-ins only and need no install step.
 Give the pattern: a plain `node --test` there also finds the tests of `page/`, and these need `npm ci` in `page/` first.
 `node --test` in `tools/drawio-clases/page/` runs the tests of the page builder, after `npm ci` there.
-The tests of `page/test/zoom.test.mjs` and the image tests of `page/test/export.test.mjs` drive the built page in a headless Chromium. They skip on a machine with no Chromium.
+The tests of `page/test/zoom.test.mjs`, `page/test/sheet.test.mjs` and `page/test/glyphs.test.mjs` and the image tests of `page/test/export.test.mjs` drive a headless Chromium. They skip on a machine with no Chromium.
 One test of `test/d2.test.mjs` draws the D2 output with the program `d2`. It runs when `D2_BIN` names the program, and skips on a machine with no `D2_BIN`.
 The workflow `.github/workflows/drawio-clases.yml` runs them on each pull request and push that touches the tool. It installs `d2` first and sets `D2_BIN`.
 
@@ -646,6 +647,7 @@ A character outside the table counts as the widest glyph.
 
 Run `node glyphs.mjs` in `page/` when the page changes the font or the weight of the box texts, or when a name uses a character outside the table.
 The script needs a local Chromium (`CHROME_BIN`, the Playwright browsers or the `PATH`) and network access to Google Fonts.
+When Young Serif has no loaded face in the browser, or a face of it failed, the script ends with an error and writes no `glyphs.json`: widths of a fallback face would be wrong.
 Commit the new `glyphs.json` with the change that needs it.
 
 ### Check the geometry

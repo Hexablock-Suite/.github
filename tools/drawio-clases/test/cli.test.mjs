@@ -617,3 +617,19 @@ test('api#377: gen.mjs keeps the label of an attribute use clear of the arrowhea
   }
   assert.ok(tested.length > 0);
 });
+
+test('the look of theme.ts: each layer band takes its world tone as the line and its wash as the fill, and every text cell names Young Serif', () => {
+  const { out } = generate();
+  const TONES = { 1: ['#FFD9BC', '#F57A2A'], 2: ['#C9EEDD', '#36B587'], 3: ['#F7C3C7', '#E8708A'], 4: ['#CBE4F8', '#4C9BE0'] };
+  const layers = new Set();
+  for (const page of readPages(parseXml(readFileSync(out, 'utf8')))) {
+    for (const c of page.cells.values()) {
+      if (c.data.role === 'band') {
+        assert.deepEqual([c.styleMap.fillColor, c.styleMap.strokeColor], TONES[c.data.layer], c.id);
+        layers.add(c.data.layer);
+      }
+      if ((c.vertex === '1' || c.edge === '1') && labelText(c.label).trim()) assert.equal(c.styleMap.fontFamily, 'Young Serif', c.id);
+    }
+  }
+  assert.deepEqual([...layers].sort(), ['1', '2', '3', '4']);
+});
