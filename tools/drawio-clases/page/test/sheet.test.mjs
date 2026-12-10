@@ -150,9 +150,39 @@ test('#12: export.mjs joins the groups that a wide scenario names into one sheet
 test('#18: the sheet joiner refuses a picture that Chromium left blank, white or in one plain color, so the export fails and writes no image', { skip }, async () => {
   const checker = await browser.page();
   const plain = (color) => checker.eval(`(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '${color}'; x.fillRect(0, 0, 600, 400); return c.toDataURL('image/png').split(',')[1]; })()`);
-  for (const color of ['#ffffff', '#f3f5f6']) {
-    const spec = { bg: '#f3f5f6', ink: '#17212a', rule: '#d3d9de', margin: 40, gap: 24, head: 56, maxRow: 4000, scale: 2, tiles: [{ layer: 4, label: 'Layer 4 · Test', w: 600, h: 400, data: await plain(color), name: 'infrastructure' }], ui: [] };
+  for (const color of ['#FFFFFF', '#F6F2EE']) {
+    const spec = { bg: '#F6F2EE', ink: '#2B2522', rule: '#DCCBBE', margin: 40, gap: 24, head: 56, maxRow: 4000, scale: 2, tiles: [{ layer: 4, label: 'Layer 4 · Test', w: 600, h: 400, data: await plain(color), name: 'infrastructure' }], ui: [] };
     await assert.rejects(checker.eval(`(${COMPOSE})(${JSON.stringify(spec)})`), /infrastructure.*blank/, color);
     await assert.rejects(checker.eval(`(${INSPECT})(${JSON.stringify([{ name: 'the window', data: spec.tiles[0].data }])})`), /the window.*blank/, color);
   }
+});
+
+// FONT is the file of Young Serif that the export gives to the sheet joiner.
+const FONT = path.join(DIR, '..', 'fonts', 'YoungSerif-Regular.ttf');
+
+// sheetSpec gives a sheet of one striped group under the heading of layer 1, with the face as base64.
+async function sheetSpec(tab, face) {
+  const tile = await tab.eval(`(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); for (let i = 0; i < 600; i += 40) { x.fillStyle = i % 80 ? '#FFD9BC' : '#F57A2A'; x.fillRect(i, 0, 40, 400); } return c.toDataURL('image/png').split(',')[1]; })()`);
+  return { bg: '#F6F2EE', ink: '#2B2522', rule: '#DCCBBE', margin: 80, gap: 48, head: 112, maxRow: 9000, scale: 2, face, tiles: [{ layer: 1, label: 'Layer 1 · Entities / Domain', data: tile, name: 'domain' }], ui: [] };
+}
+
+test('the sheet joiner draws the layer headings in Young Serif: a fresh helper tab gives the picture of a tab that already holds the face', { skip }, async () => {
+  const face = readFileSync(FONT).toString('base64');
+  const fresh = await browser.page();
+  const ready = await browser.page();
+  // The second tab loads the face before the sheet, so its picture is the reference.
+  const status = await ready.eval(`(async () => { const f = new FontFace('Young Serif', Uint8Array.from(atob(${JSON.stringify(face)}), (c) => c.charCodeAt(0))); await f.load(); document.fonts.add(f); return f.status; })()`);
+  assert.equal(status, 'loaded');
+  const spec = JSON.stringify(await sheetSpec(fresh, face));
+  const a = await fresh.eval(`(${COMPOSE})(${spec})`);
+  const b = await ready.eval(`(${COMPOSE})(${spec})`);
+  const d = await difference(Buffer.from(a.data, 'base64'), Buffer.from(b.data, 'base64'));
+  assert.equal(d.sameSize, true);
+  assert.equal(d.differing, 0, JSON.stringify(d));
+});
+
+test('the sheet joiner refuses a face that does not load, so the heading never falls back to Georgia', { skip }, async () => {
+  const tab = await browser.page();
+  const spec = await sheetSpec(tab, Buffer.from('not a font').toString('base64'));
+  await assert.rejects(tab.eval(`(${COMPOSE})(${JSON.stringify(spec)})`), /the face Young Serif did not load/);
 });

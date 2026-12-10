@@ -28,11 +28,11 @@ const M = 48; // Outer margin of the canvas.
 const REF = { w: 1400, h: 800 };
 const LABEL = { h: 26, pad: 20, inset: 8, scale: 0.8 };
 // Each band keeps a label room at its top left for the band label, which is HTML with a fixed size on screen.
-// TAG gives that label as page.css draws it: 600 10.5px IBM Plex Mono, letter spacing 0.14em, padding 4px by 8px, border 1px.
-// A glyph of a monospace font is 0.6em wide, so a character takes 10.5 × (0.6 + 0.14) pixels.
+// TAG gives that label as page.css draws it: 10.5px Young Serif in capitals, letter spacing 0.14em, padding 4px by 8px, border 1px.
+// tagW gives its text width from the glyph table, with the letter spacing of each character.
 // The page puts the label 16 pixels right of the band edge. The room aims at a gap of 8 pixels around the label at the fit zoom.
 // The last pass can make the canvas a little larger, so the final gap can be smaller. The page keeps a gap of 4 pixels or shrinks the label.
-const TAG = { h: 20.5, ch: 10.5 * (0.6 + 0.14), side: 18, left: 16, gap: 8 };
+const TAG = { h: 20.5, size: 10.5, track: 0.14, side: 18, left: 16, gap: 8 };
 // LAYER_NAMES gives the band names of the page: the Clean name of the layer, then the name of its source folder.
 // The build gives this map to the page, so the label and its room use one text.
 export const LAYER_NAMES = {
@@ -46,11 +46,14 @@ export const bandLabel = (layer) => 'Layer ' + layer + ' · ' + LAYER_NAMES[laye
 const NO_VIEW = 'in no view';
 const OTHER_VIEWS = 'other views';
 
+// textW gives the width of a text in Young Serif at size px. The glyph table holds the widths at 12px.
+const textW = (text, px, italic = false) => nameWidth(text, italic) * px / 12;
+const tagW = (label) => textW(label.toUpperCase(), TAG.size) + label.length * TAG.size * TAG.track;
 const snap = (v, s = 4) => Math.round(v / s) * s;
 const snapUp = (v, s = 4) => Math.ceil(v / s) * s;
 // labelW gives the width of the label room that shows the name of a zone at the reference zoom.
-// The zone name is 600 15px IBM Plex Sans. The glyph table holds 12px widths, so the width scales by 15/12.
-const labelW = (name, kRef) => snap((nameWidth(name, false) * 15 / 12 + LABEL.pad) * LABEL.scale / kRef + 2 * LABEL.inset);
+// The zone name is 15px Young Serif. textW scales the 12px widths of the glyph table to the size.
+const labelW = (name, kRef) => snap((textW(name, 15) + LABEL.pad) * LABEL.scale / kRef + 2 * LABEL.inset);
 const frameTitle = (v) => (v === NO_VIEW || v === OTHER_VIEWS ? v : 'view ' + v);
 
 // layoutModel gives the positions of one model: { layout, compact, full }.
@@ -173,7 +176,7 @@ export async function layoutModel(model) {
   async function compose(density) {
     const sizes = new Map();
     for (const t of model.types) {
-      const m = boxModel(t, density, nameWidth(t.name, !!t.abstract));
+      const m = boxModel(t, density, nameWidth(t.name, !!t.abstract), textW);
       sizes.set(t.id, [m.w, m.h]);
       tpWidth.set(t.id, m.tpW);
     }
@@ -318,7 +321,7 @@ export async function layoutModel(model) {
     // The room is as high as the top padding of the band, so no group frame of the band overlaps it.
     // It is as wide as the band label at the fit zoom, with the left offset and a gap.
     const bands = placed.bands.map((b) => {
-      const w = Math.min(b.w, snapUp((TAG.left + bandLabel(b.layer).length * TAG.ch + TAG.side + TAG.gap) / kRef));
+      const w = Math.min(b.w, snapUp((TAG.left + tagW(bandLabel(b.layer)) + TAG.side + TAG.gap) / kRef));
       return { ...b, x: M + b.x, y: M + b.y, lb: [M + b.x, M + b.y, w, placed.top] };
     });
     const W = snap(placed.w + 2 * M, G), H = snap(placed.h + 2 * M, G);
@@ -668,7 +671,7 @@ function route({ model, routedEdges, tpWidth, boxes, zoneFrames, groupFrames, W,
       // The label sits beside the last run, near the arrowhead.
       const z = p[p.length - 1], y = p[p.length - 2];
       const dx = Math.sign(z[0] - y[0]), dy = Math.sign(z[1] - y[1]);
-      res.lb = dy ? [z[0] + 6, z[1] - dy * 22 + (dy > 0 ? 0 : 9)] : [z[0] - dx * (l.e.label.length * 5.4 + 18), z[1] - 6];
+      res.lb = dy ? [z[0] + 6, z[1] - dy * 22 + (dy > 0 ? 0 : 9)] : [z[0] - dx * (textW(l.e.label, 9) + 18), z[1] - 6];
     }
     return res;
   }).sort((a, b) => a.i - b.i);

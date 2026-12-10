@@ -2,7 +2,15 @@
 // The page and the layout share this file, so the box sizes of both stay equal.
 // It is a plain script with no DOM access and no module syntax.
 // The build puts it into the page as it is, and the layout runs it with its own scope.
-const BOX = { pad: 16, minW: 168, maxChars: 54, indent: 4, mono: 5.4, stereo: 8 * 0.68, tpChar: 4.8, row: 16, compactH: 56 };
+// Every text of a box is Young Serif. A member row is 9px. The stereotype line, the requirement line and the template box are 8px.
+// page.css gives the stereotype and the requirement lines a tracking of 0.08em.
+// A continuation row of a wrapped member starts indentX pixels to the right.
+const BOX = { pad: 16, minW: 168, maxChars: 54, indent: 4, indentX: 21.6, member: 9, small: 8, track: 0.08, row: 16, compactH: 56 };
+
+// smallW gives the width of a stereotype or requirement line, with its tracking.
+function smallW(text, measure) {
+  return measure(text, BOX.small) + text.length * BOX.small * BOX.track;
+}
 
 // isAttr tells an attribute use from another use: the label ends with a multiplicity.
 function isAttr(e) {
@@ -118,11 +126,12 @@ function wrapText(text, max, indent) {
 // boxModel gives the size and the text rows of one box in one density.
 // nameW is the width of the name. The layout passes the width from the glyph table.
 // The page passes 0 and uses the stored size.
-function boxModel(t, density, nameW) {
+// measure(text, size, italic) gives the width of a text in pixels. The layout measures with the glyph table, the page with a canvas.
+function boxModel(t, density, nameW, measure) {
   const st = stereoText(t);
   const tp = tpText(t);
-  const tpW = tp ? Math.ceil(tp.length * BOX.tpChar + 12) : 0;
-  let w = Math.max(BOX.minW, nameW + 2 * BOX.pad + 8, st.length * BOX.stereo + 2 * BOX.pad, tpW + 32);
+  const tpW = tp ? Math.ceil(measure(tp, BOX.small) + 12) : 0;
+  let w = Math.max(BOX.minW, nameW + 2 * BOX.pad + 8, smallW(st, measure) + 2 * BOX.pad, tpW + 32);
   const m = { st, tp, tpW, stY: 0, nameY: 0, rq: null, rqY: 0, sections: [], h: 0, w: 0 };
   if (density === 'compact') {
     m.stY = 22;
@@ -136,7 +145,7 @@ function boxModel(t, density, nameW) {
       m.rq = t.requirement;
       m.rqY = m.nameY + 14;
       y = m.rqY + 10;
-      w = Math.max(w, m.rq.length * BOX.stereo + 2 * BOX.pad);
+      w = Math.max(w, smallW(m.rq, measure) + 2 * BOX.pad);
     }
     for (const sec of memberSections(t)) {
       const rows = [];
@@ -145,9 +154,9 @@ function boxModel(t, density, nameW) {
       for (const r of sec) {
         const parts = wrapText(r.text, BOX.maxChars, BOX.indent);
         parts.forEach((p, i) => {
-          const x = BOX.pad + (i ? BOX.indent * BOX.mono : 0);
+          const x = BOX.pad + (i ? BOX.indentX : 0);
           rows.push({ x, y: base, text: p, under: r.under, ital: r.ital });
-          w = Math.max(w, x + p.length * BOX.mono + BOX.pad);
+          w = Math.max(w, x + measure(p, BOX.member, r.ital) + BOX.pad);
           base += BOX.row;
         });
       }

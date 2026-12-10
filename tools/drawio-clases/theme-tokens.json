@@ -1,0 +1,82 @@
+{
+  "source": "Hexablock-Suite/hexablock-app src/infrastructure/ui/theme.ts",
+  "commit": "4b4ad8b03193d9051c64a0eb2a1d170e488ad1e9",
+  "note": "A plain copy of every color literal of theme.ts at that commit. test/theme.test.mjs reads it. README.md, section «Look», says how to refresh it.",
+  "palette": {
+    "sky": "#9AD0F0",
+    "cloud": "#F6F2EE",
+    "hill": "#5C7A93",
+    "grass": "#7DBA5A",
+    "grassShade": "#5E9A40",
+    "ink": "#2B2522",
+    "inkMuted": "#6A5D57",
+    "panel": "#F6F2EE",
+    "trim": "#DCD2E0",
+    "wood": "#A6786A",
+    "woodLight": "#C4917F",
+    "woodDark": "#7E5649",
+    "sun": "#FDC22E",
+    "sunDeep": "#DE9512",
+    "sunInk": "#5A3100",
+    "ribbon": "#DD5136",
+    "ribbonDeep": "#B03A24",
+    "white": "#FFFFFF",
+    "shade": "rgba(0, 0, 0, 0.22)",
+    "panelTan": "#DCCBBE",
+    "glass": "rgba(46, 68, 88, 0.7)",
+    "starOn": "#FFC93C",
+    "starOff": "#A9A6AD",
+    "disabled": "#D8D0CB",
+    "disabledInk": "#5E534D",
+    "scrim": "rgba(43, 37, 34, 0.6)",
+    "sheen": "rgba(255, 255, 255, 0.35)",
+    "stoneTop": "#D8CCBF",
+    "stoneSlot": "#C7B8A9",
+    "stoneSide": "#A99888"
+  },
+  "pieceColors": {
+    "red": "#EF5B5B",
+    "orange": "#F7953A",
+    "yellow": "#FFC93C",
+    "green": "#5CC86F",
+    "teal": "#2EC4B6",
+    "blue": "#4C8DF0",
+    "purple": "#9B6CF0",
+    "pink": "#F06FB0"
+  },
+  "worldTones": [
+    {
+      "tone": "#F57A2A",
+      "wash": "#FFD9BC"
+    },
+    {
+      "tone": "#36B587",
+      "wash": "#C9EEDD"
+    },
+    {
+      "tone": "#E8708A",
+      "wash": "#F7C3C7"
+    },
+    {
+      "tone": "#4C9BE0",
+      "wash": "#CBE4F8"
+    }
+  ],
+  "shadow": {
+    "sign": "rgba(0, 0, 0, 0.18)",
+    "soft": "rgba(0, 0, 0, 0.14)"
+  },
+  "tileFaces": [
+    "#F4EFE9",
+    "#EDE1C9",
+    "#FFD08A",
+    "#FFB061",
+    "#F7854A",
+    "#E2504F",
+    "#D94F8F",
+    "#A65FE0",
+    "#6F62E0",
+    "#3F7FE0",
+    "#FFC93C"
+  ]
+}

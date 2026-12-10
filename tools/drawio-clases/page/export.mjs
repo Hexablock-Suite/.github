@@ -8,6 +8,7 @@
 // The window starts at 1440 by 900 CSS pixels. It grows, up to twice that size, until the class names read at the fit zoom.
 // A map that is too wide for that gets a sheet: the page draws each group that the scenario names at the zoom 0.5, where the class names read,
 // and the browser joins those pictures with the side panel and the legend into one image. A picture of one group is small, so Chromium paints it whole.
+// The tab that joins the pictures loads no page, so the export gives it Young Serif from fonts/YoungSerif-Regular.ttf for the layer headings.
 // A group picture that Chromium left blank, or a name that does not read, ends the export with an error.
 // It writes <out-dir>/<repo key>-<scenario id>.png at scale 2, and prints one line per image with its window size, or with its number of groups for a sheet.
 // With no scenario in the site, it needs no browser, writes nothing and says so.
@@ -31,6 +32,8 @@ const TILE_K = 0.5, MARGIN = 40, GAP = 24, HEAD = 56, MAX_ROW = 9000, MIN_NAME_P
 const LOAD_MS = 30000;
 // The export tries a scenario this many times when a web font does not load.
 const FONT_TRIES = 4;
+// The face of the layer headings of a sheet: the copy of the font file of the app.
+const FACE_FILE = new URL('../fonts/YoungSerif-Regular.ttf', import.meta.url);
 
 class InputError extends Error {}
 // A FontError says that a web font of the page did not load. The export tries the scenario again, because a failed request is often a passing fault.
@@ -71,8 +74,9 @@ export const INSPECT = `async (pictures) => {${BLANK}
 }`;
 
 // COMPOSE joins the pictures of a sheet.
-// The spec holds the sizes in pixels of the image, the colors of the page, the pictures of the groups (layer 4 first) and the pictures of the side column.
-// It refuses a group picture that is blank. It gives the PNG as base64, with its size.
+// The spec holds the sizes in pixels of the image, the colors of the page, the pictures of the groups (layer 4 first), the pictures of the side column
+// and the bytes of Young Serif as base64.
+// It refuses a group picture that is blank, and a face that does not load. It gives the PNG as base64, with its size.
 export const COMPOSE = `async (spec) => {${BLANK}
   const tiles = [];
   for (const t of spec.tiles) {
@@ -82,6 +86,14 @@ export const COMPOSE = `async (spec) => {${BLANK}
   }
   const ui = [];
   for (const u of spec.ui) ui.push(await load(u.data, u.name));
+  // The helper tab shows about:blank and loads no web font. Without this face, the canvas draws the headings in Georgia.
+  const face = new FontFace('Young Serif', Uint8Array.from(atob(spec.face || ''), (c) => c.charCodeAt(0)));
+  try {
+    await face.load();
+  } catch {
+    throw new Error('the face Young Serif did not load in the sheet joiner');
+  }
+  document.fonts.add(face);
   const { margin, gap, head, maxRow, scale } = spec;
   // One header for each layer, then the pictures of its groups from the left to the right, in rows of at most maxRow pixels.
   const marks = [];
@@ -115,7 +127,7 @@ export const COMPOSE = `async (spec) => {${BLANK}
   g.fillStyle = spec.bg;
   g.fillRect(0, 0, width, height);
   g.textBaseline = 'top';
-  g.font = '600 ' + 13 * scale + 'px "IBM Plex Mono", ui-monospace, monospace';
+  g.font = 13 * scale + 'px "Young Serif", Georgia, serif';
   g.lineWidth = scale;
   for (const m of marks) {
     if (m.label) {
@@ -270,7 +282,8 @@ async function sheet(browser, page, s, fail) {
   if (errors.length) throw fail(errors.join('; '));
   if (!checkers.has(browser)) checkers.set(browser, await browser.page());
   const joiner = checkers.get(browser);
-  const spec = { ...colors, margin: MARGIN * SCALE, gap: GAP * SCALE, head: HEAD * SCALE, maxRow: MAX_ROW, scale: SCALE, tiles, ui: side };
+  const face = readFileSync(FACE_FILE).toString('base64');
+  const spec = { ...colors, margin: MARGIN * SCALE, gap: GAP * SCALE, head: HEAD * SCALE, maxRow: MAX_ROW, scale: SCALE, face, tiles, ui: side };
   let joined;
   try {
     joined = await joiner.eval(`(${COMPOSE})(${JSON.stringify(spec)})`);

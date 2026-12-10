@@ -48,8 +48,10 @@ const codeType = (name, kind = 'class') => ({
 });
 const code = (types, edges) => ({ repo: 'mini', head: 'abc1234', types, edges });
 
-// The zone fill of each Clean layer, as views.mjs reads it.
+// The zone fill of each Clean layer in the earlier look, as views.mjs reads it.
 const ZONE_FILL = { 1: '#f9f4dc', 2: '#efe7f8', 3: '#e2ebf8', 4: '#cfdcf3' };
+// The zone fill of each Clean layer in the look of the app: the wash of its world tone (theme-tokens.json).
+const WASH_FILL = { 1: '#FFD9BC', 2: '#C9EEDD', 3: '#F7C3C7', 4: '#CBE4F8' };
 
 // A view with two boxes in one layer zone and one line between them. The zone is layer 2 unless layer names another one.
 // The holder box sits on the left and the target box on the right.
@@ -1081,4 +1083,33 @@ test('api#377: a planned line that a view draws with a bare * gets 0..*', () => 
   const planned = (texts) => edgesOf(merge(code([codeType('FitSection'), codeType('Figure')], []), [view('fit-5-planned', 'FitSection', 'Figure', 'use', texts)], config()).model, 'FitSection', 'Figure').map(pick);
   assert.deepEqual(planned(['cells', '*']), [{ kind: 'use', label: 'cells 0..*', pattern: null, status: 'planned' }]);
   assert.deepEqual(planned(['cells 1..*']), [{ kind: 'use', label: 'cells 1..*', pattern: null, status: 'planned' }]);
+});
+
+test('app-look: views.mjs reads the layer of a zone and a muted note in the look of the app and in the earlier look', () => {
+  const looks = [
+    { fills: WASH_FILL, muted: '#6A5D57' },
+    { fills: ZONE_FILL, muted: '#5b6873' },
+  ];
+  for (const { fills, muted } of looks) {
+    for (const layer of [1, 2, 3, 4]) {
+      const file = path.join(tmp('views'), 'look.html');
+      mkdirSync(path.dirname(file));
+      writeFileSync(file, [
+        '<svg><defs></defs>',
+        `<!-- Layer zone ${layer} -->`,
+        `<rect x="-20" y="80" width="480" height="100" fill="${fills[layer]}"/>`,
+        '<!-- Class: Store -->',
+        '<rect x="0" y="100" width="120" height="60" fill="#FFFFFF"/>',
+        '<text x="60" y="118">Store</text>',
+        '<line x1="0" y1="124" x2="120" y2="124"/>',
+        '<text x="8" y="140">+ save(): void</text>',
+        `<text x="8" y="152" fill="${muted}">a note</text>`,
+        '</svg>',
+      ].join('\n'));
+      const [box] = parseView(file).boxes;
+      assert.equal(box.layer, layer, fills[layer]);
+      assert.deepEqual(box.ops.map((o) => o.name), ['save'], muted);
+      assert.deepEqual(box.values, [], muted);
+    }
+  }
 });

@@ -4,18 +4,24 @@ These scripts build the HexaBlock brand assets and the two review boards.
 `brand/DESIGN.md` cites them. Its generator paths are relative to this folder.
 Each script prints its contrast and layout gates. A script stops when a gate fails.
 
+The brand follows the look of the app: one light look, the colors of `theme.ts` in hexablock-app (commit 4b4ad8b0), and one face, Young Serif.
+`theme_tokens.py` holds a copy of those colors, and `profile-assets/gen.py` takes every color from it.
+`avatar-previews/`, `ds-rombo/` and `ds-componentes/` still draw the earlier look (cyan, Unbounded and Archivo). The avatar and the social previews need a follow-up.
+
 ## What each tool makes
 
 | Tool | Makes | Published |
 |---|---|---|
-| `textpath.py` | Text as one SVG path (HarfBuzz shapes it, fontTools draws it). The other generators import it. | no |
-| `profile-assets/gen.py` | `profile/assets/`: the Corte banner (dark, light), the engine figure (dark, light) and the four game cards, as SVG. With `--repo`, the README banner of `hexablock-app` or `hexablock-api` instead | yes |
-| `avatar-previews/gen.py` | `brand/avatar.svg` and `brand/social/hexablock-app.svg`, `brand/social/hexablock-api.svg` | yes |
+| `theme_tokens.py` | The colors of `theme.ts` in hexablock-app, with the source commit. The generators and the checks import it. | no |
+| `textpath.py` | Text as one SVG path (HarfBuzz shapes it, fontTools draws it). Young Serif takes lining figures. The other generators import it. | no |
+| `profile-assets/gen.py` | `profile/assets/`: the banner, the engine figure and the four game cards, as SVG, in one light look. With `--repo`, the README banner of `hexablock-app` or `hexablock-api` instead | yes |
+| `tests/` | The checks of `brand/DESIGN.md`, `textpath.py` and `profile-assets/gen.py` (standard library `unittest`) | no |
+| `avatar-previews/gen.py` | `brand/avatar.svg` and `brand/social/hexablock-app.svg`, `brand/social/hexablock-api.svg`, in the earlier look | yes |
 | `avatar-previews/render.sh` | PNG renders of the avatar and the previews, with snap Chromium | no (input for `finish.py`) |
 | `avatar-previews/finish.py` | `brand/avatar.png` (1024 × 1024) and `brand/social/*.png` (1280 × 640) from the renders | yes |
-| `ds-rombo/gen.py` | `build/rombo.html`: the second-pass review board of the Rombo direction | no |
-| `ds-componentes/gen.py` | `build/componentes.html`: the components review board | no |
-| `fetch_fonts.py` | `fonts/`: the static TTF files that `textpath.py` reads | no |
+| `ds-rombo/gen.py` | `build/rombo.html`: the second-pass review board of the earlier Rombo direction | no |
+| `ds-componentes/gen.py` | `build/componentes.html`: the components review board of the earlier look | no |
+| `fetch_fonts.py` | `fonts/`: the font files that `textpath.py` reads | no |
 
 The two board pages are review pages, not published assets. They go to `build/`, and git ignores that folder.
 
@@ -47,7 +53,12 @@ Run every command from this folder (`brand/tools/`).
    python3 fetch_fonts.py
    ```
 
-   The script uses the standard library only. It saves `Unbounded-800.ttf`, `Archivo-400.ttf`, `Archivo-500.ttf` and `Archivo-600.ttf` in `fonts/`. Both families come from Google Fonts under the SIL Open Font License. Git ignores `fonts/`, so the fonts are never committed.
+   The script uses the standard library only. It saves these files in `fonts/`:
+
+   - `YoungSerif-Regular.ttf` and its license, `YoungSerif-OFL.txt`. They come from the google/fonts repository at a fixed commit. The script checks the SHA-256 of each file. The bytes are the bytes of `assets/fonts/YoungSerif-Regular.ttf` in hexablock-app, so the documents and the app draw the same outlines. The Google Fonts CSS API serves a smaller subset of the face, so the script does not use it for Young Serif.
+   - `Unbounded-800.ttf`, `Archivo-400.ttf`, `Archivo-500.ttf` and `Archivo-600.ttf`, from the Google Fonts CSS API. Only `avatar-previews/gen.py` reads them.
+
+   Every family uses the SIL Open Font License. Git ignores `fonts/`, so the fonts are never committed.
 
 The `.venv/` folder is also ignored.
 
@@ -59,7 +70,7 @@ Profile assets (writes `profile/assets/*.svg` in this repository):
 .venv/bin/python profile-assets/gen.py
 ```
 
-README banner of a repository (writes `docs/assets/banner-dark.svg` and `docs/assets/banner-light.svg` in the checkout that `--root` names). The second line holds «App» or «API» and the role from the profile table:
+README banner of a repository (writes `docs/assets/banner-light.svg` in the checkout that `--root` names). The ribbon holds «APP» or «API», and the sign holds the role from the profile table. The script writes no dark banner. A README that still names `docs/assets/banner-dark.svg` needs an edit, and the old file can go:
 
 ```sh
 .venv/bin/python profile-assets/gen.py --repo hexablock-app --root ~/path/to/hexablock-app
@@ -87,6 +98,14 @@ python3 ds-componentes/gen.py
 ```
 
 Each board takes an optional output path. Without it, the page goes to `build/`.
+
+## Run the checks
+
+```sh
+.venv/bin/python -m unittest discover -s tests -t .
+```
+
+The checks fail when `brand/DESIGN.md` holds a hex color that is not in `theme_tokens.py`, when Young Serif does not draw lining figures, or when `profile-assets/gen.py` writes a dark file or a color that is not in `theme_tokens.py`. They need the fonts.
 
 ## Check a rebuild
 

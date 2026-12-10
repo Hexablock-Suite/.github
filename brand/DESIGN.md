@@ -1,111 +1,101 @@
 ---
 version: alpha
 name: "HexaBlock Suite"
-description: "Four hex puzzle games on one generic engine, for portfolio visitors and the course professor: professional, and still a game."
+description: "Four hex puzzle games on one generic engine. The look of the app governs every document: one light look, one face."
 colors:
-  neutral-dark: "#0d0e13"
-  surface-dark: "#262830"
-  board-dark: "#050609"
-  cell-dark: "#2a2c33"
-  primary-dark: "#f2f3f6"
-  secondary-dark: "#a3a7b6"
-  neutral-light: "#eaeaec"
-  surface-light: "#ffffff"
-  board-light: "#dbdde4"
-  cell-light: "#ffffff"
-  primary-light: "#121319"
-  secondary-light: "#4a4d5a"
-  ink: "#121319"
-  tertiary: "#1ad8ff"
-  on-tertiary: "{colors.ink}"
-  tertiary-text-light: "#00728a"
-  error-dark: "#ff4b55"
-  error-light: "#c1373e"
-  button-edge: "#00728a"
-  button-edge-secondary-dark: "#4a4d5a"
-  button-edge-secondary-light: "#a3a7b6"
-  on-tile-dark: "{colors.ink}"
-  on-tile-light: "#ffffff"
-  tile-amarillo-dark: "#ffc800"
-  tile-amarillo-light: "#957500"
-  tile-rojo-dark: "#ff4b55"
-  tile-rojo-light: "#cf3d45"
-  tile-esmeralda-dark: "#22d47a"
-  tile-esmeralda-light: "#15834c"
-  tile-azul-dark: "#5b84ff"
-  tile-azul-light: "#4b6cd1"
-  tile-violeta-dark: "#a777ff"
-  tile-violeta-light: "#845ec9"
-  tile-magenta-dark: "#ff4fb3"
-  tile-magenta-light: "#c43d8a"
+  sky: "#9AD0F0"
+  cloud: "#F6F2EE"
+  hill: "#5C7A93"
+  grass: "#7DBA5A"
+  grassShade: "#5E9A40"
+  ink: "#2B2522"
+  inkMuted: "#6A5D57"
+  panel: "#F6F2EE"
+  trim: "#DCD2E0"
+  wood: "#A6786A"
+  woodLight: "#C4917F"
+  woodDark: "#7E5649"
+  sun: "#FDC22E"
+  sunDeep: "#DE9512"
+  sunInk: "#5A3100"
+  ribbon: "#DD5136"
+  ribbonDeep: "#B03A24"
+  white: "#FFFFFF"
+  panelTan: "#DCCBBE"
+  starOn: "#FFC93C"
+  starOff: "#A9A6AD"
+  disabled: "#D8D0CB"
+  disabledInk: "#5E534D"
+  stoneTop: "#D8CCBF"
+  stoneSlot: "#C7B8A9"
+  stoneSide: "#A99888"
+  piece-red: "#EF5B5B"
+  piece-orange: "#F7953A"
+  piece-yellow: "#FFC93C"
+  piece-green: "#5CC86F"
+  piece-teal: "#2EC4B6"
+  piece-blue: "#4C8DF0"
+  piece-purple: "#9B6CF0"
+  piece-pink: "#F06FB0"
+  orange-tone: "#F57A2A"
+  orange-wash: "#FFD9BC"
+  green-tone: "#36B587"
+  green-wash: "#C9EEDD"
+  pink-tone: "#E8708A"
+  pink-wash: "#F7C3C7"
+  blue-tone: "#4C9BE0"
+  blue-wash: "#CBE4F8"
+  tile-2: "#F4EFE9"
+  tile-4: "#EDE1C9"
+  tile-8: "#FFD08A"
+  tile-16: "#FFB061"
+  tile-32: "#F7854A"
+  tile-64: "#E2504F"
+  tile-128: "#D94F8F"
+  tile-256: "#A65FE0"
+  tile-512: "#6F62E0"
+  tile-1024: "#3F7FE0"
+  tile-2048: "#FFC93C"
 typography:
   display:
-    fontFamily: "Unbounded"
-    fontSize: 31px
-    fontWeight: 800
-    lineHeight: 1.05
-    letterSpacing: -0.02em
-  title-md:
-    fontFamily: "Archivo"
+    fontFamily: "Young Serif"
+    fontWeight: 400
+    fontVariant: "lining-nums"
+  sign-title:
+    fontFamily: "Young Serif"
+    fontSize: 34px
+    fontWeight: 400
+    lineHeight: 1.412
+  button:
+    fontFamily: "Young Serif"
     fontSize: 22px
-    fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: -0.01em
-  banner-title:
-    fontFamily: "Unbounded"
-    fontSize: 112px
-    fontWeight: 800
-    lineHeight: "none: one line, placed by its baseline at y = 156 of the 320px banner"
-  banner-tagline:
-    fontFamily: "Archivo"
+    fontWeight: 400
+    lineHeight: 1.412
+  button-small:
+    fontFamily: "Young Serif"
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.412
+  ribbon:
+    fontFamily: "Young Serif"
+    fontSize: 20px
+    fontWeight: 400
+    lineHeight: 1.412
+  banner-ribbon:
+    fontFamily: "Young Serif"
     fontSize: 26px
-    fontWeight: 500
-    lineHeight: "none: one line, placed by its baseline at y = 226 of the 320px banner"
-  body-md:
-    fontFamily: "Archivo"
-    fontSize: 15px
     fontWeight: 400
-    lineHeight: 1.45
-  label-md:
-    fontFamily: "Archivo"
-    fontSize: 13px
-    fontWeight: 500
-    lineHeight: 1.3
-  button-md:
-    fontFamily: "Archivo"
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 1
-  field-input:
-    fontFamily: "Archivo"
-    fontSize: 16px
+    lineHeight: 1.412
+  banner-sign:
+    fontFamily: "Young Serif"
+    fontSize: 30px
     fontWeight: 400
-    lineHeight: 1.45
-  field-label:
-    fontFamily: "Archivo"
-    fontSize: 14px
-    fontWeight: 600
-    lineHeight: 1.3
-  field-message:
-    fontFamily: "Archivo"
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.35
-  field-error:
-    fontFamily: "Archivo"
-    fontSize: 14px
-    fontWeight: 500
-    lineHeight: 1.35
-  tile-number:
-    fontFamily: "Unbounded"
-    fontSize: "TODO: number size per cell size; set by the app board (T5)"
-    fontWeight: 800
-    lineHeight: 1
+    lineHeight: 1.412
 rounded:
-  button: 2px
-  card: 2px
-  board: 2px
-  input: 2px
+  sm: 8px
+  md: 14px
+  lg: 22px
+  pill: 999px
 spacing:
   xs: 4px
   sm: 8px
@@ -113,373 +103,292 @@ spacing:
   lg: 16px
   xl: 24px
   xxl: 32px
-  screen-margin: "{spacing.lg}"
-  card-padding: "{spacing.lg}"
-  entry-gap: "{spacing.sm}"
-  block-gap: "{spacing.xl}"
+  xxxl: 48px
+  content-width: 560px
 components:
-  page-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.primary-dark}"
-    typography: "{typography.body-md}"
-  page-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.primary-light}"
-    typography: "{typography.body-md}"
-  card-dark:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.primary-dark}"
-    rounded: "{rounded.card}"
-    padding: "{spacing.card-padding}"
-  card-light:
-    backgroundColor: "{colors.surface-light}"
-    textColor: "{colors.primary-light}"
-    rounded: "{rounded.card}"
-    padding: "{spacing.card-padding}"
-  caption-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.secondary-dark}"
-    typography: "{typography.body-md}"
-  caption-dark-on-card:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.secondary-dark}"
-    typography: "{typography.body-md}"
-  caption-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.secondary-light}"
-    typography: "{typography.body-md}"
-  caption-light-on-card:
-    backgroundColor: "{colors.surface-light}"
-    textColor: "{colors.secondary-light}"
-    typography: "{typography.body-md}"
-  signal-field:
-    backgroundColor: "{colors.tertiary}"
-    textColor: "{colors.on-tertiary}"
-    typography: "{typography.banner-title}"
-  signal-field-tagline:
-    backgroundColor: "{colors.tertiary}"
-    textColor: "{colors.on-tertiary}"
-    typography: "{typography.banner-tagline}"
-  signal-title-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.tertiary}"
-    typography: "{typography.display}"
-  signal-text-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.tertiary-text-light}"
-    typography: "{typography.body-md}"
-  button-primary:
-    backgroundColor: "{colors.tertiary}"
-    textColor: "{colors.on-tertiary}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.button}"
-    height: 48px
-    padding: "0 18px"
-  button-secondary-dark:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.primary-dark}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.button}"
-    height: 48px
-    padding: "0 18px"
-  button-secondary-light:
-    backgroundColor: "{colors.surface-light}"
-    textColor: "{colors.primary-light}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.button}"
-    height: 48px
-    padding: "0 18px"
-  button-ghost-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.tertiary}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.button}"
-    height: 48px
-    padding: "0 18px"
-  button-ghost-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.tertiary-text-light}"
-    typography: "{typography.button-md}"
-    rounded: "{rounded.button}"
-    height: 48px
-    padding: "0 18px"
-  button-ghost-pressed-dark:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.tertiary}"
-    typography: "{typography.button-md}"
-  button-ghost-pressed-light:
-    backgroundColor: "{colors.surface-light}"
-    textColor: "{colors.tertiary-text-light}"
-    typography: "{typography.button-md}"
-  field-dark:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.primary-dark}"
-    typography: "{typography.field-input}"
-    rounded: "{rounded.input}"
-    height: 48px
-    padding: "0 14px"
-  field-light:
-    backgroundColor: "{colors.surface-light}"
-    textColor: "{colors.primary-light}"
-    typography: "{typography.field-input}"
-    rounded: "{rounded.input}"
-    height: 48px
-    padding: "0 14px"
-  field-label-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.primary-dark}"
-    typography: "{typography.field-label}"
-  field-label-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.primary-light}"
-    typography: "{typography.field-label}"
-  field-error-dark:
-    backgroundColor: "{colors.neutral-dark}"
-    textColor: "{colors.error-dark}"
-    typography: "{typography.field-error}"
-  field-error-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.error-light}"
-    typography: "{typography.field-error}"
-  merge-number-dark:
-    backgroundColor: "{colors.tile-azul-dark}"
-    textColor: "{colors.on-tile-dark}"
-    typography: "{typography.tile-number}"
-  merge-number-light:
-    backgroundColor: "{colors.tile-azul-light}"
-    textColor: "{colors.on-tile-light}"
-    typography: "{typography.tile-number}"
+  sign-panel:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+  sign-panel-muted:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.inkMuted}"
+  surface:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+  button-sun:
+    backgroundColor: "{colors.sun}"
+    textColor: "{colors.sunInk}"
+    typography: "{typography.button}"
+    height: 52px
+  button-panel:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.woodDark}"
+    typography: "{typography.button-small}"
+  ribbon-label:
+    backgroundColor: "{colors.ribbon}"
+    textColor: "{colors.white}"
+    typography: "{typography.banner-ribbon}"
+  focal:
+    backgroundColor: "{colors.ribbonDeep}"
+    textColor: "{colors.white}"
+  locked-tile:
+    backgroundColor: "{colors.disabled}"
+    textColor: "{colors.disabledInk}"
+  merge-number-32:
+    backgroundColor: "{colors.tile-32}"
+    textColor: "{colors.ink}"
+  merge-number-512:
+    backgroundColor: "{colors.tile-512}"
+    textColor: "{colors.white}"
 ---
 # HexaBlock Suite
 
-Every value comes from a real source: the owner's decisions in the HexaBlock design-system feature document (S2 to S6), the second-pass generator `ds-rombo/gen.py` that measured the Rombo direction, the components-board generator `ds-componentes/gen.py` (board at https://claude.ai/artifact/LbxJjr7DjLdU8P1WnZeFAN) with the owner's picks on it, and the published brand assets in this repository. When a source does not say, the marker names what is missing. Nothing here is guessed.
+The look of the app governs every document (issue #28). This guide copies it from one source: **`hexablock-app src/infrastructure/ui/theme.ts at commit 4b4ad8b0`**. Every color, the face, the radii, the lips, the shadows and the motion tokens below come from that file. The other facts come from the app components at the same commit, and each one names its file. A missing value is a `TODO`.
 
-The generators live in `brand/tools/` of this repository, and every generator path in this file is relative to that folder. `brand/tools/profile-assets/gen.py` generates the published profile assets in `profile/assets/`, and with `--repo` the README banner of `hexablock-app` or `hexablock-api` (in that repository's `docs/assets/`). `brand/tools/avatar-previews/gen.py` generates the published avatar and the social previews in `brand/`. `brand/tools/README.md` gives the setup and the commands to rebuild them.
+The app has one light look, so this guide has one light look. It adds no new palette.
 
-The owner's picks on the components board, verbatim: «Tipografía: A · Radio: A · Espaciado: A · Botones: B · Campos: A · Íconos: C · Profundidad: B · Marca de referencia: Monument Valley · Tono: A (Preciso, Vivo, Claro) · Palabras prohibidas: solución, optimizar, ¡súper!, ¡yupi!, amiguito». Each letter names one option of that board. The values for each option come from `ds-componentes/gen.py`.
+| Who reads it | What to use |
+|---|---|
+| A person who makes a banner, a figure or a card | Colors, Typography, Components |
+| A person who changes a generator | `brand/tools/README.md` and `brand/tools/theme_tokens.py` |
+| The class diagram tool | The same tokens (`tools/drawio-clases`, issue #28), see Components |
 
-Each component with `backgroundColor` and `textColor` is a text contrast pair. `check_design.py` tests every pair. Tiles, cells, surfaces, edges, bars and focus rings are not text, so their pairs live in the tables under Colors.
+**Checks.** `brand/tools/tests/` holds the checks of this guide and of the generators. Run them from `brand/tools/`: `.venv/bin/python -m unittest discover -s tests -t .`. One check fails when this file holds a hex color that is not a color of `theme.ts`. `profile-assets/gen.py` prints a contrast gate for each text pair it draws, and it writes no file when a gate fails.
 
-Status: approved by the owner on 2026-10-31. The org profile banner, engine figure, game cards and badges, the avatar, the social previews of `hexablock-app` and `hexablock-api`, and the HexaBlock diagram profile use it. The app theme does not use it yet (T5).
+**When `theme.ts` changes.** Copy the new values into `brand/tools/theme_tokens.py` and into this file, change the commit above, run the checks, and run the generators again.
 
 ## Overview
-HexaBlock Suite is a course project: one mobile app with four puzzle games (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) on hexagonal boards, on one generic engine. It serves two audiences. Portfolio visitors arrive «Por linkedin o por github». The professor grades the course.
+HexaBlock Suite is a course project: one mobile app with four puzzle games (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) on hexagonal boards, on one generic engine, and one REST API behind it.
 
-The look is the Rombo direction with a cyan signal colour. The owner's brief for its tone: «Yo pensaba en el sentido de que todo se vea demasiado sobrio y apagado, es un juego al final de todo, si es algo que es profesional, pero un juego al fin y al cabo. No necesariamente va a ser exagerado como para que parezca para niños de 2 años, pero al evitar eso que tampoco sea una app corporativa gris.» The owner chose Rombo because «el tercero es el que más logra lo que quiero de verse profesional y a la vez divertido».
+The look copies the team prototype, https://prototipo-hexablock.vercel.app/ (`theme.ts`, its first comment): a scene of sky, hills and grass, wood signs, and sun-yellow buttons with a lip below them. Each world of the map has its own tone. Every text is Young Serif.
 
-**Reference brand: Monument Valley.** The owner picked it on the components board («Marca de referencia: Monument Valley»). It names the feel to aim at. No Monument Valley colour, shape, name or logo enters this file or any asset.
+These documents use this look:
 
-The README shows the game: «Con capturas o un GIF del juego en el README. Al menos mientras no haya un link, cuando si haya pueden coexistir».
+| Document | Generator |
+|---|---|
+| The org profile banner, the engine figure and the four game cards (`profile/assets/`) | `brand/tools/profile-assets/gen.py` |
+| The README banner of `hexablock-app` and `hexablock-api` (`docs/assets/banner-light.svg` in each) | `profile-assets/gen.py --repo` |
+| The class diagrams and their PNG views | `tools/drawio-clases` |
 
-The published assets in `profile/assets/` and `brand/avatar.svg` still use the earlier palette (`#2d3142`, `#4f5d75`, `#bfc0c0`, `#eb6c36`) and a system font stack. They are not sources for this palette. They get regenerated from this file after approval.
-
-**Assumptions, not decisions.** Each one waits for owner or team confirmation.
-- Scope (S1): «todo» means the six app screens, GitHub (org profile, READMEs, social previews), the diagrams and the artifacts.
-- Dark first (S3): dark is the principal version of every single-image asset (banner default, social previews). The app follows the phone theme. Source: «el modo oscuro del rombo se ve increible. Incluso casi que podría ser la versión principal».
-- Tile contrast (S6): every tile stays at 3:1 or more against its board and against the empty cell, in both themes.
-- Team review (S7): the team sees this palette before the assets are regenerated. Source: «Se cambia, pero en principio, no hay problema en que nosotros hagamos el primer diseño o paleta».
-- Deadline (S8): this palette exists before 2026-11-16, when sprint 3 builds the screens.
-- Brand shape: the hexagon is the brand shape. Every published asset and the Rombo board use it, but the owner has not stated it as a rule.
+TODO: the org avatar and the social previews of the two repositories do not follow this look yet. They need a follow-up.
 
 ## Colors
-Two themes. The board changes with the theme: «Sí, el tablero también cambia con el tema».
+Each color has its name in `theme.ts`. The scene keeps its colors when the phone is in dark mode, and each text sits on its own panel (`scenery.tsx`).
 
-**Dark theme**
-- **Neutral (`#0d0e13`):** page background.
-- **Surface (`#262830`):** cards, secondary buttons and fields.
-- **Board (`#050609`):** the game board behind the cells.
-- **Empty cell (`#2a2c33`):** a cell with no tile.
-- **Primary (`#f2f3f6`):** headlines and body text.
-- **Secondary (`#a3a7b6`):** captions, muted text and the field bottom bar.
+**Scene** (`palette` in `theme.ts`)
 
-**Light theme**
-- **Neutral (`#eaeaec`):** page background.
-- **Surface (`#ffffff`):** cards, secondary buttons and fields.
-- **Board (`#dbdde4`):** the game board behind the cells.
-- **Empty cell (`#ffffff`):** a cell with no tile.
-- **Primary (`#121319`):** headlines and body text.
-- **Secondary (`#4a4d5a`):** captions, muted text and the field bottom bar.
-
-**Signal colour (the one accent), «Cian señal»**
-- **Tertiary (`#1ad8ff`):** the signal. Source: «Tengo una inclinacion por el cian, ese». It is a brand field with ink type on it (ink `#121319` on cyan is 10.87:1), which includes the primary button. It is the title colour on the dark background (11.30:1 on `#0d0e13`). In the dark theme it is also the text cyan: ghost buttons, the focus ring and accent icons. It is never a tile.
-- **Ink (`#121319`):** type on the signal field, in both themes.
-- **Text cyan, light theme (`#00728a`):** cyan as text on the light background measures 1.42:1, so light-theme cyan text uses `#00728a` (4.63:1 on `#eaeaec`, 5.56:1 on `#ffffff`). It is the first value that passes. It sits close to the diagram teal `#0f6f74`. In the light theme it is the ghost button text, the focus ring and the accent icon colour.
-- In the dark Corte banner, the line about to clear is drawn in the signal colour (8.17:1 against the dark board and the empty cell, the lower of the two). Source: `banner_corte` in `ds-rombo/gen.py`. In the light banner the same line uses the six tiles.
-- TODO: how often the signal appears per app screen; no source sets a count.
-
-**Error colour (field errors only, not an accent).** The draft had no error colour. The components board added one per theme, and the owner picked the field option that uses it («Campos: A»). Source: `T['dark']['err']` and `T['light']['err']` in `ds-componentes/gen.py`.
-- **Error, dark (`#ff4b55`):** the dark shade of the Rojo tile. As text on the dark background it measures 5.87:1. On the dark surface it measures 4.47:1, which is under 4.5:1, so error text sits on the background. On the surface only the 3 px field bar uses it, as a graphical object (3:1).
-- **Error, light (`#c1373e`):** a new value. It is derived from the light shade of the Rojo tile, `#cf3d45`: the generator mixes that shade toward a deep red of the same hue (`#420004`) until it reaches 4.5:1 on both the light background and the light surface (`reach` in `ds-componentes/gen.py`). It measures 4.50:1 on `#eaeaec` and 5.41:1 on `#ffffff`.
-- An error never depends on colour alone. The message carries an alert icon and text.
-
-**Button edges («Botones: B», option «Pieza»).** The primary and secondary buttons stand on a 4 px bottom edge. Source: `t['edge']` and `t['sfedge']` in `ds-componentes/gen.py`. Each edge reuses a value that already exists.
-- **Primary edge (`#00728a`):** the light text cyan, in both themes.
-- **Secondary edge, dark (`#4a4d5a`):** the value of the light-theme secondary.
-- **Secondary edge, light (`#a3a7b6`):** the value of the dark-theme secondary.
-
-**Tiles.** Six tiles, each with a dark and a light shade. «Cian señal» set from `ds-rombo/gen.py`: Celeste leaves because it is 0.03 from the signal in OKLab distance (the limit is 0.15), and Amarillo joins. Tiles are game pieces, not accents.
-
-| Tile | Dark | Light |
+| Token | Hex | Use |
 |---|---|---|
-| Amarillo | `#ffc800` | `#957500` |
-| Rojo | `#ff4b55` | `#cf3d45` |
-| Esmeralda | `#22d47a` | `#15834c` |
-| Azul | `#5b84ff` | `#4b6cd1` |
-| Violeta | `#a777ff` | `#845ec9` |
-| Magenta | `#ff4fb3` | `#c43d8a` |
+| sky | `#9AD0F0` | the sky behind the home screen and the map |
+| cloud | `#F6F2EE` | the clouds |
+| hill | `#5C7A93` | the hills |
+| grass | `#7DBA5A` | the grass |
+| grassShade | `#5E9A40` | the band at the foot of the grass, at 35 % opacity |
 
-TODO: the Hexa Sort tile count is a team decision (S6). Six tiles are the example.
+**Text and panels**
 
-**Graphical contrast (not text).** Tiles against the board and the empty cell are graphical objects. WCAG 1.4.11 sets their minimum at 3:1, not the 4.5:1 for text. `check_design.py` tests every `backgroundColor` and `textColor` pair as text, so these pairs stay out of `components` and live here. Ratios come from `ds-rombo/gen.py` (WCAG 2.x relative luminance).
+| Token | Hex | Use |
+|---|---|---|
+| ink | `#2B2522` | every text on a light panel |
+| inkMuted | `#6A5D57` | secondary text on a panel or on white |
+| panel | `#F6F2EE` | the light panel of a sign; the page of a document |
+| white | `#FFFFFF` | surfaces; text on the ribbon and on the darker tiles |
+| trim | `#DCD2E0` | the lilac rim of a sign crest, a tray and a side button |
+| panelTan | `#DCCBBE` | the header pill inside a sign; the stones of the map path |
 
-| Tile | Dark vs board | Dark vs empty cell | Light vs board | Light vs empty cell |
-|---|---|---|---|---|
-| Amarillo | 13.04:1 | 8.97:1 | 3.21:1 | 4.35:1 |
-| Rojo | 6.16:1 | 4.24:1 | 3.51:1 | 4.77:1 |
-| Esmeralda | 10.39:1 | 7.15:1 | 3.53:1 | 4.79:1 |
-| Azul | 5.97:1 | 4.11:1 | 3.55:1 | 4.81:1 |
-| Violeta | 6.49:1 | 4.46:1 | 3.50:1 | 4.75:1 |
-| Magenta | 6.77:1 | 4.66:1 | 3.53:1 | 4.79:1 |
+**Wood, sun and ribbon**
 
-The lowest tile pair is Amarillo light against the light board, 3.21:1. The closest two tiles are Azul and Violeta in the light theme, 0.08 apart in OKLab distance.
+| Token | Hex | Use |
+|---|---|---|
+| wood | `#A6786A` | the frame and the posts of a sign |
+| woodLight | `#C4917F` | the lip of a side button |
+| woodDark | `#7E5649` | the outline and shadow of the logo; the text of a side button |
+| sun | `#FDC22E` | the face of the main button; the letters of the logo |
+| sunDeep | `#DE9512` | the lip of the main button |
+| sunInk | `#5A3100` | the text of the main button |
+| ribbon | `#DD5136` | the band of the ribbon |
+| ribbonDeep | `#B03A24` | the folded tails of the ribbon |
 
-**Control contrast (not text).** Bars, rings and edges are graphical. Ratios come from the `cr` function of `ds-componentes/gen.py`. The gate column names the minimum the board build enforces. The board has no gate for the button edges; their ratios are measured only.
+**Stars, locked levels and the stone board**
 
-| Pair | Dark | Light | Gate |
+| Token | Hex | Use |
+|---|---|---|
+| starOn | `#FFC93C` | a won star |
+| starOff | `#A9A6AD` | a star still to win |
+| disabled | `#D8D0CB` | a locked level tile |
+| disabledInk | `#5E534D` | the text of a locked level tile |
+| stoneTop | `#D8CCBF` | the top face of the stone platform under the board |
+| stoneSlot | `#C7B8A9` | the light part of a sunken slot: an empty cell |
+| stoneSide | `#A99888` | the thickness of the platform and the rim of each slot |
+
+**Colors with alpha.** They are not hex, so they stay out of the front matter.
+
+| Token | Value | Use |
+|---|---|---|
+| shade | `rgba(0, 0, 0, 0.22)` | the shade below a stone (`hex-stone.tsx`) |
+| glass | `rgba(46, 68, 88, 0.7)` | the counter that floats on the scene |
+| scrim | `rgba(43, 37, 34, 0.6)` | the veil behind a prompt over the game screen |
+| sheen | `rgba(255, 255, 255, 0.35)` | the light zone at the top of a piece; the shine of a button |
+
+**World tones** (`WORLD_TONES`). Each world of the map has a tone and its light wash. The order is the order of the game registry (`registered-games.ts`). A fifth world takes the first tone again.
+
+| World | Game | Tone | Wash |
 |---|---|---|---|
-| Field bottom bar (secondary) vs surface | 6.13:1 | 8.40:1 | 3:1 |
-| Error bar vs surface | 4.47:1 | 5.41:1 | 3:1 |
-| Focus ring vs background | 11.30:1 | 4.63:1 | 3:1 |
-| Focus ring vs surface | 8.62:1 | 5.56:1 | 3:1 |
-| Primary edge `#00728a` vs cyan face | 3.26:1 | 3.26:1 | none |
-| Primary edge `#00728a` vs background | 3.46:1 | 4.63:1 | none |
-| Secondary edge vs background | 2.30:1 | 2.00:1 | none |
-| Secondary edge vs surface | 1.75:1 | 2.40:1 | none |
+| orange | Hexa Lines | `#F57A2A` | `#FFD9BC` |
+| green | Hexa Fit | `#36B587` | `#C9EEDD` |
+| pink | Hexa Sort | `#E8708A` | `#F7C3C7` |
+| blue | Hexa Merge | `#4C9BE0` | `#CBE4F8` |
 
-**Layer separation (not text).** These pairs are low on purpose. Each one has a floor from the owner's corrections.
+**Piece colors** (`pieceColors`). Eight flat colors. Two of them also differ in lightness, not only in hue.
 
-| Pair | Dark | Light | Floor (dark / light) |
+| red | orange | yellow | green | teal | blue | purple | pink |
+|---|---|---|---|---|---|---|---|
+| `#EF5B5B` | `#F7953A` | `#FFC93C` | `#5CC86F` | `#2EC4B6` | `#4C8DF0` | `#9B6CF0` | `#F06FB0` |
+
+**Merge tiles** (`TILE_TONES`). One face for each doubling, from cream to warm. The tile of 2048, the target, takes the gold of a won star. The number is ink up to 32 and on 2048, and white from 64 to 1024. The ratio is the WCAG 2.x contrast of the number on its face.
+
+| Tile | Face | Number | Ratio |
 |---|---|---|---|
-| Surface vs background | 1.31:1 | 1.20:1 | 1.30:1 / 1.20:1 |
-| Empty cell vs board | 1.45:1 | 1.36:1 | 1.45:1 / 1.35:1 |
+| 2 | `#F4EFE9` | ink | 13.21:1 |
+| 4 | `#EDE1C9` | ink | 11.66:1 |
+| 8 | `#FFD08A` | ink | 10.53:1 |
+| 16 | `#FFB061` | ink | 8.37:1 |
+| 32 | `#F7854A` | ink | 6.05:1 |
+| 64 | `#E2504F` | white | 3.82:1 |
+| 128 | `#D94F8F` | white | 3.84:1 |
+| 256 | `#A65FE0` | white | 3.94:1 |
+| 512 | `#6F62E0` | white | 4.67:1 |
+| 1024 | `#3F7FE0` | white | 3.94:1 |
+| 2048 | `#FFC93C` | ink | 9.83:1 |
+
+The white numbers on 64, 128, 256 and 1024 pass only the 3:1 floor of large text. A document that shows them sets the number at 24 px or more.
+
+**Text pairs.** Each pair is a component in the front matter. Ratios are WCAG 2.x.
+
+| Text on background | Ratio | Floor |
+|---|---|---|
+| ink on panel | 13.56:1 | 4.5:1 |
+| ink on white | 15.10:1 | 4.5:1 |
+| inkMuted on panel | 5.69:1 | 4.5:1 |
+| inkMuted on white | 6.33:1 | 4.5:1 |
+| sunInk on sun | 6.90:1 | 4.5:1 |
+| woodDark on panel | 5.69:1 | 4.5:1 |
+| white on ribbonDeep | 6.04:1 | 4.5:1 |
+| disabledInk on disabled | 4.89:1 | 4.5:1 |
+| white on ribbon | 3.96:1 | 3:1, large text only |
+| ink on each wash | 9.77:1 (pink) to 12.05:1 (green) | 4.5:1 |
+| inkMuted on each wash | 4.10:1 (pink) to 5.05:1 (green) | 4.5:1: fails on the pink wash |
+
+**A tone is a line or a fill, never small text.** Each tone measures 1.91:1 (pink) to 2.26:1 (blue) on its wash, and 2.32:1 to 2.67:1 on the panel.
 
 ## Typography
-Two families. **Unbounded 800** for display: titles, the banner name and the numbers on tiles. **Archivo** for body text, game titles, labels and controls. Fallbacks from `ds-rombo/gen.py`: `Unbounded, 'Arial Black', 'Segoe UI', sans-serif` and `Archivo, 'Helvetica Neue', Arial, sans-serif`. Both are on Google Fonts: `https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Unbounded:wght@800&display=swap` (the link the second-pass page and the components board load). Set `--font-head` and `--font-body` once.
+**One face: Young Serif** (`FONT_FAMILY` and `display` in `theme.ts`). It has one weight, 400, and no italic. No style asks for bold or italic, because the system would fake them.
 
-**App type scale «Compacta».** The owner's pick: «Tipografía: A». Source: `TYPE['a']` in `ds-componentes/gen.py`, steps of 1.2 on 15 («pasos de 1,2 sobre 15»). Letter spacing comes from the board CSS (`.hd-name`, `.e-name`).
+- **Lining figures.** Every text takes `lining-nums`. Without them the face draws old-style figures that rise and drop from the line, so «8192» looks like another face.
+- **Tabular figures.** A number that changes in place, as a score, also takes `tabular-nums`, so it does not shake.
+- **Line height.** `lineFor(size)` = ceil(size × 1.412): the ascent and the descent of the face, 1046 and 366 units of its 1000. A shorter line cuts the top of the figures on iOS and on the web.
+- **File and license.** `assets/fonts/YoungSerif-Regular.ttf` of the app, from google/fonts (`ofl/youngserif/`), under the SIL Open Font License 1.1. `brand/tools/fetch_fonts.py` downloads the same bytes and checks their SHA-256.
+- **SVG text.** A README shows an SVG as an image, and an image cannot load a web font. So the generators draw each text as an outline (`brand/tools/textpath.py`).
 
-| Role | Size / line height | Family and weight | Letter spacing | Use on the board |
-|---|---|---|---|---|
-| Display | 31px / 1.05 | Unbounded 800 | -0.02em | the name in the home header |
-| Title | 22px / 1.20 | Archivo 600 | -0.01em | game names, screen titles |
-| Body | 15px / 1.45 | Archivo 400 | none | running text |
-| Label | 13px / 1.30 | Archivo 500 | none | game descriptions, score labels |
+**Sizes in the app**
 
-- Control text, from the board CSS: buttons Archivo 600 16px with line height 1; field text Archivo 400 16px; field label Archivo 600 14px / 1.30; field help message Archivo 400 14px / 1.35; field error message Archivo 500 14px / 1.35.
-- The board's layout gate checks that «HexaBlock» fits on one line of the home header on a 390px phone at this scale.
-- The Corte banner sets the name at 112px Unbounded 800 on a 1280px-wide banner, the word «Suite» at 44px, and the tagline at 26px Archivo 500. The title must stay legible at about 360px wide (S5): 112px at 1280px is about 31px at 360px.
-- **Banner lines:** the Corte banner places each line by its baseline, not by a line height. The name sits at y = 156, and «Suite» and the tagline sit at y = 226 (`CORTE` in `ds-rombo/gen.py`, used by the published banner).
-- TODO: the tile number size per cell size. The app board (T5) decides it.
+| Role | Size | Source |
+|---|---|---|
+| Sign title, on an arch | 34 px; 26 px for a title longer than 11 characters | `signboard.tsx` |
+| Main button | 22 px capitals, button 52 px high | `wood.tsx` |
+| Small side button | 16 px capitals, touch area 44 px | `wood.tsx` |
+| Ribbon label | 20 px, white | `ribbon.tsx` |
+| Logo | the logo width ÷ 5.4 | `logo.tsx` |
+
+**Sizes in the documents**
+
+| Role | Size |
+|---|---|
+| Banner logo «HexaBlock» | 100 px |
+| Banner ribbon label | 26 px: large text, so white on ribbon passes 3:1 |
+| Banner sign | 30 px for two lines, 38 px for one line |
+| Engine figure | 26 px for «Generic engine», 24 px for a game name, 18 px for the other lines |
+
+TODO: a type scale for running text. `theme.ts` sets the face, not a scale.
 
 ## Layout
-**Spacing «Base 4».** The owner's pick: «Espaciado: A». Source: `SPACE['a']` in `ds-componentes/gen.py`.
+**Spacing** (`space` in `theme.ts`): 4, 8, 12, 16, 24, 32 and 48 px (xs to xxxl).
 
-- **Scale:** 4, 8, 12, 16, 24, 32 px.
-- **Screen margin:** 16px on each side of a phone screen.
-- **Card padding:** 16px.
-- **Gap between entries** (game cards in a list, stacked buttons): 8px.
-- **Gap between blocks** (header, lead, list, actions): 24px.
-- **Gap inside a game entry** (badge, text, play icon): 12px, three quarters of the card padding (`.entry` in the board CSS).
-- The board draws every screen on a 390px-wide phone.
+**Content column.** The content of a screen is at most 560 px wide (`CONTENT_WIDTH`) and centered. On a phone it fills the screen. The scenery still fills the window.
 
-TODO: grid and maximum page width for screens wider than a phone (GitHub pages, artifacts). The components board draws phones only; T5 or the first wide page decides them.
+**Document sizes**
 
-Banner and preview sizes from the sources: the profile banner is 1280 × 320 (the published `banner-*.svg` and the Corte banner in `ds-rombo/gen.py`). The social preview is 1280 × 640 (T3).
+| Document | Size |
+|---|---|
+| Profile and README banner | 1280 × 320 |
+| Engine figure | 960 × 600 |
+| Game card | 120 × 120, shown at 56 px in the profile README |
+
+**Banner layout.** The scene fills the banner. The logo and its ribbon sit on the left, centered on x = 360. A wood sign on two posts sits on the right, from x = 790 to x = 1220, and holds the tagline or the role of the repository. Four stones in the world tones sit on the grass under the sign. The gates keep 24 px or more between the logo and the sign, and 24 px or more on each side of a sign line.
 
 ## Elevation & Depth
-Layers separate by the tone step plus a subtle shadow. The owner's pick: «Profundidad: B», option «Sombra sutil».
+Depth comes from a lip and a soft shadow, as in the prototype.
 
-- **Tone step:** the surface sits at 1.30:1 or more on the dark background and 1.20:1 or more on the light background (see Colors).
-- **Card shadow, dark:** `0 1px 2px rgba(0,0,0,.55), 0 8px 20px rgba(0,0,0,.40)`.
-- **Card shadow, light:** `0 1px 2px rgba(18,19,25,.10), 0 8px 20px rgba(18,19,25,.10)`. The colour is ink `#121319` at 10 %.
-- Source: `T['dark']['shadow']` and `T['light']['shadow']` in `ds-componentes/gen.py`.
-- On the board only cards carry the shadow: game entries and the score card. Buttons, fields and the board frame do not. Buttons get their depth from the 4 px edge (see Components).
+- **Lip** (`lip`): 3, 6 or 9 px below a button, a sign or a stone. A pressed button sinks by its lip, and its bounds do not change (`wood.tsx`).
+- **Shade:** a stone sits on a copy of its shape in shade, one lip below (`hex-stone.tsx`).
+- **Shadow** (`shadow`): sign `0 18px 28px rgba(0, 0, 0, 0.18)`; soft `0 8px 14px rgba(0, 0, 0, 0.14)`.
+- **Sheen:** the light zone at the top of a piece and the shine of a button.
 
 ## Shapes
-- **Corner radius «Recto».** The owner's pick: «Radio: A». Source: `RADIUS['a']` in `ds-componentes/gen.py`. Buttons 2px, cards 2px, the board frame 2px, fields 2px. Icon buttons and the game badges use the button radius. Fields round only their two top corners, above the bottom bar.
-- TODO: the radius of images. The components board shows no image.
-- **Cells and tiles:** hexagons. The hexagon as brand shape is an assumption (see Overview).
-- TODO: the hexagon orientation. The Rombo review board and the components board draw pointy-top cells (`mini_board` in `ds-rombo/gen.py`, `hexpts` in `ds-componentes/gen.py`), and the published avatar draws flat-top cells. No requirement or architecture document decides it; the engine's board coordinates (T5) decide it. The published profile mixes both today: the banner and the social previews draw pointy-top cells (from `corte_cells`), and the engine figure, the game cards and the avatar keep flat-top cells.
-- **Field end «Corte».** The owner's pick: «Corte en todos (Recomendado)». Every signal field ends in a 60-degree cut over the full field height. The reason, in the owner's words: «en el baner el corte es lo que mejor se ve», and on the phone screens «el problema que tenia es que el corte estaba solo como hasta la mitad, y si hacemos el corte completo desde arriba a la derecha servira? Asi usariamos corte en ambas».
-  - Rule: the cut starts at the top-right corner of the field and leans 60 degrees from the horizontal. Its horizontal run is the field height ÷ √3, about 0.58 of the height. A text line on the field ends 24px or more before the cut, measured at the line's baseline (the gates in `profile-assets/gen.py` and `avatar-previews/gen.py`).
-  - Phone header: with the Compacta scale and the Base 4 spacing on a 390px phone, the header is 87px tall (`header_geom` in `ds-componentes/gen.py`). The cut runs from x = 390 at the top to x = 339.8 at the bottom (87 ÷ √3 = 50.2px). The 31px name ends at x = 219.7: the 16px gutter plus 203.7px of text, -0.02em letter spacing included. That is 120.1px before the bottom end of the cut. Option A on the components board cut only 42px of the 87px header, so on a phone it showed as a small corner triangle. The cut that starts exactly at the corner, with no inset, is an assumption the owner has not confirmed (S5).
-  - Corte banner (1280 × 320): polygon `0,0 1000,0 815,320 0,320`, the published Corte geometry (`banner_corte` and `CORTE` in `ds-rombo/gen.py`; field end A in `banner_svg` of `ds-componentes/gen.py`). The run is 320 ÷ √3 = 184.8px, and the bottom end is rounded to a whole pixel. The name ends at x = 807, 102.8px before the cut at its baseline (y = 156). The tagline ends at x = 762.2, 107.2px before the cut at its baseline (y = 226).
-  - Social preview (1280 × 640): polygon `0,0 1280,0 1095,320 0,320` on the 320px field band. The cut starts at the top-right corner with no inset, and the bottom end is rounded as on the banner (1280 − 184.8). Board cells fill the wedge right of the cut. The name ends 67.5px (`hexablock-app`) and 122.3px (`hexablock-api`) before the cut at its baseline (y = 202). The description sits below the field, on the board.
-- TODO: pills, and where they may appear. No source decided them.
+- **Radius** (`radius`): sm 8 px, md 14 px, lg 22 px, pill 999 px. The ribbon band has a 4 px radius (`ribbon.tsx`).
+- **Hexagon:** flat-top (`Hexagon` in `hex-stone.tsx`). A stone has a light inner face 0.56 of its size.
+- **Sign crest:** half a hexagon on top of a sign, in wood, trim and panel (`signboard.tsx`).
+- **Ribbon:** a band with two folded tails, each cut in a notch on its outer end (`ribbon.tsx`).
 
 ## Components
-- **Board:** the board colour fills the area behind the cells. Empty cells use the cell colour. Tiles use the tile shades of the active theme. The board frame has a 2px radius.
-- **Hexa Merge number:** the number on a tile is Unbounded 800. On the Azul tile it is ink `#121319` in the dark theme (5.46:1) and `#ffffff` in the light theme (4.81:1). Source: `number_color` in `ds-rombo/gen.py`, which picks the higher-contrast of white and ink.
-- TODO: the number colour on the other five tiles. The mapping from Hexa Merge values to tiles is not decided.
-- **Signal field:** cyan `#1ad8ff` with ink `#121319` type, in both themes.
-- **Corte banner (S5):** a signal field that ends in a 60-degree cut holds the name in ink, beside a crop of the board with a line about to clear (see Shapes). Dark and light versions. The geometry in `banner_corte` in `ds-rombo/gen.py` is the reference for T2: polygon `0,0 1000,0 815,320 0,320`.
-- **Home header:** the signal field with the name in ink, in both themes. It ends in the same 60-degree cut as the banner, over the full header height from the top-right corner (see Shapes).
-- **Cards:** the surface colour of the theme with primary text, a 2px radius, 16px padding and the card shadow (see Elevation & Depth).
-- **Game entry:** a card with a 44px badge in the board colour, the game name in the title style, the description in the label style, and a 24px play icon in the theme text cyan.
+- **Logo** (`logo.tsx`): «HexaBlock» in sun-yellow Young Serif, a woodDark outline 0.16 of the size wide with round joins, and a solid woodDark shadow 0.08 of the size below. A red ribbon «SUITE» sits under it, turned −3 degrees.
+- **Ribbon** (`ribbon.tsx`): a ribbon band with white text and two ribbonDeep tails. The README banners of the repositories write «APP» or «API» on it.
+- **Wood sign** (`wood.tsx`): a wood frame with a lip, and a panel inside it that carries the text in ink. The panel keeps the contrast of the text on any part of the scene. The posts of a sign are wood, 14 px wide (`signboard.tsx`).
+- **Signboard** (`signboard.tsx`): a wood sign with a crest and an arched title. It enters with a fall and the bounce curve. With reduced motion it shows at once.
+- **Buttons** (`wood.tsx`): the main button is a sun face over a sunDeep lip with sunInk text. The side button is a panel face over a woodLight lip, with woodDark text and a trim border.
+- **Hex stone** (`hex-stone.tsx`): a stone in a world tone, its wash as the inner face, and the shade below.
+- **Board** (`stone-platform.tsx`, `cell-outline.tsx`): a stone platform with a stoneTop face and a stoneSide thickness. An empty cell is a slot in stoneSlot with a stoneSide rim. Pieces take the piece colors, and Merge tiles take the tile faces.
+- **Engine figure** (`profile/assets/engine-light.svg`): the page is the panel and the empty cells are stoneTop. The engine is a sun stone over a sunDeep lip with sunInk text. Each game cell is the wash of its world over a lip in its tone, with ink text.
+- **Game card** (`profile/assets/game-*.svg`): a hexagon in the wash of its world with a 5 px line in its tone, and the pieces of the game inside. Empty cells are stoneSlot.
+- **Class diagrams** (`tools/drawio-clases`, issue #28): the tool takes the same tokens. Each layer takes a world tone in registry order: Domain orange, Application green, Adapters pink, Infrastructure blue. The tone is the line and the wash is the fill. Text in a layer is ink or inkMuted. The canvas is the panel, the surfaces are white, and the focal mark is ribbonDeep with white text.
+- **README badges** (`profile/README.md`): shields.io draws white text, so the label is ink (15.10:1) and the message is woodDark (6.34:1).
 
-**Buttons «Pieza».** The owner's pick: «Botones: B». Source: `BUTTON_SPEC['b']` and the button CSS in `ds-componentes/gen.py`. Every button is 44px tall or more.
-- **Primary:** cyan `#1ad8ff` face with ink `#121319` text, in both themes. Archivo 600 16px, 2px radius, padding 0 18px. Height 48px, which includes a 4px bottom edge in `#00728a`. An icon in a button is 20px, 8px from the text.
-- **Pressed (primary and secondary):** «el canto desaparece y el botón baja 4 px, como una ficha que entra». The edge goes to 0, the button moves down 4px and is 44px tall. The face colour does not change. The move takes 0.12s ease, and none when the user asks for reduced motion.
-- **Secondary:** the theme surface with primary text and the same 4px edge in grey: `#4a4d5a` in dark, `#a3a7b6` in light.
-- **Ghost:** the theme text cyan with no fill: `#1ad8ff` in dark (11.30:1 on the background), `#00728a` in light (4.63:1). Pressed, the board draws it on the theme surface (8.62:1 dark, 5.56:1 light).
-- **Focus:** a 3px ring, 3px from the button, in the theme text cyan (`#1ad8ff` dark, `#00728a` light).
-- **Icon button:** a 48 × 48 square on the theme surface with a 24px icon and a 2px radius.
+**Motion** (`duration` and `curve` in `theme.ts`)
 
-**Fields «Relleno».** The owner's pick: «Campos: A». Source: `INPUT_SPEC['a']` and the field CSS in `ds-componentes/gen.py`.
-- **Box:** the theme surface, 48px tall, padding 0 14px, no outline, 2px radius on the top corners. Text is Archivo 400 16px in primary. The placeholder is secondary.
-- **Bottom bar:** 2px in the theme secondary (`#a3a7b6` dark, `#4a4d5a` light).
-- **Focus:** the bar becomes 3px in the theme text cyan. The caret is 2px wide in the same colour.
-- **Error:** the bar becomes 3px in the theme error colour (`#ff4b55` dark, `#c1373e` light). Under the field, a 16px alert icon and the message, Archivo 500 14px, in the error colour on the background.
-- **Label and help:** the label sits above the box in Archivo 600 14px, primary. The help message sits below in Archivo 400 14px, secondary.
-- The field texts on the board («Tu nombre», «Escribe al menos 3 letras.») are examples, not copy.
+| Token | Value |
+|---|---|
+| tap | 90 ms |
+| fast | 160 ms |
+| base | 280 ms |
+| sign | 560 ms |
+| slow | 900 ms |
+| bounce | cubic-bezier(0.34, 1.56, 0.64, 1): what enters bounces |
+| out | cubic-bezier(0.22, 1, 0.36, 1) |
+| in | cubic-bezier(0.55, 0, 1, 0.45): what leaves speeds up |
 
 ## Do's and Don'ts
-Each rule is one sentence of intent and one sentence of limit.
-
-- Do keep text contrast at 4.5:1 or better. Text of 24px and up, or bold 18.66px and up, may go to 3:1.
-- Do keep every tile at 3:1 or more against the board and the empty cell, in both themes. This rule rests on the S6 assumption.
-- Don't let the surface blend into the background. The owner's correction: «el color de la superficie, que casi no se distingue del fondo». Keep surface vs background at 1.30:1 or more in dark and 1.20:1 or more in light.
-- Don't let the empty cell blend into the board. The owner's correction: «Se ve muy raro ese raya negra así en y que no se distingue casi el fondo de casilla». Keep empty cell vs board at 1.45:1 or more in dark and 1.35:1 or more in light.
-- Don't draw a full ink-black line in the light banner. Same correction: «Se ve muy raro ese raya negra así». The light banner line uses the six tiles.
-- Don't use the signal colour as a tile. The owner's rule for the signal: «puede ser un color así que destaque también, pero utilizando el mismo principio». A tile within 0.15 OKLab distance of the signal leaves the set.
-- Don't set cyan `#1ad8ff` as text on the light background. It measures 1.42:1. Use `#00728a`.
-- Don't constrain the tiles for colour-blind users. The owner's decision: «Que se joda entonces el daltonismo, prefiero el visualmente atractivo a la accesibilidad para esto.» An optional mode may come later: «Si acaso en algun momento habilitamos un modo opcional de daltonismo. Pero no es prioridad. Si queda fuera de las fichas».
-- Don't add a second accent colour. Tiles are game pieces and the error red marks errors only; neither is an accent.
-- Don't use a third font family.
-- Don't use the owner's banned words in any copy, in Spanish or English. The owner's list: «solución, optimizar, ¡súper!, ¡yupi!, amiguito»; the English pairs from the board are solution, optimize, super!, yay! and buddy.
+- Do take every color from `theme.ts`. Don't add a color, a tint or a mix that `theme.ts` does not hold. A document may lay a token with alpha, such as shade, over another token.
+- Do keep one light look. Don't make a dark set: the app has none, and no reader need keeps one.
+- Do set every text in Young Serif 400 with lining figures. Don't ask for bold or italic.
+- Do keep text at 4.5:1 or more. Text of 24 px and more may go to 3:1.
+- Do use a tone as a line or a fill. Don't set small text in a tone: no tone reaches 3:1 on its wash.
+- Don't set inkMuted on the pink wash: it measures 4.10:1. Use ink there.
+- Don't set white text on the ribbon under 24 px: it measures 3.96:1.
+- Do put each text in the scene on its own panel or sign. Don't set ink straight on the grass or the hills.
 
 ## Iconography
-**Icon set «Macizo».** The owner's pick: «Íconos: C». Source: `ICONS['c']`, `ICON_SPEC['c']` and `ICON_PATHS` in `ds-componentes/gen.py`.
-
-- **Set:** one own set, drawn by hand on a 24-unit grid (`viewBox="0 0 24 24"`). The board draws six icons: play, back, settings, trophy, undo and alert.
-- **Stroke:** 2.5px, butt caps, miter joins.
-- **Fill:** closed shapes are filled with the icon colour (`currentColor`). Open lines stay strokes.
-- **Settings:** a hexagonal nut with a round hole.
-- **Sizes:** 24px by default, 32px large, 20px inside buttons and next to the record, 16px in field messages.
-- **Colour:** the icon takes the text colour around it. Primary by default; the theme text cyan for the play icon in game entries and the trophy. Primary and text-cyan icons pass 3:1 on the background and the surface in both themes (gates in `ds-componentes/gen.py`). The cut inside the filled alert icon uses the background colour.
-- TODO: the orientation of the settings nut. The board draws it pointy-top, like the review board; it follows the hexagon orientation once T5 decides it.
-- **Logo:** `brand/avatar.svg`, one engine cell surrounded by six board cells. It uses the earlier palette. T3 recolours it from this file.
-- **Game icons:** `profile/assets/game-lines.svg`, `game-fit.svg`, `game-sort.svg`, `game-merge.svg`: a 120 × 120 hexagon badge with tiles inside. They use the earlier palette. T2 restyles them from this file.
+- **Set** (`icon-button.tsx`): the app draws its own icons on a 24-unit box with a rounded stroke 2.6 wide, in the color of the button that holds them. Some icons, as the star and the lock, also have a filled shape under the stroke.
+- An icon never stands alone: it sits in a button whose accessible name comes from the text catalog.
+- **Game icons:** the four game cards in `profile/assets/` (see Components).
+- TODO: a logo file in this look. The app draws its logo as text (see Components).
 
 ## Voice
-Tone from the owner (S2): professional, «pero un juego al fin y al cabo»; not «para niños de 2 años»; not «una app corporativa gris».
+The tone words and the banned words are the owner's picks on the components board of the earlier look. They do not depend on the look, so they stay.
 
-**Tone words.** The owner's pick: «Tono: A (Preciso, Vivo, Claro)». The app ships in Spanish and English; the English pairs come from the board (`TONES` in `ds-componentes/gen.py`).
-- **Preciso / Precise**
-- **Vivo / Lively**
-- **Claro / Clear**
+**Tone words:** Preciso / Precise, Vivo / Lively, Claro / Clear.
 
-**Banned words.** The owner's pick: «Palabras prohibidas: solución, optimizar, ¡súper!, ¡yupi!, amiguito». English pairs from the board (`BANNED` in `ds-componentes/gen.py`).
+**Banned words**, in Spanish or English copy:
 
 | Spanish | English |
 |---|---|

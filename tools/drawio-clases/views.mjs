@@ -17,8 +17,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Zone fills of the Clean layers (layers.md of each repository).
-const LAYER_FILLS = { '#f9f4dc': 1, '#efe7f8': 2, '#e2ebf8': 3, '#cfdcf3': 4 };
+// Zone fills of the Clean layers (layers.md of each repository), in lower case.
+// The views take the washes of the world tones of the app (theme-tokens.json). Until every product view has them,
+// the parser also accepts the fills of the earlier look. Remove those once the product views change.
+const LAYER_FILLS = {
+  '#ffd9bc': 1, '#c9eedd': 2, '#f7c3c7': 3, '#cbe4f8': 4,
+  '#f9f4dc': 1, '#efe7f8': 2, '#e2ebf8': 3, '#cfdcf3': 4,
+};
 // A line end resolves to a box when it lies at most this far from the box bounds.
 const END_TOLERANCE = 16;
 // A label belongs to the nearest line when its text box lies at most this far from it.
@@ -28,8 +33,8 @@ const CHAR_WIDTH = 5;
 const MULTIPLICITY = /^(\d+|\*|\d+\.\.(\d+|\*))$/;
 const SPRINT = /«(Sprint \d+)»/;
 const REQUIREMENT = /^[A-Z]{2,}-[A-Z]+-\d+/;
-// The muted ink of stereotypes and notes. Members use the dark ink.
-const MUTED = '#5b6873';
+// The muted ink of stereotypes and notes, in lower case: inkMuted of the app, and the muted ink of the earlier look. Members use the dark ink.
+const MUTED = new Set(['#6a5d57', '#5b6873']);
 
 const decode = (s) =>
   s
@@ -233,7 +238,7 @@ function readBox(box) {
   let last = null;
   for (const tx of body) {
     const marked = /^[+\-#~]\s/.test(tx.text);
-    if (!marked && tx.a.fill === MUTED) {
+    if (!marked && MUTED.has(tx.a.fill?.toLowerCase())) {
       last = null;
     } else if (marked) {
       last = { text: tx.text, style: tx.a, x: tx.x, line: tx.line };
@@ -314,8 +319,9 @@ export function parseView(file) {
       prev = tok;
       continue;
     }
-    if (tok.t === 'rect' && LAYER_FILLS[tok.a.fill] && num(tok.a.width) * num(tok.a.height) >= 20000) {
-      zones.push({ layer: LAYER_FILLS[tok.a.fill], r: { x: num(tok.a.x), y: num(tok.a.y), w: num(tok.a.width), h: num(tok.a.height) } });
+    const layer = LAYER_FILLS[tok.a.fill?.toLowerCase()];
+    if (tok.t === 'rect' && layer && num(tok.a.width) * num(tok.a.height) >= 20000) {
+      zones.push({ layer, r: { x: num(tok.a.x), y: num(tok.a.y), w: num(tok.a.width), h: num(tok.a.height) } });
     } else if (/^UML template/.test(section) && tok.t === 'rect') {
       templates.push({ r: { x: num(tok.a.x), y: num(tok.a.y), w: num(tok.a.width), h: num(tok.a.height) }, texts: [] });
     } else if (/^UML template/.test(section) && tok.t === 'text' && templates.length) {

@@ -31,6 +31,11 @@ function findChrome() {
   return found.find((p) => p && existsSync(p)) ?? null;
 }
 
+// The ink of theme.ts of hexablock-app. A cell without a color takes it.
+const INK = '#2B2522';
+// The face of every text. The tool keeps a copy of the file of the app (fonts/OFL.txt gives its license), so a picture needs no network.
+const FONT_URL = new URL('fonts/YoungSerif-Regular.ttf', import.meta.url).href;
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (v, d = 0) => (v === undefined ? d : Number(v));
 
@@ -81,13 +86,13 @@ function vertexHtml(cell, box) {
   const css = [`left:${box.x}px`, `top:${box.y}px`, `width:${box.w}px`, `height:${box.h}px`];
   if (!st.text) {
     css.push(`background:${st.fillColor ?? '#ffffff'}`);
-    css.push(`border:${st.strokeWidth ?? 1}px ${st.dashed === '1' ? 'dashed' : 'solid'} ${st.strokeColor ?? '#000000'}`);
+    css.push(`border:${st.strokeWidth ?? 1}px ${st.dashed === '1' ? 'dashed' : 'solid'} ${st.strokeColor ?? INK}`);
     if (st.rounded === '1') css.push(`border-radius:${st.absoluteArcSize === '1' ? num(st.arcSize, 10) / 2 : 8}px`);
   }
   const fontStyle = num(st.fontStyle);
   const inner = [
     `font-size:${st.fontSize ?? 12}px`,
-    `color:${st.fontColor ?? '#000000'}`,
+    `color:${st.fontColor ?? INK}`,
     `font-weight:${fontStyle & 1 ? 'bold' : 'normal'}`,
     `font-style:${fontStyle & 2 ? 'italic' : 'normal'}`,
     `white-space:${st.whiteSpace === 'wrap' ? 'normal' : 'nowrap'}`,
@@ -152,7 +157,7 @@ function renderPage(page) {
     const pts = poly.pts ? poly.pts.map((p) => [p.x, p.y]) : elbow(s, t);
     const st = cell.styleMap;
     const kind = edgeKind(st);
-    const color = st.strokeColor ?? '#000000';
+    const color = st.strokeColor ?? INK;
     const markers =
       kind === 'use'
         ? 'marker-end="url(#open)"'
@@ -197,7 +202,8 @@ function renderPage(page) {
   const width = Math.ceil(maxX - minX + 2 * pad);
   const height = Math.ceil(maxY - minY + 2 * pad);
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;background:#ffffff;font-family:Helvetica,Arial,'Liberation Sans',sans-serif}
+@font-face{font-family:'Young Serif';src:url('${FONT_URL}') format('truetype');font-display:block}
+html,body{margin:0;background:#ffffff;font-family:'Young Serif',Georgia,serif;font-variant-numeric:lining-nums}
 #c{position:relative;transform-origin:0 0}
 .v{position:absolute;box-sizing:border-box}
 .v .l{max-width:100%}
@@ -208,6 +214,8 @@ ${vertices.map((c) => vertexHtml(c, boxes.get(c.id))).join('\n')}
 <svg style="position:absolute;left:0;top:0;overflow:visible" width="${maxX}" height="${maxY}">${MARKERS}${paths.join('')}</svg>
 ${labels.join('\n')}
 </div><pre id="report"></pre><script>
+// The report measures the labels once the face has loaded.
+document.fonts.load("12px 'Young Serif'").then(() => document.fonts.ready).then(() => {
 const big = [];
 for (const el of document.querySelectorAll('.l[data-id]')) {
   const box = el.parentElement.parentElement;
@@ -222,6 +230,7 @@ for (const el of document.querySelectorAll('.el')) {
   if (boxRects.some((b) => r.right > b.left + 1 && r.left < b.right - 1 && r.bottom > b.top + 1 && r.top < b.bottom - 1)) onBox.push(el.dataset.edge);
 }
 document.getElementById('report').textContent = JSON.stringify({ big, onBox });
+});
 </script></body></html>`;
   return { html, width, height, findings };
 }

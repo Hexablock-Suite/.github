@@ -225,7 +225,7 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
 - Each label sits on a segment of its own line, or just beside it, clear of every box.
   A label that finds no clear place on one line wraps after each `, ` and before each ` · `.
   `gen.mjs` and `render.mjs` both ignore a touch of 1 pixel or less.
-  `gen.mjs` estimates the text width on the wide side, so its count is never lower than the count of `render.mjs`.
+  `gen.mjs` measures the text width with the glyph table of the page and rounds it up, so its count is never lower than the count of `render.mjs`.
   `gen.mjs` prints how many labels touch a box or another label.
 
 ## Notation
@@ -255,6 +255,62 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
 
 Every line goes from class cell to class cell. Dashed lines stay reserved for implements.
 The light ink of a use line is darker than the grey of a planned line.
+
+## Look
+
+The look of the app governs the page, the `.drawio` file and the PNG files (Hexablock-Suite/.github#28).
+Its source is `src/infrastructure/ui/theme.ts` of hexablock-app: every color and the face come from that file, and the tool adds no color.
+
+### Tokens
+
+`theme-tokens.json` is a plain copy of every color literal of `theme.ts` at hexablock-app commit `4b4ad8b0`: the palette, the piece colors, the four world tones, the shadows and the faces of the Merge tiles.
+`test/theme.test.mjs` reads the style files of the tool and fails when one holds a color literal that is not a token: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, or `rgb()` and `rgba()` with numbers.
+Upper and lower case, and the short and the long form, count as one color. `color-mix()` of tokens is allowed.
+The style files are `page/src/*`, `page/build.mjs`, `page/export.mjs`, `page/layout.mjs`, `gen.mjs`, `render.mjs`, `check.mjs`, `d2.mjs` and `d2-site.mjs`.
+A test, a fixture and `views.mjs` are no style files: `views.mjs` reads the colors of the product views.
+
+To take a new `theme.ts`:
+
+1. Show it at the new commit: `git -C <hexablock-app> show <commit>:src/infrastructure/ui/theme.ts`.
+2. Copy each color literal into its key of `theme-tokens.json`, and set `commit`.
+3. Run `node --test test/theme.test.mjs`. A color that the tool uses and the app dropped fails the check.
+
+### Colors
+
+| Layer | World tone | Border and lines (tone) | Band fill (wash) |
+|---|---|---|---|
+| 1 Entities / Domain | orange | `#F57A2A` | `#FFD9BC` |
+| 2 Use cases / Application | green | `#36B587` | `#C9EEDD` |
+| 3 Interface adapters / Adapters | pink | `#E8708A` | `#F7C3C7` |
+| 4 Frameworks and drivers / Infrastructure | blue | `#4C9BE0` | `#CBE4F8` |
+
+The layers take the world tones in the order of the registry of the app.
+A tone colors no text: on its wash it has about 2:1. The text takes the ink `#2B2522` (9.7:1 or more on a wash) on the panel `#F6F2EE` or on white.
+Quiet text takes `inkMuted` `#6A5D57` (5.7:1 on the panel). On a wash the page mixes it from the ink and the wash, 78 to 22, so it keeps 4.5:1 also on the pink wash.
+The chosen class, the links and the marks of a scenario take `ribbonDeep` `#B03A24`, with white text on it (6:1).
+The rules take `panelTan` and `stoneTop`. A planned line and a reference box take `stoneSide`; the reference box has the face and the ink of a locked tile of the app.
+Ghost lines take `starOff` `#A9A6AD`: 1.55:1 on the pink wash and 1.92:1 on the green wash, so they read as texture.
+
+The app has one light look, so the page has no dark set.
+
+### Face
+
+Every text is Young Serif, the one face of the app (SIL Open Font License):
+
+- The page loads it from Google Fonts.
+- Each cell of the `.drawio` file names it (`fontFamily=Young Serif`), with `fontSource` at Google Fonts, so draw.io loads it. Without network, draw.io takes an installed Young Serif or its fallback.
+- `render.mjs` loads `fonts/YoungSerif-Regular.ttf`, a copy of the file of the app (`fonts/OFL.txt` gives its license), so a picture needs no network.
+- `page/export.mjs` joins a sheet image in a helper tab that loads no page and so no web font. The export gives that tab the bytes of `fonts/YoungSerif-Regular.ttf`, so the layer headings of the sheet are Young Serif and not Georgia. A face that does not load there ends the export with an `error:` line and exit code 1.
+
+The member lines use Young Serif too. The widest box of hexablock-api, `AuthorizationAspect`, read as well at the near zoom in Young Serif as in IBM Plex Mono, so the tool keeps no monospace fallback.
+The face has one weight, so no text is bold: the page turns off the bold that a browser makes, and the `.drawio` file draws the names in regular.
+The face has no italic. An abstract name keeps the UML italic as the oblique that the browser makes.
+The default figures of the face rise and drop from the line, so the page and `render.mjs` ask for lining figures. A canvas and draw.io cannot ask for them, so the heading of a sheet image and draw.io show the default figures.
+
+### Product views
+
+`views.mjs` reads the zone fill and the muted ink of the class views of each product.
+Until every product view takes the washes and `inkMuted`, it also accepts the fills and the muted ink of the earlier look. Remove them when the product views change.
 
 ## Cell data
 
@@ -343,7 +399,7 @@ node scenarios.mjs fixtures/mini-repo/docs/architecture/scenarios.json fixtures/
 `node --test 'test/*.test.mjs'` in `tools/drawio-clases/` runs the tests of `test/`. They use Node built-ins only and need no install step.
 Give the pattern: a plain `node --test` there also finds the tests of `page/`, and these need `npm ci` in `page/` first.
 `node --test` in `tools/drawio-clases/page/` runs the tests of the page builder, after `npm ci` there.
-The tests of `page/test/zoom.test.mjs` and the image tests of `page/test/export.test.mjs` drive the built page in a headless Chromium. They skip on a machine with no Chromium.
+The tests of `page/test/zoom.test.mjs`, `page/test/sheet.test.mjs` and `page/test/glyphs.test.mjs` and the image tests of `page/test/export.test.mjs` drive a headless Chromium. They skip on a machine with no Chromium.
 One test of `test/d2.test.mjs` draws the D2 output with the program `d2`. It runs when `D2_BIN` names the program, and skips on a machine with no `D2_BIN`.
 The workflow `.github/workflows/drawio-clases.yml` runs them on each pull request and push that touches the tool. It installs `d2` first and sets `D2_BIN`.
 
@@ -384,8 +440,8 @@ node export.mjs <site> <images>
 - A picture that Chromium left blank (one plain color, or mostly white), and a name of a box of the scenario that is hidden or under 8 pixels high, give the same error and exit code 1.
 - Two exports of the same site give the same picture, but not always the same bytes.
   - The browser draws in software (`--disable-gpu` in `page/cdp.mjs`). GPU raster gives other pixels than software raster, and a machine may or may not start it.
-  - The page needs its web fonts (IBM Plex, from Google Fonts). A font that does not load leaves the fallback font and other pixels, so the export waits for the fonts, starts the scenario again in a new browser up to 4 times when one fails, and then ends with `error: ... the web fonts did not load` and exit code 1. The export needs network access to Google Fonts, as the page does.
-  - With the fonts loaded and software raster, Chromium still draws the bold text (weight 600) of the web fonts a little heavier or lighter in a rare run. In the runs of 2026-12-09 it happened about once in 30 to 60 runs, also with no failed request, so the export cannot prevent it. The two pictures then differ in about 0.04 percent of the pixels, by at most 60 of 255 in one channel, at the edge of that text, and the size, the layout and every name are the same. The test of the sheet allows that and nothing more.
+  - The page needs its web font (Young Serif, from Google Fonts). A font that does not load leaves the fallback font and other pixels, so the export waits for the fonts, starts the scenario again in a new browser up to 4 times when one fails, and then ends with `error: ... the web fonts did not load` and exit code 1. The export needs network access to Google Fonts, as the page does.
+  - With the fonts loaded and software raster, Chromium drew the bold text (weight 600) of the web fonts of the earlier look a little heavier or lighter in a rare run. The page draws no bold now. In the runs of 2026-12-09 it happened about once in 30 to 60 runs, also with no failed request, so the export cannot prevent it. The two pictures then differ in about 0.04 percent of the pixels, by at most 60 of 255 in one channel, at the edge of that text, and the size, the layout and every name are the same. The test of the sheet allows that and nothing more.
 - Every call to the browser has a deadline of 60 seconds, and so has the load of a page. A call that the browser never answers gives one `error:` line that names the call, and exit code 1.
   The export opens its helper tab first and brings the tab of the scenario to the front, because Chrome with windows (the Chrome of a hosted runner) draws no frame in a tab that stands behind another tab.
 - In the workflow, a failed export stops the build before the deploy. The site then keeps its last good version, as with a model violation.
@@ -583,13 +639,15 @@ The Pages source of this repository must be «GitHub Actions» (Settings > Pages
 
 ### Glyph table
 
-The width of a box depends on the width of the class name in IBM Plex Sans 600 at 12 px.
-`page/glyphs.json` holds the width of each printable ASCII glyph and the kerning of each glyph pair, upright and italic, as Chromium measures them.
+The width of a box depends on the width of its texts in Young Serif 400. `page/glyphs.json` holds the widths at 12 px; the build and `gen.mjs` scale them to the size of each text.
+`page/glyphs.json` holds the width of each printable ASCII glyph, of the guillemets and of the middle dot, and the kerning of each glyph pair, upright and italic, as Chromium measures them.
+The face has no italic, so the italic table holds the oblique of the browser, with the upright widths. The upright widths equal the advance widths of `YoungSerif-Regular.ttf` of the app.
 The build adds these widths, so it gives the same box widths as the browser.
 A character outside the table counts as the widest glyph.
 
-Run `node glyphs.mjs` in `page/` when the page changes the font, the weight or the size of the class names, or when a name uses a character outside printable ASCII.
+Run `node glyphs.mjs` in `page/` when the page changes the font or the weight of the box texts, or when a name uses a character outside the table.
 The script needs a local Chromium (`CHROME_BIN`, the Playwright browsers or the `PATH`) and network access to Google Fonts.
+When Young Serif has no loaded face in the browser, or a face of it failed, the script ends with an error and writes no `glyphs.json`: widths of a fallback face would be wrong.
 Commit the new `glyphs.json` with the change that needs it.
 
 ### Check the geometry
