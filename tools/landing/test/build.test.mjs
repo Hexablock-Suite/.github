@@ -3,7 +3,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -155,6 +155,41 @@ test('the inline script of the page sends a class page hash to diagram/ and keep
   assert.deepEqual(visit('#app-GameEngine', '?a=1'), ['diagram/?a=1#app-GameEngine']);
   assert.deepEqual(visit('', ''), []);
   assert.deepEqual(visit('#games', ''), []);
+  assert.deepEqual(visit('#docs-site', ''), []);
+  assert.deepEqual(visit('#foo~x', ''), []);
+  assert.deepEqual(visit('#api-GameEngine', ''), ['diagram/#api-GameEngine']);
+});
+
+test('a screenshot that is a symbolic link out of the screenshot folder stays out of the site', () => {
+  const app = fixtureApp(TWO);
+  const outside = tmp('secret.png');
+  writeFileSync(outside, png(12, 12));
+  symlinkSync(outside, path.join(app, 'docs', 'web', 'screenshots', 'secret-desktop.png'));
+  symlinkSync('map-desktop.png', path.join(app, 'docs', 'web', 'screenshots', 'inner-desktop.png'));
+  const out = tmp('site');
+  const r = run(['--app', app, '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const html = readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /secret-desktop\.png/);
+  assert.equal(existsSync(path.join(out, 'landing', 'screens', 'secret-desktop.png')), false);
+  // A link that stays inside the folder is a screenshot like any other.
+  assert.match(html, /src="landing\/screens\/inner-desktop\.png"/);
+});
+
+test('a screen name with a double hyphen gives a caption with no empty word', () => {
+  const app = fixtureApp({ ...TWO, 'a--b-desktop.png': [128, 80] });
+  const out = tmp('site');
+  const r = run(['--app', app, '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(readFileSync(path.join(out, 'index.html'), 'utf8'), /<figcaption><b>A B<\/b><\/figcaption>/);
+});
+
+test('the command runs through a symbolic link to its folder', () => {
+  const link = tmp('tool');
+  symlinkSync(DIR, link);
+  const r = spawnSync(process.execPath, [path.join(link, 'build.mjs'), '--app', fixtureApp(TWO)], { encoding: 'utf8' });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /usage: node build\.mjs --app <dir> --out <dir>/);
 });
 
 test('an app with no screenshot folder stops the build and writes no page', () => {

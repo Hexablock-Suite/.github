@@ -620,7 +620,7 @@ Then open `http://127.0.0.1:8000/`.
 
 The workflow `.github/workflows/class-diagram-site.yml` publishes the page to GitHub Pages at <https://hexablock-suite.github.io/.github/diagram/>.
 The same deploy publishes the landing page of the suite at the root (`tools/landing`) and the docs of both products under `docs/` (`tools/docs-site`), since Hexablock-Suite/.github#29.
-Before #29 the page lived at the root. The landing page sends an old address whose hash or query the page reads, such as `/.github/#api~database-engine`, to `diagram/` with the same hash, so every link that names the old address still opens the page.
+Before #29 the page lived at the root. The landing page sends an old address whose hash the page reads, such as `/.github/#api~database-engine`, to `diagram/` with the same hash, so every link that names the old address still opens the page.
 `d2/` and `scenarios/` keep their addresses.
 It clones `hexablock-api` and `hexablock-app` at their `main`, runs `merge.mjs` on each one, builds the page and deploys it.
 After `merge.mjs`, it runs `scenarios.mjs` on each product that has `docs/architecture/scenarios.json`.

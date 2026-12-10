@@ -3,16 +3,25 @@ name: site-tools
 # Runs the tests of the two builders of the site that are not the class diagram tool:
 # tools/docs-site (the docs under docs/) and tools/landing (the landing page at the root).
 # Each builder has its own folder. A builder with a lock file installs its packages from it first.
+# The builders also read the tokens and the face of tools/drawio-clases and the brand art of profile/assets, so a change there runs the tests too.
+# A push runs the tests only on main. A branch runs them through its pull request.
 on:
   pull_request:
     paths:
       - 'tools/docs-site/**'
       - 'tools/landing/**'
+      - 'tools/drawio-clases/theme-tokens.json'
+      - 'tools/drawio-clases/fonts/**'
+      - 'profile/assets/**'
       - '.github/workflows/site-tools.yml'
   push:
+    branches: [main]
     paths:
       - 'tools/docs-site/**'
       - 'tools/landing/**'
+      - 'tools/drawio-clases/theme-tokens.json'
+      - 'tools/drawio-clases/fonts/**'
+      - 'profile/assets/**'
       - '.github/workflows/site-tools.yml'
 
 permissions:

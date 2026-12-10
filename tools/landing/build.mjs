@@ -7,7 +7,7 @@
 // The screenshots come from <app>/docs/web/screenshots/ at build time, so a new screenshot on main reaches the site.
 // The build replaces <out>/landing/ and <out>/index.html. It leaves every other file of <out> alone.
 // It needs no browser and no network. The same inputs always give the same bytes.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { diagramTarget } from './src/redirect.mjs';
@@ -21,6 +21,9 @@ const ART = path.join(REPO, 'profile', 'assets');
 const ART_FILES = ['engine-light.svg', 'game-lines.svg', 'game-fit.svg', 'game-sort.svg', 'game-merge.svg'];
 const SHOTS = path.join('docs', 'web', 'screenshots');
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+// The repository keys of the class diagram page. tools/drawio-clases/page/build.mjs derives each key from the repository name
+// without its hexablock- prefix: hexablock-api gives "api" and hexablock-app gives "app".
+const REPO_KEYS = ['api', 'app'];
 
 // The rail shows the desktop screens that the rest of the page does not show.
 // The hero shows the home screen and the walk shows the four games, both at phone size.
@@ -61,12 +64,25 @@ function pngSize(file) {
   return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
 }
 
+// insideShots tells whether the real file of one screenshot is a file inside the real screenshot folder.
+// It is false for a symbolic link that leaves the folder, a broken link and a folder.
+function insideShots(realDir, file) {
+  try {
+    const real = realpathSync(file);
+    return real.startsWith(realDir + path.sep) && statSync(real).isFile();
+  } catch {
+    return false;
+  }
+}
+
 // readShots gives the PNG screenshots of the app by name, with their path and their size.
+// It skips each name whose real file is not inside the screenshot folder.
 function readShots(app) {
   const dir = path.join(app, SHOTS);
   let names;
   try {
-    names = readdirSync(dir).filter((n) => n.endsWith('.png')).sort();
+    const realDir = realpathSync(dir);
+    names = readdirSync(dir).filter((n) => n.endsWith('.png') && insideShots(realDir, path.join(dir, n))).sort();
   } catch (e) {
     throw new InputError(`cannot read the screenshots of the app in ${dir}: ${e.code || e.message}`);
   }
@@ -103,7 +119,7 @@ function railCards(shots) {
   });
   const cards = names.map((n) => {
     const s = shots.get(n);
-    const [title, caption] = RAIL_KNOWN[key(n)] || [key(n).split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '), ''];
+    const [title, caption] = RAIL_KNOWN[key(n)] || [key(n).split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' '), ''];
     return `        <figure class="hb-shot">
           <div class="hb-shot__frame"><img src="landing/screens/${esc(n)}" width="${s.width}" height="${s.height}" loading="lazy" alt="${esc(title)} screen of the web build at a desktop size"></div>
           <figcaption><b>${esc(title)}</b>${caption ? ` <span>${esc(caption)}</span>` : ''}</figcaption>
@@ -113,9 +129,10 @@ function railCards(shots) {
 }
 
 // redirectScript gives the inline script that sends an old address of the class page to diagram/.
-// It runs before the page draws. It inlines the source of diagramTarget and the ids of the page.
+// It runs before the page draws. It inlines the source of diagramTarget, the ids of the page and the repository keys.
 function redirectScript(anchors) {
-  return `<script>(function(){var t=(${diagramTarget.toString()})(location.hash,location.search,${JSON.stringify(anchors)});if(t)location.replace(t);})();</script>`;
+  const args = [JSON.stringify(anchors), JSON.stringify(REPO_KEYS)].join(',');
+  return `<script>(function(){var t=(${diagramTarget.toString()})(location.hash,location.search,${args});if(t)location.replace(t);})();</script>`;
 }
 
 // renderPage fills the template with the screenshots of the app and the redirect script.
@@ -159,7 +176,8 @@ function build({ app, out }) {
   return page.used;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// The command runs only when node starts this file, also through a symbolic link.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const opts = parseArgs(process.argv.slice(2));
     const used = build(opts);

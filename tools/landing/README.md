@@ -2,7 +2,7 @@
 
 `build.mjs` builds the landing page of the HexaBlock Suite site: the scroll page at the site root, `https://hexablock-suite.github.io/.github/`. The docs live at `docs/` and the class diagram page lives at `diagram/`. Other tools build those two folders.
 
-The page is a scroll experience built with the skill `nateherk-design:scroll-craft`. `BRIEF.md` holds its brief: the grammar, the journey, the feeling curve, the peak and the score.
+The page is a scroll experience built with the skill `nateherk-design:scroll-craft`. `BRIEF.md` holds its brief: the audience, the message, the sections, the media, the look and the constraints.
 
 ## Build
 
@@ -36,6 +36,7 @@ No screenshot is committed here. The build copies them from the app checkout, so
 - The rail shows every `*-desktop.png` except the home screen, the four games and the exclude list of `build.mjs` (`account`, `leaderboard`: on the web build they show only a notice). `map` and `achievements` come first, then any new screen by name. The span of the rail grows with the number of screens.
 
 A screenshot that the app does not have drops out of the page. Its img tag gets the width and height of the PNG file.
+The build reads only the real files inside `docs/web/screenshots/`: it skips a symbolic link that leads out of that folder. The caption of a new screen comes from its name: `shop-items-desktop.png` gives «Shop Items», and an empty part, as in `a--b-desktop.png`, gives no empty word.
 
 ## Look
 
@@ -51,10 +52,13 @@ The rule is `diagramTarget` in `src/redirect.mjs`. It follows `readHash` of `too
 |---|---|
 | `#api~database-engine` | `diagram/#api~database-engine` |
 | `#app`, `#api-PlayerProgress`, `#app-GameEngine~fifth-variant`, `#GameEngine` | `diagram/` with the same hash |
+| a hash with a hyphen or a `~` whose first part is not a repository key, such as `#docs-site` or `#foo~x` | no redirect |
 | `?from=x#api` | `diagram/?from=x#api` |
 | no hash, or only a query | no redirect: the class page reads no query |
 | an id of the landing page, such as `#games` | no redirect |
 | any other hash | no redirect |
+
+Only the repository keys `api` and `app` take the forms `#<repo>-<Type>` and `#<repo>~<id>`. `build.mjs` passes them as the constant `REPO_KEYS`: `tools/drawio-clases/page/build.mjs` derives each key from the repository name without its `hexablock-` prefix. A new product repository needs its key in that constant. A bare name with letters and digits only, such as `#GameEngine`, is the bare type form of the class page.
 
 The build reads the ids of the page and passes them to the script, so a new section id never redirects. The paths `d2/` and `scenarios/` are folders of the site and need no script.
 
@@ -69,7 +73,7 @@ node --test 'tools/landing/test/*.test.mjs'
 ```
 
 - `redirect.test.mjs`: the redirect rule.
-- `build.test.mjs`: a build over a fixture app with two screenshots (page written, screenshots copied with their size, links to `docs/`, `diagram/` and both repositories, every other local link a written file), the copied assets, the tokens, the inline redirect script run in a sandbox, and the errors.
+- `build.test.mjs`: a build over a fixture app with two screenshots (page written, screenshots copied with their size, links to `docs/`, `diagram/` and both repositories, every other local link a written file), the copied assets, the tokens, the inline redirect script run in a sandbox, a screenshot link that leaves the folder, a name with a double hyphen, the command through a symbolic link, and the errors.
 
 ## Visual check
 
