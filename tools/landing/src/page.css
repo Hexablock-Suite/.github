@@ -1,0 +1,425 @@
+/* page.css styles the landing page. Every color is a token of tokens.css, which build.mjs writes from theme-tokens.json.
+   The engine classes (.sc-*, [data-sc-*]) stay as scrollcraft.css draws them. This file styles the page's own markup. */
+
+@font-face {
+  font-family: "Young Serif";
+  src: url("fonts/YoungSerif-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sc-canvas: var(--hb-sky);
+  --sc-surface: var(--hb-panel);
+  --sc-ink: var(--hb-ink);
+  --sc-ink-soft: var(--hb-inkMuted);
+  --sc-accent: var(--hb-sun);
+  --sc-accent-ink: var(--hb-sunInk);
+  --sc-font-display: "Young Serif", Georgia, serif;
+  --sc-font-text: "Young Serif", Georgia, serif;
+  --sc-r-sm: 8px;
+  --sc-r-md: 14px;
+  --sc-r-lg: 22px;
+  --hb-lip: 6px;
+  --hb-shadow-sign: 0 18px 28px var(--hb-shadow-sign-color);
+  --hb-shadow-soft: 0 8px 14px var(--hb-shadow-soft-color);
+  --hb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --hb-bar-h: 4.25rem;
+}
+
+html { scroll-padding-top: var(--hb-bar-h); }
+body {
+  font-variant-numeric: lining-nums;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+/* Young Serif has one weight. The focus ring takes the deep wood, so it reads on the sky, the washes and the panels. */
+:focus-visible { outline: 3px solid var(--hb-woodDark); outline-offset: 3px; }
+::selection { background: var(--hb-sun); color: var(--hb-sunInk); }
+
+/* ------------------------------------------------------------ type -- */
+.hb-h2 {
+  font-weight: 400;
+  font-size: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+  line-height: 1.15;
+  margin: 0;
+  text-wrap: balance;
+}
+.hb-h3 {
+  font-weight: 400;
+  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem);
+  line-height: 1.15;
+  margin: 0;
+}
+.hb-text { margin: 0; color: var(--hb-ink); max-width: 36rem; text-wrap: pretty; }
+.hb-tagline {
+  margin: 0;
+  font-size: clamp(1.55rem, 1.1rem + 1.7vw, 2.5rem);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.hb-world {
+  margin: 0 0 var(--sc-1, 4px);
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hb-inkMuted);
+}
+.hb-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+.hb-list li { padding-left: 1.4rem; position: relative; }
+.hb-list li::before {
+  content: ""; position: absolute; left: 0; top: 0.5em;
+  width: 0.62rem; height: 0.54rem;
+  background: var(--hb-wood);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+/* ---------------------------------------------------------- pieces -- */
+/* A wood sign: a wood frame with a lip, and a panel that carries the text. */
+.hb-sign {
+  background: var(--hb-panel);
+  color: var(--hb-ink);
+  border: 7px solid var(--hb-wood);
+  border-radius: var(--sc-r-md);
+  box-shadow: 0 var(--hb-lip) 0 var(--hb-woodDark), var(--hb-shadow-sign);
+  padding: clamp(1rem, 0.7rem + 1vw, 1.6rem) clamp(1.1rem, 0.8rem + 1.2vw, 1.9rem);
+}
+.hb-sign > * + * { margin-top: 0.75rem; }
+.hb-sign > .hb-world + * { margin-top: 0.1rem; }
+
+/* The main button: a sun face over its lip. A press sinks the face by the lip. */
+.hb-sun, .hb-side, .hb-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px;
+  border-radius: 999px;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  transition: transform 90ms var(--hb-ease-out), box-shadow 90ms var(--hb-ease-out);
+}
+.hb-sun {
+  background: var(--hb-sun);
+  color: var(--hb-sunInk);
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+  padding: 0.55rem 1.6rem;
+  box-shadow: 0 var(--hb-lip) 0 var(--hb-sunDeep), var(--hb-shadow-soft);
+}
+.hb-sun--small { font-size: 0.95rem; padding: 0.35rem 1.1rem; }
+.hb-side, .hb-pill {
+  background: var(--hb-panel);
+  color: var(--hb-woodDark);
+  border: 2px solid var(--hb-trim);
+  font-size: 0.95rem;
+  padding: 0.4rem 1.2rem;
+  box-shadow: 0 4px 0 var(--hb-woodLight);
+}
+.hb-pill { min-height: 40px; font-size: 0.85rem; padding: 0.3rem 1rem; }
+@media (hover: hover) and (pointer: fine) {
+  .hb-sun:hover { box-shadow: 0 var(--hb-lip) 0 var(--hb-sunDeep), 0 10px 18px var(--hb-shadow-soft-color); }
+  .hb-side:hover, .hb-pill:hover { border-color: var(--hb-woodLight); }
+}
+.hb-sun:active { transform: translateY(var(--hb-lip)); box-shadow: 0 0 0 var(--hb-sunDeep); }
+.hb-side:active, .hb-pill:active { transform: translateY(4px); box-shadow: 0 0 0 var(--hb-woodLight); }
+.hb-actions { display: flex; flex-wrap: wrap; gap: 0.9rem 1rem; align-items: center; padding-bottom: var(--hb-lip); }
+.hb-actions--center { justify-content: center; }
+
+/* A phone: the screenshot in a wood frame with a lip. */
+.hb-phone {
+  margin: 0;
+  position: relative;
+  aspect-ratio: 430 / 932;
+  border: 9px solid var(--hb-woodDark);
+  border-radius: 32px;
+  overflow: hidden;
+  background: var(--hb-sky);
+  box-shadow: 0 8px 0 color-mix(in oklab, var(--hb-woodDark) 70%, var(--hb-ink)), var(--hb-shadow-sign);
+}
+.hb-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; max-width: none; }
+.hb-phone:not(:has(img)) { display: none; }
+
+/* The scene. */
+.hb-fill-hill { fill: var(--hb-hill); }
+.hb-fill-grass { fill: var(--hb-grass); }
+.hb-fill-shade { fill: var(--hb-grassShade); fill-opacity: 0.35; }
+.hb-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; max-width: none; pointer-events: none; }
+.hb-hills--low { height: 38%; }
+
+/* ------------------------------------------------------------- bar -- */
+.hb-bar {
+  position: fixed; z-index: var(--sc-z-chrome, 60);
+  inset: 0 0 auto 0;
+  height: var(--hb-bar-h);
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0 var(--sc-gutter);
+  pointer-events: none;
+}
+.hb-bar > * { pointer-events: auto; }
+.hb-bar__nav { display: flex; gap: 0.6rem; margin-left: auto; }
+.hb-bar__mark { text-transform: none; letter-spacing: 0; font-size: 1rem; }
+@media (max-width: 760px) {
+  .hb-bar__nav { display: none; }
+  .hb-bar .hb-sun { margin-left: auto; }
+}
+
+/* ------------------------------------------------------------ hero -- */
+.hb-hero {
+  position: relative;
+  min-height: 100vh; min-height: 100svh;
+  overflow: clip;
+  background: var(--hb-sky);
+}
+.hb-clouds { position: absolute; inset: 0; pointer-events: none; }
+.hb-clouds span {
+  position: absolute; left: var(--x); top: var(--y);
+  width: var(--w); height: calc(var(--w) * 0.22);
+  border-radius: 999px;
+  background: var(--hb-cloud);
+}
+.hb-hero .hb-hills { height: 54%; }
+.hb-grass { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 24%; max-width: none; z-index: 2; }
+.hb-hero__phone {
+  position: absolute; z-index: 1;
+  right: max(var(--sc-gutter), calc(50% - 38rem));
+  bottom: 9%;
+  height: min(78svh, 46rem);
+}
+.hb-hero__copy {
+  position: relative; z-index: 3;
+  max-width: 82rem; margin: 0 auto;
+  padding: calc(var(--hb-bar-h) + clamp(1.5rem, 6vh, 4.5rem)) var(--sc-gutter) 0;
+  display: grid; justify-items: start; gap: clamp(1.4rem, 3.4vh, 2.4rem);
+}
+.hb-hero__sign { max-width: 34rem; }
+
+/* The logo: sun letters on a dark wood plate, and the red ribbon below. */
+.hb-logo {
+  margin: 0;
+  display: inline-grid; justify-items: center;
+  font-weight: 400;
+  background: var(--hb-woodDark);
+  border: 6px solid var(--hb-wood);
+  border-radius: var(--sc-r-md);
+  box-shadow: 0 var(--hb-lip) 0 color-mix(in oklab, var(--hb-woodDark) 70%, var(--hb-ink)), var(--hb-shadow-sign);
+  padding: 0.6rem 1.6rem 0;
+}
+.hb-logo__word {
+  color: var(--hb-sun);
+  font-size: clamp(2.8rem, 1.6rem + 4.6vw, 5.6rem);
+  line-height: 1.2;
+}
+.hb-ribbon {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 -1.1rem;
+  padding: 0.05rem 1.4rem 0.1rem;
+  background: var(--hb-ribbon);
+  color: var(--hb-white);
+  font-size: 1.5rem;
+  line-height: 1.4;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  border-radius: 4px;
+  rotate: -3deg;
+  box-shadow: var(--hb-shadow-soft);
+}
+.hb-ribbon::before, .hb-ribbon::after {
+  content: ""; position: absolute; top: 0.35rem; z-index: -1;
+  width: 1.4rem; height: 100%;
+  background: var(--hb-ribbonDeep);
+}
+.hb-ribbon::before { left: -0.9rem; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
+.hb-ribbon::after { right: -0.9rem; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
+
+@media (max-width: 860px) {
+  .hb-hero__copy { justify-items: center; text-align: center; }
+  .hb-hero__sign .hb-actions { justify-content: center; }
+  .hb-hero__phone {
+    right: 50%; translate: 50% 0;
+    bottom: auto; top: calc(100svh - 17rem);
+    height: 30rem;
+  }
+  .hb-hero { min-height: max(100svh, 46rem); }
+  .hb-hero .hb-hills { height: 40%; }
+  .hb-grass { height: 15%; }
+}
+
+/* ------------------------------------------------- the walk (peak) -- */
+.hb-walk__stage {
+  background: var(--hb-sky);
+  display: grid;
+  grid-template-columns: minmax(0, 36rem) auto;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "head phone" "game phone" "path phone";
+  justify-content: center;
+  column-gap: clamp(2.5rem, 8vw, 9rem);
+  padding: calc(var(--hb-bar-h) + 1.2rem) max(var(--sc-gutter), calc(50% - 38rem)) clamp(1.2rem, 4vh, 2.6rem);
+}
+.hb-washes, .hb-washes span { position: absolute; inset: 0; }
+.hb-washes span { background: var(--wash); opacity: 0; }
+.hb-walk__stage > :not(.hb-washes, .hb-hills) { position: relative; z-index: 2; }
+.hb-walk__head { grid-area: head; align-self: start; max-width: 36rem; }
+.hb-walk__games { grid-area: game; display: grid; align-self: center; max-width: 34rem; }
+.hb-game { grid-area: 1 / 1; border-color: var(--tone); }
+.hb-game .hb-world { color: var(--hb-ink); }
+.hb-walk__phone { grid-area: phone; align-self: center; height: min(74svh, 44rem); }
+.hb-walk__phone img { will-change: opacity; }
+
+.hb-path { grid-area: path; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; max-width: 34rem; }
+.hb-path__trail { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -100%; width: 100%; height: 2.6rem; max-width: none; z-index: -1; }
+.hb-path__road, .hb-path__walked { fill: none; stroke-linecap: round; }
+.hb-path__road { stroke: var(--hb-stoneSide); stroke-width: 8; stroke-dasharray: 1 14; vector-effect: non-scaling-stroke; }
+.hb-path__walked { stroke: var(--hb-sun); stroke-width: 7; }
+.hb-stop {
+  appearance: none; border: 0; background: none; padding: 0; cursor: pointer;
+  display: grid; justify-items: center; gap: 0.25rem;
+  color: var(--hb-ink); font-size: 0.85rem; line-height: 1.2;
+  min-height: 44px;
+}
+.hb-stop img {
+  width: clamp(3.2rem, 2.6rem + 2vw, 4.4rem); height: auto;
+  transition: transform 280ms var(--hb-ease-out), opacity 280ms var(--hb-ease-out);
+  opacity: 0.6;
+  filter: drop-shadow(0 6px 0 var(--hb-shade));
+}
+.hb-stop span { background: var(--hb-panel); border-radius: 999px; padding: 0.1rem 0.6rem; box-shadow: var(--hb-shadow-soft); white-space: nowrap; }
+.hb-stop.is-past img { opacity: 1; }
+.hb-stop[aria-current="step"] img { opacity: 1; transform: translateY(-0.6rem) scale(1.08); }
+.hb-stop[aria-current="step"] span { background: var(--hb-sun); color: var(--hb-sunInk); }
+
+@media (max-width: 860px) {
+  .hb-walk__stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head" "game" "phone" "path";
+    row-gap: 0.8rem;
+    padding-top: calc(var(--hb-bar-h) + 0.4rem);
+    justify-items: center;
+  }
+  .hb-walk__lede { display: none; }
+  .hb-walk__head { padding: 0.5rem 1rem; text-align: center; }
+  .hb-walk__head .hb-h2 { font-size: 1.45rem; }
+  .hb-walk__games { width: 100%; }
+  .hb-game { padding: 0.75rem 1rem; }
+  .hb-game .hb-h3 { font-size: 1.45rem; }
+  .hb-game .hb-text { font-size: 0.95rem; line-height: 1.4; }
+  .hb-game > * + * { margin-top: 0.35rem; }
+  .hb-walk__phone { height: 100%; min-height: 12rem; align-self: stretch; }
+  .hb-path { width: 100%; }
+  .hb-stop span { font-size: 0.68rem; padding: 0.1rem 0.4rem; }
+}
+
+/* --------------------------------------------------------- screens -- */
+.hb-screens__stage { background: var(--hb-sky); display: flex; align-items: center; }
+.hb-rail {
+  position: relative; z-index: 2;
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding: var(--hb-bar-h) var(--sc-gutter) 0;
+}
+.hb-rail > * { flex: 0 0 auto; }
+.hb-rail__lead { width: min(28rem, 82vw); }
+.hb-rail__end { width: min(22rem, 78vw); }
+.hb-shot { margin: 0; width: min(58vw, 52rem); display: grid; gap: 0.9rem; justify-items: start; }
+.hb-shot__frame {
+  border: 8px solid var(--hb-woodDark);
+  border-radius: var(--sc-r-md);
+  overflow: hidden;
+  box-shadow: 0 var(--hb-lip) 0 color-mix(in oklab, var(--hb-woodDark) 70%, var(--hb-ink)), var(--hb-shadow-sign);
+}
+.hb-shot img { width: 100%; height: auto; }
+.hb-shot figcaption { background: var(--hb-panel); border-radius: var(--sc-r-sm); padding: 0.35rem 0.9rem; box-shadow: var(--hb-shadow-soft); max-width: 100%; }
+.hb-shot figcaption b { font-weight: 400; }
+.hb-shot figcaption span { color: var(--hb-inkMuted); }
+@media (max-width: 860px) {
+  .hb-shot { width: 84vw; }
+  .hb-shot figcaption { font-size: 0.9rem; }
+}
+
+/* ----------------------------------------------------------- built -- */
+.hb-built {
+  position: relative;
+  background: var(--hb-grass);
+  padding: clamp(4rem, 9vh, 7rem) var(--sc-gutter) clamp(5rem, 12vh, 9rem);
+}
+.hb-built__wrap { max-width: 76rem; margin: 0 auto; display: grid; gap: clamp(1.8rem, 4vh, 3rem); }
+.hb-built__intro { max-width: 40rem; }
+.hb-built__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "app engine" "api engine";
+  gap: clamp(1.4rem, 3vw, 2.6rem);
+  align-items: start;
+}
+.hb-repo:first-child { grid-area: app; }
+.hb-repo:nth-child(2) { grid-area: api; }
+.hb-engine {
+  grid-area: engine; margin: 0; align-self: center;
+  background: var(--hb-panel);
+  border-radius: var(--sc-r-lg);
+  padding: 0.6rem;
+  box-shadow: var(--hb-shadow-sign);
+}
+.hb-engine img { width: 100%; height: auto; }
+.hb-built__note { max-width: 40rem; justify-self: end; }
+@media (max-width: 860px) {
+  .hb-built__grid { grid-template-columns: 1fr; grid-template-areas: "app" "engine" "api"; }
+  .hb-built__note { justify-self: stretch; }
+}
+
+/* ----------------------------------------------------------- close -- */
+.hb-close__stage {
+  background: var(--hb-sky);
+  display: grid; place-items: center;
+  grid-template-rows: 1fr auto;
+  padding: calc(var(--hb-bar-h) + 1rem) var(--sc-gutter) 1.2rem;
+}
+.hb-close__stage > :not(.hb-hills) { position: relative; z-index: 2; }
+.hb-board { display: grid; justify-items: center; align-self: center; }
+.hb-board__sign {
+  position: relative;
+  background: var(--hb-panel);
+  border: 9px solid var(--hb-wood);
+  border-radius: var(--sc-r-md);
+  box-shadow: 0 9px 0 var(--hb-woodDark), var(--hb-shadow-sign);
+  padding: clamp(2.2rem, 5vh, 3.2rem) clamp(1.4rem, 4vw, 3.4rem) clamp(1.4rem, 3vh, 2rem);
+  text-align: center;
+  max-width: 44rem;
+  display: grid; gap: 1rem; justify-items: center;
+}
+/* The crest: half a hexagon of wood, trim and panel on top of the sign. */
+.hb-board__sign::before {
+  content: ""; position: absolute; left: 50%; top: -3.1rem; translate: -50% 0;
+  width: 7.6rem; height: 3.2rem;
+  background: var(--hb-wood);
+  clip-path: polygon(25% 0, 75% 0, 100% 100%, 0 100%);
+}
+.hb-board__sign::after {
+  content: ""; position: absolute; left: 50%; top: -2.2rem; translate: -50% 0;
+  width: 5.2rem; height: 2.3rem;
+  background: var(--hb-trim);
+  clip-path: polygon(25% 0, 75% 0, 100% 100%, 0 100%);
+}
+.hb-board .hb-text { max-width: 32rem; }
+/* Two wood posts carry the sign down to the grass. */
+.hb-board { position: relative; }
+.hb-board__sign { z-index: 1; }
+.hb-board__post {
+  position: absolute; top: 90%; z-index: 0;
+  width: 14px; height: 60vh;
+  background: var(--hb-wood);
+  box-shadow: inset -4px 0 0 var(--hb-woodDark);
+}
+.hb-board__post:first-of-type { left: 18%; }
+.hb-board__post:last-of-type { right: 18%; }
+.hb-foot { max-width: 52rem; font-size: 0.9rem; padding: 0.8rem 1.2rem; text-align: center; }
+.hb-foot__repos { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.6rem; }
+.hb-foot__repos a { color: var(--hb-woodDark); min-height: 44px; display: inline-flex; align-items: center; }
+.hb-foot__small { margin: 0.2rem 0 0; color: var(--hb-inkMuted); }
+
+/* --------------------------------------------------- reduced motion -- */
+@media (prefers-reduced-motion: reduce) {
+  .hb-sun, .hb-side, .hb-pill, .hb-stop img { transition: none; }
+  .hb-stop[aria-current="step"] img { transform: none; }
+}

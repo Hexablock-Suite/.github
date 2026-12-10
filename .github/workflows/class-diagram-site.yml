@@ -1,9 +1,12 @@
 name: class-diagram-site
 
-# Publishes the class diagram page of the API and the app to GitHub Pages.
+# Publishes the site of the suite to GitHub Pages (Hexablock-Suite/.github#29):
+# the landing page at the root (tools/landing), the docs of both products under docs/ (tools/docs-site),
+# and the class diagram page of the API and the app under diagram/.
 # No product repository commits its model, so the build job computes both models from the product code.
 # The product repositories are private, and this site is public: it shows their types, members and lines to every reader.
-# A push to a product repository cannot start this workflow, so it also runs on a schedule.
+# A push to a product repository starts this workflow only through repository_dispatch, with a token
+# that may dispatch to this repository. Until a product sends it, the schedule keeps the site up to date.
 # Use «Run workflow» to publish at once after a product merge.
 on:
   push:
@@ -11,7 +14,13 @@ on:
       - main
     paths:
       - 'tools/drawio-clases/**'
+      - 'tools/docs-site/**'
+      - 'tools/landing/**'
+      - 'profile/assets/**'
       - '.github/workflows/class-diagram-site.yml'
+  # A product repository sends this event after a push to its main.
+  repository_dispatch:
+    types: [product-docs-changed]
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -87,17 +96,18 @@ jobs:
             fi
           done
       # The API model goes first: a bare type name in the address opens the first model.
+      # The page lives under diagram/, because the landing page takes the root of the site.
       - name: Build the page
         working-directory: tool/tools/drawio-clases/page
         run: |
           npm ci --ignore-scripts
-          node build.mjs "$RUNNER_TEMP/models/hexablock-api.model.json" "$RUNNER_TEMP/models/hexablock-app.model.json" --out "$RUNNER_TEMP/site"
+          node build.mjs "$RUNNER_TEMP/models/hexablock-api.model.json" "$RUNNER_TEMP/models/hexablock-app.model.json" --out "$RUNNER_TEMP/site/diagram"
       # export.mjs writes one image per scenario into the site: scenarios/<repo key>-<scenario id>.png.
       # It drives the Chromium of the runner, headless, with a throwaway profile. The tests of the page job find the same browser.
       # With no scenario file in either product, it needs no browser, writes nothing and ends with exit 0.
       - name: Export the scenario images
         working-directory: tool/tools/drawio-clases/page
-        run: node export.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/site/scenarios"
+        run: node export.mjs "$RUNNER_TEMP/site/diagram" "$RUNNER_TEMP/site/scenarios"
       # d2.mjs writes each class view as D2 text, and the program d2 draws it. The site shows the drawings under d2/.
       # install-d2.sh takes one pinned release of d2 and checks its SHA-256.
       # The drawings are an addition to the page. A fault of this step must not hold the page back:
@@ -115,6 +125,28 @@ jobs:
           done
           node d2-site.mjs "$RUNNER_TEMP/d2-drawn" "$RUNNER_TEMP/d2-text/hexablock-api" "$RUNNER_TEMP/d2-text/hexablock-app"
           mv "$RUNNER_TEMP/d2-drawn/d2" "$RUNNER_TEMP/site/d2"
+      # With no drawings, d2/ holds one page that says so. The docs link d2/, and the link check needs a target.
+      - name: Say that the D2 drawings are missing
+        if: steps.d2.outcome != 'success'
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/d2"
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Class views as D2</title><p>The D2 drawings are missing from this build. <a href="../diagram/">The class diagram page</a> shows the same model.</p></html>' > "$RUNNER_TEMP/site/d2/index.html"
+      # The docs read only README.md and docs/ of each product (tools/docs-site/README.md).
+      - name: Build the docs
+        working-directory: tool/tools/docs-site
+        run: |
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi
+          node build.mjs --repo "hexablock-api=$GITHUB_WORKSPACE/hexablock-api" --repo "hexablock-app=$GITHUB_WORKSPACE/hexablock-app" --out "$RUNNER_TEMP/site/docs"
+      # The landing page takes the screenshots of the app at build time (tools/landing/README.md).
+      - name: Build the landing page
+        working-directory: tool/tools/landing
+        run: |
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi
+          node build.mjs --app "$GITHUB_WORKSPACE/hexablock-app" --out "$RUNNER_TEMP/site"
+      # A page that links to a file that the build did not publish stops the job before the deploy.
+      - name: Check every link of the site
+        working-directory: tool/tools/docs-site
+        run: node check-links.mjs "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site

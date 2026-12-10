@@ -618,7 +618,10 @@ Then open `http://127.0.0.1:8000/`.
 
 ### Published site
 
-The workflow `.github/workflows/class-diagram-site.yml` publishes the page to GitHub Pages at <https://hexablock-suite.github.io/.github/>.
+The workflow `.github/workflows/class-diagram-site.yml` publishes the page to GitHub Pages at <https://hexablock-suite.github.io/.github/diagram/>.
+The same deploy publishes the landing page of the suite at the root (`tools/landing`) and the docs of both products under `docs/` (`tools/docs-site`), since Hexablock-Suite/.github#29.
+Before #29 the page lived at the root. The landing page sends an old address whose hash the page reads, such as `/.github/#api~database-engine`, to `diagram/` with the same hash, so every link that names the old address still opens the page.
+`d2/` and `scenarios/` keep their addresses.
 It clones `hexablock-api` and `hexablock-app` at their `main`, runs `merge.mjs` on each one, builds the page and deploys it.
 After `merge.mjs`, it runs `scenarios.mjs` on each product that has `docs/architecture/scenarios.json`.
 `scenarios.mjs` writes its output next to the models, so the build finds it and the page lists the scenarios of that product.
@@ -630,10 +633,11 @@ No product repository commits its model, so the site always shows the code of `m
 | Start | When |
 |---|---|
 | push | a push to `main` of this repository that touches the tool or the workflow |
+| repository_dispatch | a product repository sends `product-docs-changed` after a push to its `main` |
 | schedule | every six hours |
 | «Run workflow» | by hand, in the Actions tab or with `gh workflow run class-diagram-site.yml` |
 
-A push to a product repository cannot start a workflow of this repository. After a product merge, the site is up to date at the next scheduled run, or at once with «Run workflow».
+A push to a product repository starts this workflow only through `repository_dispatch`, and only with a token that may dispatch to this repository: the token of the organization GitHub App reads contents and cannot. Until a product sends the event, the site is up to date at the next scheduled run, or at once with «Run workflow».
 A violation in a product model or in a scenario file stops the build, and the site keeps its last good version.
 The Pages source of this repository must be «GitHub Actions» (Settings > Pages).
 

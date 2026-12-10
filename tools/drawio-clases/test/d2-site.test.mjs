@@ -51,6 +51,8 @@ test('the site gets the D2 text and the drawing of each view, and one index with
   assert.ok(index.indexOf('<h2>hexablock-api</h2>') < index.indexOf('<h2>hexablock-app</h2>'));
   assert.ok(index.indexOf('hexablock-api/view-a-1.svg') < index.indexOf('hexablock-api/view-b-2.svg'));
   assert.ok(index.includes('<a href="hexablock-api/view-a-1.svg">a-1</a>'));
+  // The class diagram page lives under diagram/ of the site, next to d2/ (Hexablock-Suite/.github#29).
+  assert.ok(index.includes('<a href="../diagram/">The class diagram page</a>'));
   assert.ok(index.includes('<a href="hexablock-api/view-a-1.d2">D2 text</a>'));
   // The name of a view is text in the page, and a path in the link.
   assert.ok(index.includes('<a href="hexablock-app/view-c%3C3.svg">c&lt;3</a>'));

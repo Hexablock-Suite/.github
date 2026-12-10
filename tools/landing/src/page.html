@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--redirect-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HexaBlock Suite: four hex puzzle games on one generic engine</title>
+<meta name="description" content="HexaBlock Suite: four hex puzzle games on one generic engine. An Expo app and a NestJS API, with their docs and a map of every class.">
+<link rel="icon" href="landing/art/game-lines.svg" type="image/svg+xml">
+<link rel="preload" href="landing/fonts/YoungSerif-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="landing/scrollcraft.css">
+<link rel="stylesheet" href="landing/tokens.css">
+<link rel="stylesheet" href="landing/page.css">
+</head>
+<body>
+
+<header class="hb-bar">
+  <a class="hb-pill hb-bar__mark" href="#top">HexaBlock</a>
+  <nav class="hb-bar__nav" aria-label="Sections">
+    <a class="hb-pill" href="#games">Games</a>
+    <a class="hb-pill" href="#screens">Screens</a>
+    <a class="hb-pill" href="#built">Built</a>
+  </nav>
+  <a class="hb-sun hb-sun--small" href="docs/">Read the docs</a>
+</header>
+
+<main>
+
+  <!-- Arrival. A flow act: the planes slide at their own rates while the hero leaves. -->
+  <section id="top" class="hb-hero" data-sc-act="flow">
+    <div class="hb-clouds" data-sc-parallax="2.4" aria-hidden="true">
+      <span style="--x: 6%; --y: 22%; --w: 8.5rem"></span>
+      <span style="--x: 47%; --y: 14%; --w: 5rem"></span>
+      <span style="--x: 78%; --y: 26%; --w: 7rem"></span>
+      <span style="--x: 30%; --y: 40%; --w: 4rem"></span>
+    </div>
+    <svg class="hb-hills" data-sc-parallax="1.2" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <ellipse class="hb-fill-hill" cx="260" cy="400" rx="620" ry="170"/>
+      <ellipse class="hb-fill-hill" cx="1220" cy="410" rx="640" ry="140"/>
+    </svg>
+    <figure class="hb-phone hb-hero__phone" data-sc-parallax="0.7">
+      <img data-screen="home-phone" alt="The home screen of the app on a phone: the HexaBlock logo, the four world stones, the board figure picker and the play button" fetchpriority="high">
+    </figure>
+    <svg class="hb-grass" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <ellipse class="hb-fill-grass" cx="720" cy="560" rx="1240" ry="500"/>
+      <rect class="hb-fill-shade" x="0" y="200" width="1440" height="60"/>
+    </svg>
+    <div class="hb-hero__copy">
+      <h1 class="hb-logo"><span class="hb-logo__word">HexaBlock</span> <span class="hb-ribbon">Suite</span></h1>
+      <div class="hb-sign hb-hero__sign">
+        <p class="hb-tagline">Four hex puzzle games on one generic engine.</p>
+        <p class="hb-text">A mobile app in Expo, with a web build, and a REST API in NestJS. Both follow Clean Architecture.</p>
+        <p class="hb-actions">
+          <a class="hb-sun" href="docs/">Read the docs</a>
+          <a class="hb-side" href="diagram/">Explore the classes</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The peak. The board holds still and the walk turns it into each game. -->
+  <section id="games" class="hb-walk" data-sc-act="pin" data-sc-span="4.2">
+    <div data-sc-stage class="hb-walk__stage">
+      <div class="hb-washes" aria-hidden="true">
+        <span data-hb-wash style="--wash: var(--hb-wash-1)"></span>
+        <span data-hb-wash style="--wash: var(--hb-wash-2)"></span>
+        <span data-hb-wash style="--wash: var(--hb-wash-3)"></span>
+        <span data-hb-wash style="--wash: var(--hb-wash-4)"></span>
+      </div>
+      <svg class="hb-hills hb-hills--low" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <ellipse class="hb-fill-hill" cx="200" cy="420" rx="560" ry="120"/>
+        <ellipse class="hb-fill-hill" cx="1260" cy="430" rx="600" ry="110"/>
+        <ellipse class="hb-fill-grass" cx="720" cy="700" rx="1300" ry="380"/>
+      </svg>
+
+      <div class="hb-sign hb-walk__head" data-sc-cue="0 1 0 0" data-sc-rise="0">
+        <h2 class="hb-h2">One engine. Four games.</h2>
+        <p class="hb-text hb-walk__lede">The engine never knows which game it runs. Each game gives it a cell, a move, a state, rules and scoring.</p>
+      </div>
+
+      <div class="hb-walk__games">
+        <article class="hb-sign hb-game" style="--tone: var(--hb-tone-1)" data-sc-cue="0 0.29 0 0.24">
+          <p class="hb-world">Estación Línea</p>
+          <h3 class="hb-h3">Hexa Lines</h3>
+          <p class="hb-text">Place a piece from a tray of three. Full lines clear on the three axes, with combos.</p>
+        </article>
+        <article class="hb-sign hb-game" style="--tone: var(--hb-tone-2)" data-sc-cue="0.21 0.54 0.24 0.24">
+          <p class="hb-world">La Colmena</p>
+          <h3 class="hb-h3">Hexa Fit</h3>
+          <p class="hb-text">Place, remove or rotate a piece until it covers the figure. Levels with stars, and undo with redo.</p>
+        </article>
+        <article class="hb-sign hb-game" style="--tone: var(--hb-tone-3)" data-sc-cue="0.46 0.79 0.24 0.24">
+          <p class="hb-world">Pilópolis</p>
+          <h3 class="hb-h3">Hexa Sort</h3>
+          <p class="hb-text">Place a stack from the tray on an empty cell. Tiles of one color move between stacks, in cascade.</p>
+        </article>
+        <article class="hb-sign hb-game" style="--tone: var(--hb-tone-4)" data-sc-cue="0.71 1 0.24 0">
+          <p class="hb-world">Fuente Fusión</p>
+          <h3 class="hb-h3">Hexa Merge</h3>
+          <p class="hb-text">Slide every tile in one of six directions. Two equal tiles that collide merge.</p>
+        </article>
+      </div>
+
+      <figure class="hb-phone hb-walk__phone">
+        <img data-screen="game-hexa-lines-phone" data-sc-cue="0 0.29 0 0.24" data-sc-rise="0" alt="Hexa Lines on a phone: the hexagon board and the score panel">
+        <img data-screen="game-hexa-fit-phone" data-sc-cue="0.21 0.54 0.24 0.24" data-sc-rise="0" alt="Hexa Fit on a phone: the figure to cover, the moves counter and the piece tray">
+        <img data-screen="game-hexa-sort-phone" data-sc-cue="0.46 0.79 0.24 0.24" data-sc-rise="0" alt="Hexa Sort on a phone: the board, the goals counter and the tray of stacks">
+        <img data-screen="game-hexa-merge-phone" data-sc-cue="0.71 1 0.24 0" data-sc-rise="0" alt="Hexa Merge on a phone: the stone board with two numbered tiles">
+      </figure>
+
+      <nav class="hb-path" aria-label="The four worlds">
+        <svg class="hb-path__trail" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+          <path class="hb-path__road" d="M20 20 C 80 4, 100 36, 140 20 S 220 4, 260 20 S 340 36, 380 20"/>
+          <path class="hb-path__walked" data-hb-trail pathLength="1" d="M20 20 C 80 4, 100 36, 140 20 S 220 4, 260 20 S 340 36, 380 20"/>
+        </svg>
+        <button type="button" class="hb-stop" data-hb-stop="0"><img src="landing/art/game-lines.svg" alt="" width="120" height="120"><span>Hexa Lines</span></button>
+        <button type="button" class="hb-stop" data-hb-stop="1"><img src="landing/art/game-fit.svg" alt="" width="120" height="120"><span>Hexa Fit</span></button>
+        <button type="button" class="hb-stop" data-hb-stop="2"><img src="landing/art/game-sort.svg" alt="" width="120" height="120"><span>Hexa Sort</span></button>
+        <button type="button" class="hb-stop" data-hb-stop="3"><img src="landing/art/game-merge.svg" alt="" width="120" height="120"><span>Hexa Merge</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Breadth. The web build, screen by screen, sideways. -->
+  <section id="screens" class="hb-screens" data-sc-act="pan" data-sc-span="{{rail_span}}">
+    <div data-sc-stage class="hb-screens__stage">
+      <svg class="hb-hills hb-hills--low" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <ellipse class="hb-fill-hill" cx="420" cy="430" rx="700" ry="120"/>
+        <ellipse class="hb-fill-grass" cx="720" cy="720" rx="1300" ry="380"/>
+      </svg>
+      <div class="hb-rail" data-sc-pan="0.04">
+        <div class="hb-sign hb-rail__lead">
+          <h2 class="hb-h2">Phone and web</h2>
+          <p class="hb-text">The app is one Expo codebase. These screens come from its web build, at a desktop size of 1280 by 800.</p>
+        </div>
+<!--rail-->
+        <div class="hb-sign hb-rail__end">
+          <p class="hb-text">The app docs hold every screen, at phone size too.</p>
+          <p class="hb-actions"><a class="hb-side" href="docs/">Read the docs</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Substance. A plain section on the grass, read at the reader's pace. -->
+  <section id="built" class="hb-built" data-sc-act="flow">
+    <div class="hb-built__wrap">
+      <div class="hb-sign hb-built__intro" data-sc-in>
+        <h2 class="hb-h2">How it is built</h2>
+        <p class="hb-text">Two repositories, one design. Every source dependency points toward the domain.</p>
+      </div>
+      <div class="hb-built__grid" data-sc-in data-sc-stagger="70">
+        <article class="hb-sign hb-repo">
+          <p class="hb-world">Expo · TypeScript</p>
+          <h3 class="hb-h3">The app</h3>
+          <ul class="hb-list">
+            <li>Four Clean Architecture layers. The engine lives in the domain and knows no game and no UI framework.</li>
+            <li>Each game is a variant of the engine, wired by its own Abstract Factory.</li>
+            <li>Patterns: Strategy, State, Command, Observer, Iterator, Prototype, Composite, Builder, Template Method and Decorator.</li>
+            <li>Aspects: logging and the session check wrap one generic use case as decorators.</li>
+          </ul>
+        </article>
+        <article class="hb-sign hb-repo">
+          <p class="hb-world">NestJS · Drizzle · PostgreSQL</p>
+          <h3 class="hb-h3">The API</h3>
+          <ul class="hb-list">
+            <li>Accounts, progress, leaderboards and level definitions over REST, with an OpenAPI document.</li>
+            <li>The same four layers. The ports live in the application layer.</li>
+            <li>Patterns: Strategy, Factory Method and Decorator.</li>
+            <li>Aspects: logging and authorization wrap each use case. No framework interceptor.</li>
+          </ul>
+        </article>
+        <figure class="hb-engine" data-sc-reveal="up" data-sc-reveal-at="0.12 0.5">
+          <img src="landing/art/engine-light.svg" width="960" height="600" alt="One generic engine at the center, with Hexa Lines, Hexa Fit, Hexa Sort and Hexa Merge on the cells around it">
+        </figure>
+      </div>
+      <p class="hb-sign hb-built__note" data-sc-in>Both READMEs walk through SOLID, the design patterns and the aspects, with a class diagram for each view.</p>
+    </div>
+  </section>
+
+  <!-- Arrival at the sign. The path ends here and the page holds. -->
+  <section id="docs" class="hb-close" data-sc-act="pin" data-sc-span="1.2">
+    <div data-sc-stage class="hb-close__stage">
+      <svg class="hb-hills" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <ellipse class="hb-fill-hill" cx="300" cy="420" rx="640" ry="150"/>
+        <ellipse class="hb-fill-hill" cx="1180" cy="430" rx="620" ry="130"/>
+        <ellipse class="hb-fill-grass" cx="720" cy="760" rx="1300" ry="420"/>
+      </svg>
+      <div class="hb-board" data-sc-cue="0 1 0 0" data-sc-rise="0">
+        <div class="hb-board__sign">
+          <h2 class="hb-h2">Read how it is built</h2>
+          <p class="hb-text">The docs of both repositories, and a map of every class with its layer and its links.</p>
+          <p class="hb-actions hb-actions--center">
+            <a class="hb-sun" href="docs/">Read the docs</a>
+            <a class="hb-side" href="diagram/">Explore the classes</a>
+          </p>
+        </div>
+        <span class="hb-board__post" aria-hidden="true"></span><span class="hb-board__post" aria-hidden="true"></span>
+      </div>
+      <footer class="hb-foot hb-sign">
+        <p class="hb-foot__repos">
+          <a href="https://github.com/Hexablock-Suite/hexablock-app">hexablock-app on GitHub (private)</a>
+          <a href="https://github.com/Hexablock-Suite/hexablock-api">hexablock-api on GitHub (private)</a>
+        </p>
+        <p class="hb-foot__small">Both repositories are private: GitHub shows them to members of the team only. The screens come from the web build of hexablock-app.</p>
+      </footer>
+    </div>
+  </section>
+
+</main>
+
+<script src="landing/scrollcraft.js"></script>
+<script src="landing/page.js"></script>
+</body>
+</html>
