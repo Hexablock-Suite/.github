@@ -75,7 +75,7 @@ function indexPage(repos) {
   return (
     '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Class views as D2</title>\n' +
     '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem}li{margin:.2rem 0}</style>\n</head>\n<body>\n' +
-    '<h1>Class views as D2</h1>\n<p>The program d2 draws each class view from the D2 text that d2.mjs writes from the class model. <a href="../">The class diagram page</a> shows the same model.</p>\n' +
+    '<h1>Class views as D2</h1>\n<p>The program d2 draws each class view from the D2 text that d2.mjs writes from the class model. <a href="../diagram/">The class diagram page</a> shows the same model.</p>\n' +
     sections.join('') +
     '</body>\n</html>\n'
   );
