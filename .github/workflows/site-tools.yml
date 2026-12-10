@@ -1,0 +1,41 @@
+name: site-tools
+
+# Runs the tests of the two builders of the site that are not the class diagram tool:
+# tools/docs-site (the docs under docs/) and tools/landing (the landing page at the root).
+# Each builder has its own folder. A builder with a lock file installs its packages from it first.
+on:
+  pull_request:
+    paths:
+      - 'tools/docs-site/**'
+      - 'tools/landing/**'
+      - '.github/workflows/site-tools.yml'
+  push:
+    paths:
+      - 'tools/docs-site/**'
+      - 'tools/landing/**'
+      - '.github/workflows/site-tools.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [docs-site, landing]
+    defaults:
+      run:
+        working-directory: tools/${{ matrix.tool }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Install the packages of the lock file
+        run: if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi
+      - run: node --test 'test/*.test.mjs'
