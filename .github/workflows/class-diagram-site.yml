@@ -5,8 +5,9 @@ name: class-diagram-site
 # and the class diagram page of the API and the app under diagram/.
 # No product repository commits its model, so the build job computes both models from the product code.
 # The product repositories are private, and this site is public: it shows their types, members and lines to every reader.
-# A push to a product repository starts this workflow only through repository_dispatch, with a token
-# that may dispatch to this repository. Until a product sends it, the schedule keeps the site up to date.
+# A push to main of a product repository starts this workflow through workflow_dispatch: the workflow
+# site-dispatch.yml of that repository takes a token of the GitHub App hexablock-site-dispatcher, which has
+# only the Actions permission and only on this repository. The schedule stays as the fallback.
 # Use «Run workflow» to publish at once after a product merge.
 on:
   push:
@@ -18,9 +19,6 @@ on:
       - 'tools/landing/**'
       - 'profile/assets/**'
       - '.github/workflows/class-diagram-site.yml'
-  # A product repository sends this event after a push to its main.
-  repository_dispatch:
-    types: [product-docs-changed]
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:

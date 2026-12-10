@@ -633,11 +633,11 @@ No product repository commits its model, so the site always shows the code of `m
 | Start | When |
 |---|---|
 | push | a push to `main` of this repository that touches the tool or the workflow |
-| repository_dispatch | a product repository sends `product-docs-changed` after a push to its `main` |
+| workflow_dispatch from a product | a push to `main` of hexablock-api or hexablock-app: its workflow `site-dispatch.yml` starts this workflow |
 | schedule | every six hours |
 | «Run workflow» | by hand, in the Actions tab or with `gh workflow run class-diagram-site.yml` |
 
-A push to a product repository starts this workflow only through `repository_dispatch`, and only with a token that may dispatch to this repository: the token of the organization GitHub App reads contents and cannot. Until a product sends the event, the site is up to date at the next scheduled run, or at once with «Run workflow».
+A product repository starts this workflow with a token of the GitHub App `hexablock-site-dispatcher`, not with the token of the organization GitHub App, which only reads contents. The dispatcher App has only the Actions permission, and only this repository installs it, so its token can start a workflow here and can read or change no code. Each product repository keeps its credentials in the variable `SITE_DISPATCH_CLIENT_ID` and the secret `SITE_DISPATCH_PRIVATE_KEY`. When a dispatch fails, the site is up to date at the next scheduled run, or at once with «Run workflow».
 A violation in a product model or in a scenario file stops the build, and the site keeps its last good version.
 The Pages source of this repository must be «GitHub Actions» (Settings > Pages).
 
