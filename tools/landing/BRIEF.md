@@ -28,7 +28,8 @@ The page is a **map walk**: it walks the game selector map of the app, from a sc
 | 4 | Substance | Plain signs on the grass name the layers, the patterns and the aspects of both repositories | flow + in + reveal | flow |
 | 5 | Commitment | The path ends at a signboard on two posts with the two calls to action, and the page holds | pin, greet and hold | 1.2 |
 
-- The navigation is a row of panel pills (the side buttons of the app) and one sun button, «Read the docs».
+- The navigation is a row of panel pills (the side buttons of the app), a «Classes» pill to `diagram/`, the language selector «ES / EN» and one sun button, «Docs». The section pills show from 1200 px, the «Classes» pill from 761 px. Once the page scrolls, a panel band backs the bar, so no text runs under it.
+- The page speaks English and Spanish (README, «Languages»). The Spanish copy is neutral and professional, with no regional slang.
 - The peak is act 2 (`src/page.js`): the scroll walks a stone path past four game stones. The sky takes the wash of the world in view, the stone of that world lifts, the walked part of the path fills with sun, and a press on a stone jumps to that world.
 - The page is about 11.4 viewport heights on a desktop. No device family comes twice in a row.
 

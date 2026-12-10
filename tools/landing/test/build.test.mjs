@@ -130,7 +130,7 @@ test('the colors of the page come from theme-tokens.json', () => {
     assert.ok(css.includes(`--hb-wash-${i + 1}: ${w.wash};`), 'wash ' + (i + 1));
   });
   // The page sources name no color of their own: each color is a token.
-  for (const f of ['src/page.css', 'src/page.html', 'src/page.js']) {
+  for (const f of ['src/page.css', 'src/page.html', 'src/page.js', 'src/lang.js']) {
     const text = readFileSync(path.join(DIR, f), 'utf8');
     assert.doesNotMatch(text, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/, f + ' holds a color literal');
   }
@@ -158,6 +158,109 @@ test('the inline script of the page sends a class page hash to diagram/ and keep
   assert.deepEqual(visit('#docs-site', ''), []);
   assert.deepEqual(visit('#foo~x', ''), []);
   assert.deepEqual(visit('#api-GameEngine', ''), ['diagram/#api-GameEngine']);
+});
+
+// fakeDocument gives a small document for the language script: the elements of the page that carry a data-i18n mark or a language button.
+function fakeDocument(html) {
+  const els = [...html.matchAll(/<([a-z0-9]+)\b([^>]*)>/g)]
+    .filter((m) => /\sdata-(?:i18n|hb-lang)/.test(m[2]))
+    .map((m) => {
+      const attrs = Object.fromEntries([...m[2].matchAll(/([a-z0-9-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]]));
+      const handlers = {};
+      return {
+        tag: m[1], attrs, handlers, textContent: '',
+        getAttribute: (n) => (n in attrs ? attrs[n] : null),
+        setAttribute: (n, v) => { attrs[n] = String(v); },
+        addEventListener: (type, fn) => { handlers[type] = fn; },
+      };
+    });
+  const root = { lang: /<html lang="([a-z]+)"/.exec(html)[1] };
+  return {
+    els, documentElement: root,
+    querySelectorAll: (sel) => {
+      const name = /^\[([a-z0-9-]+)\]$/.exec(sel)[1];
+      return els.filter((e) => name in e.attrs);
+    },
+  };
+}
+
+// visitPage runs the language script of a built site on a fake document, with the given browser languages and storage.
+function visitPage(out, languages, store) {
+  const html = readFileSync(path.join(out, 'index.html'), 'utf8');
+  const doc = fakeDocument(html);
+  const localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+  };
+  const ctx = { document: doc, localStorage, navigator: { languages, language: languages[0] } };
+  ctx.self = ctx;
+  vm.runInNewContext(readFileSync(path.join(out, 'landing', 'lang.js'), 'utf8'), ctx);
+  const text = (key) => doc.els.find((e) => e.attrs['data-i18n'] === key).textContent;
+  const button = (lang) => doc.els.find((e) => e.attrs['data-hb-lang'] === lang);
+  return { doc, text, button };
+}
+
+test('the page holds every text in English, and the language script holds both languages', async () => {
+  const { COPY } = await import('../src/copy.mjs');
+  const out = tmp('site');
+  const r = run(['--app', fixtureApp(TWO), '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const html = readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.match(html, /<html lang="en">/);
+  // Each text mark of the page holds the English text of its key.
+  const marks = [...html.matchAll(/<([a-z0-9]+)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>([^<]*)<\/\1>/g)];
+  assert.ok(marks.length > 20, 'the page marks its texts');
+  for (const [, , key, text] of marks) {
+    assert.ok(key in COPY.en, key + ' is a key of the copy');
+    assert.equal(text.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), COPY.en[key], key);
+  }
+  // Each attribute mark holds the English text too.
+  for (const [, attr, key] of html.matchAll(/\sdata-i18n-(alt|aria-label|content)="([^"]+)"/g)) {
+    assert.ok(new RegExp('\\sdata-i18n-' + attr + '="' + key.replace(/\./g, '\\.') + '"[^>]*\\s' + attr + '="[^"]+"').test(html), key + ' fills ' + attr);
+  }
+  assert.doesNotMatch(html, /data-i18n="[^"]+"[^>]*><\//, 'no text mark stays empty');
+  // The language selector offers both languages.
+  assert.match(html, /data-hb-lang="es"/);
+  assert.match(html, /data-hb-lang="en"/);
+  assert.ok(existsSync(path.join(out, 'landing', 'lang.js')), 'lang.js is written');
+});
+
+test('the language script follows the browser language when the reader has made no choice', () => {
+  const out = tmp('site');
+  const r = run(['--app', fixtureApp(TWO), '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const es = visitPage(out, ['es-VE', 'en'], {});
+  assert.equal(es.doc.documentElement.lang, 'es');
+  assert.equal(es.text('cta.docs'), 'Leer la documentación');
+  assert.equal(es.button('es').attrs['aria-pressed'], 'true');
+  assert.equal(es.button('en').attrs['aria-pressed'], 'false');
+  const en = visitPage(out, ['fr-FR', 'en-US'], {});
+  assert.equal(en.doc.documentElement.lang, 'en');
+  assert.equal(en.text('cta.docs'), 'Read the docs');
+  // A browser with no language of the page gets English, the base.
+  assert.equal(visitPage(out, ['de'], {}).doc.documentElement.lang, 'en');
+});
+
+test('a choice of language survives a reload and wins over the browser language', () => {
+  const out = tmp('site');
+  const r = run(['--app', fixtureApp(TWO), '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const store = {};
+  const first = visitPage(out, ['en-US'], store);
+  assert.equal(first.doc.documentElement.lang, 'en');
+  first.button('es').handlers.click();
+  assert.equal(first.doc.documentElement.lang, 'es');
+  assert.equal(first.text('hero.tagline'), 'Cuatro juegos de rompecabezas hexagonales sobre un mismo motor genérico.');
+  const alt = first.doc.els.find((e) => e.attrs['data-i18n-alt']);
+  assert.ok(alt && alt.attrs.alt && alt.attrs.alt !== '', 'an image gets its Spanish alt text');
+  // The reload reads the stored choice.
+  const again = visitPage(out, ['en-US'], store);
+  assert.equal(again.doc.documentElement.lang, 'es');
+  assert.equal(again.text('cta.docs'), 'Leer la documentación');
+  again.button('en').handlers.click();
+  assert.equal(visitPage(out, ['es'], store).doc.documentElement.lang, 'en');
+  // A stored value that is no language of the page gives way to the browser language.
+  assert.equal(visitPage(out, ['es'], { 'hb-lang': 'xx' }).doc.documentElement.lang, 'es');
 });
 
 test('a screenshot that is a symbolic link out of the screenshot folder stays out of the site', () => {

@@ -514,6 +514,19 @@ The builder lives in `page/`. It has its own `package.json`, so the scripts abov
 Its one dependency is `elkjs`: ELK places the boxes inside each frame with a layered layout.
 The builder packs the frames, the groups and the bands itself, and routes the structure and attribute lines on its own grid.
 
+#### Tool bar and first visit
+
+- On a desktop the tool bar is one row. Below 1280 px the facts line (the commit and the count of types) hides, so it is never cut. Its title gives the repository, the commit, the types and the relations.
+- On a phone (720 px or less) the tool bar has three rows: the title and the repository switch, then the search, then the scenario selector, the two menus and the density. The search takes a whole row, because a reader finds a class with it first.
+- The key `/` moves the focus to the search. The empty field shows that key, except on a touch screen.
+- A search with no match names the text and suggests the most frequent stereotype of the model: `No class matches «Zzqx». Try part of a name, or a stereotype such as «interface».`
+- A first visit shows a hint at the top of the stage: `Find a class above, or click a folder to zoom in. Drag to move, scroll to zoom.` A touch screen reads `tap` and `pinch`.
+  The first use of the map, the search, the zoom buttons, the legend, a menu, a scenario, a choice or a highlight ends the hint. A link that names a class or a scenario does not show it, and the image of a scenario does not show it.
+- While the first model loads, the stage names it, for example `Loading the App model.`
+- The zoom buttons and the legend share one row at the bottom left, the zoom buttons first, so the Tab key follows the order that the eye reads. An open legend that the row does not hold wraps above the zoom buttons.
+- «Fit» shows the whole canvas. The smallest zoom is 0.03, or the fit zoom when the canvas needs less, as the App model does on a phone. A zoom out from the fit never zooms in.
+- On a phone the side panel is a bottom sheet. Its handle is a button: it grows the sheet to the height of the stage, and shrinks it again.
+
 #### Scenarios
 
 A scenario of `scenarios.json` (section «Scenarios» above) shows on the same model, so it names only types that the code has.
