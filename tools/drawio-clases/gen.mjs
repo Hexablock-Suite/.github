@@ -6,22 +6,33 @@
 // The output has no timestamp and no random id, so one model always gives the same bytes.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { nameWidth } from './page/text.mjs';
 
-// Layer colors come from layers.md of both repositories.
+// Every color is a token of theme.ts of hexablock-app (theme-tokens.json).
+// Each layer takes one world tone, in the order of the registry of the app: orange, green, pink, blue.
+// The tone draws the border. Its wash fills the band. A tone colors no text, so the text takes the ink.
 // Each title gives the Clean name of the layer, then the name of its source folder.
 const LAYERS = {
-  4: { title: 'LAYER 4 · FRAMEWORKS AND DRIVERS / INFRASTRUCTURE', fill: '#cfdcf3', stroke: '#1e3a8a' },
-  3: { title: 'LAYER 3 · INTERFACE ADAPTERS / ADAPTERS', fill: '#e2ebf8', stroke: '#1d4ed8' },
-  2: { title: 'LAYER 2 · USE CASES / APPLICATION', fill: '#efe7f8', stroke: '#7e22ce' },
-  1: { title: 'LAYER 1 · ENTITIES / DOMAIN', fill: '#f9f4dc', stroke: '#b45309' },
+  4: { title: 'LAYER 4 · FRAMEWORKS AND DRIVERS / INFRASTRUCTURE', fill: '#CBE4F8', stroke: '#4C9BE0' },
+  3: { title: 'LAYER 3 · INTERFACE ADAPTERS / ADAPTERS', fill: '#F7C3C7', stroke: '#E8708A' },
+  2: { title: 'LAYER 2 · USE CASES / APPLICATION', fill: '#C9EEDD', stroke: '#36B587' },
+  1: { title: 'LAYER 1 · ENTITIES / DOMAIN', fill: '#FFD9BC', stroke: '#F57A2A' },
 };
 const LAYER_ORDER = [4, 3, 2, 1];
 
-const INK = '#1f2937';
-const PLANNED_STROKE = '#9ca3af';
-const PLANNED_TEXT = '#6b7280';
-const REF_FILL = '#e5e7eb';
-const REF_STROKE = '#9ca3af';
+const INK = '#2B2522';
+const WHITE = '#FFFFFF';
+// The border of the legend.
+const RULE = '#DCCBBE';
+const PLANNED_STROKE = '#A99888';
+const PLANNED_TEXT = '#6A5D57';
+// A reference box looks like a locked tile of the app: its face and its ink.
+const REF_FILL = '#D8D0CB';
+const REF_TEXT = '#5E534D';
+const REF_STROKE = '#A99888';
+// Every cell draws its text in Young Serif, the one face of the app.
+// draw.io loads the face from fontSource. Without network it takes the installed face or its fallback.
+const FACE = `fontFamily=Young Serif;fontSource=${encodeURIComponent('https://fonts.googleapis.com/css?family=Young+Serif')};`;
 
 // mix blends color a toward color b. t = 0 gives a, t = 1 gives b. Both colors are #rrggbb.
 function mix(a, b, t) {
@@ -30,7 +41,7 @@ function mix(a, b, t) {
 }
 // A use line recedes: it is thinner and lighter than a structure line, and its label is smaller.
 // Its color comes from INK, lighter, and it stays darker than the grey of a planned line.
-const USE_STROKE = mix(INK, '#ffffff', 0.35);
+const USE_STROKE = mix(INK, WHITE, 0.35);
 const USE_WIDTH = 1;
 const USE_FONT = 10;
 const STRUCTURE_WIDTH = 2;
@@ -77,7 +88,7 @@ const LEGEND_ROW = 20;
 // The type parameter box covers only this much of the class box, so it hides no stereotype.
 const TPARAMS_OVERLAP = 4;
 
-const EDGE_BASE = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=#ffffff;';
+const EDGE_BASE = `edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=${WHITE};${FACE}`;
 const EDGE_KIND = {
   use: 'endArrow=open;endSize=10;startArrow=none;',
   implements: 'endArrow=block;endFill=0;endSize=12;startArrow=none;dashed=1;',
@@ -128,21 +139,11 @@ export const typeCellId = (pid, typeId) => `${pid}~type-${enc(typeId)}`;
 export const groupCellId = (pid, key) => `${pid}~group-${enc(key)}`;
 export const bandCellId = (pid, layer) => `${pid}~band-${layer}`;
 
-const NARROW = new Set("il.,:;|!'`");
-const SEMI = new Set('fjrtI()[]{} -/');
-const WIDE = new Set('mwMW@%');
-
-// textWidth estimates the width of a Helvetica text. It errs on the wide side, so no label clips.
-export function textWidth(text, size = FONT, bold = false) {
-  let units = 0;
-  for (const ch of text) {
-    if (NARROW.has(ch)) units += 0.3;
-    else if (SEMI.has(ch)) units += 0.38;
-    else if (WIDE.has(ch)) units += 0.9;
-    else if (ch >= 'A' && ch <= 'Z') units += 0.72;
-    else units += 0.6;
-  }
-  return Math.ceil(units * size * (bold ? 1.1 : 1));
+// textWidth gives the width of a Young Serif text in pixels, rounded up.
+// It sums the advance widths and the kerning of page/glyphs.json, the table that the page uses too.
+// Those widths equal the advance widths of YoungSerif-Regular.ttf of hexablock-app. A character outside the table counts as the widest glyph, so no label clips.
+export function textWidth(text, size = FONT) {
+  return Math.ceil((nameWidth(text, false) * size) / 12);
 }
 
 // wrapText splits a text wider than WRAP_W into parts at natural breaks.
@@ -166,13 +167,12 @@ export function wrapText(text, size = FONT) {
 
 // A label line keeps its HTML, its width and its count of drawn lines (n).
 // The plain text sets the width. With wrap, a long text breaks into parts.
-function line(text, { size = FONT, bold = false, italic = false, color = null, wrap = false } = {}) {
+function line(text, { size = FONT, italic = false, color = null, wrap = false } = {}) {
   const parts = wrap ? wrapText(text, size) : [text];
   let html = parts.map(escHtml).join(WRAP_BR);
-  if (bold) html = `<b>${html}</b>`;
   if (italic) html = `<i>${html}</i>`;
   if (size !== FONT || color) html = `<span style="${size !== FONT ? `font-size:${size}px;` : ''}${color ? `color:${color};` : ''}">${html}</span>`;
-  return { html, width: Math.max(...parts.map((p) => textWidth(p, size, bold))), n: parts.length };
+  return { html, width: Math.max(...parts.map((p) => textWidth(p, size))), n: parts.length };
 }
 
 // member prints one attribute or operation. A planned member starts with its «Sprint N» or «planned».
@@ -220,7 +220,7 @@ function classBox(t) {
   const head = [];
   const marks = stereotypeMarks(t);
   if (marks.length) head.push(line(marks.map((m) => `«${m}»`).join(' '), { size: SMALL }));
-  head.push(line(t.name, { bold: true, italic: t.abstract }));
+  head.push(line(t.name, { italic: t.abstract }));
   if (t.requirement) head.push(line(t.requirement, { size: SMALL, color: PLANNED_TEXT }));
 
   const compartments = [];
@@ -270,10 +270,10 @@ function classBox(t) {
 function refBox(t, eyebrow) {
   const mark = (t.stereotypes ?? []).includes('aspect') ? line('«aspect»', { size: SMALL }) : null;
   const label =
-    `<div style="font-size:9px;line-height:12px;letter-spacing:0.5px;color:#4b5563;">${escHtml(eyebrow)}</div>` +
+    `<div style="font-size:9px;line-height:12px;letter-spacing:0.5px;color:${REF_TEXT};">${escHtml(eyebrow)}</div>` +
     (mark ? `<div style="line-height:${LINE}px;">${mark.html}</div>` : '') +
-    `<div style="line-height:${LINE}px;"><b>${escHtml(t.name)}</b></div>`;
-  const w = Math.max(textWidth(eyebrow, 9) + eyebrow.length * 0.5, textWidth(t.name, FONT, true), mark?.width ?? 0) + 28;
+    `<div style="line-height:${LINE}px;">${escHtml(t.name)}</div>`;
+  const w = Math.max(textWidth(eyebrow, 9) + eyebrow.length * 0.5, textWidth(t.name, FONT), mark?.width ?? 0) + 28;
   return { label, w: Math.ceil(Math.max(110, w)), h: mark ? 46 + LINE : 46, tparams: null };
 }
 
@@ -361,7 +361,7 @@ function buildBands(entries, ctx, allLayers) {
       });
       const maxW = Math.max(...g.items.map((it) => it.w + it.right));
       const area = g.items.reduce((s, it) => s + (it.w + it.right + GAP_X) * (it.h + it.top + GAP_Y), 0);
-      g.limit = Math.max(maxW, textWidth(g.label, FONT, true), Math.min(GROUP_MAX_W, Math.sqrt(area * 3.5)));
+      g.limit = Math.max(maxW, textWidth(g.label, FONT), Math.min(GROUP_MAX_W, Math.sqrt(area * 3.5)));
       g.large = g.items.length >= LARGE_GROUP;
       // Reference boxes get no frame: their views belong to the page that details them.
       g.home = g.large && !g.key.startsWith('ref|') ? homeViews(g.entries) : null;
@@ -399,7 +399,7 @@ const frameTitle = (view) => (view === NO_VIEW || view === OTHER_VIEWS ? view : 
 // A group with homes puts its frames in the order of the first box of each frame in g.items.
 // Each frame keeps the order of its boxes in g.items. So a fixed box order (MODEL.md, «Layout file») also orders the frames.
 function placeGroup(g, limit, gapOf) {
-  const labelW = textWidth(g.label, FONT, true) + 20;
+  const labelW = textWidth(g.label, FONT) + 20;
   g.frames = [];
   if (!g.home) {
     const size = shelf(g.items, limit, GAP_X, GAP_Y, gapOf);
@@ -425,7 +425,7 @@ function placeGroup(g, limit, gapOf) {
   const room = Math.max(1, limit - (frames.length - 1) * GAP_X - frames.length * 2 * FRAME_PAD);
   const height = (areaOf(g.items) * FRAME_SLACK) / room;
   for (const f of frames) {
-    const titleW = textWidth(frameTitle(f.view), 11, true) + 16;
+    const titleW = textWidth(frameTitle(f.view), 11) + 16;
     const widest = Math.max(...f.items.map((it) => it.w + it.right));
     const fLimit = Math.max(widest, Math.min(limit - 2 * FRAME_PAD, areaOf(f.items) / height));
     const size = shelf(f.items, fLimit, GAP_X, GAP_Y, gapOf, minTop);
@@ -1040,7 +1040,7 @@ function legendCells(pid, lineKinds, boxKinds, y) {
         return {
           kind,
           role,
-          label: `<span style="font-family:monospace;">${glyph}</span>&nbsp;&nbsp;${escHtml(text)}`,
+          label: `${glyph}&nbsp;&nbsp;${escHtml(text)}`,
           w: textWidth(plainGlyph, FONT) + textWidth(text, FONT) + 40,
         };
       });
@@ -1055,7 +1055,7 @@ function legendCells(pid, lineKinds, boxKinds, y) {
     vertexXml({
       id: `${pid}~legend`,
       label: 'LEGEND',
-      style: 'rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#d1d5db;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=12;fontColor=#374151;container=1;collapsible=0;',
+      style: `rounded=0;html=1;whiteSpace=wrap;fillColor=${WHITE};strokeColor=${RULE};verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=12;fontColor=${INK};${FACE}container=1;collapsible=0;`,
       parent: '1',
       x: 0,
       y,
@@ -1064,7 +1064,7 @@ function legendCells(pid, lineKinds, boxKinds, y) {
       data: { role: 'legend' },
     }),
   ];
-  const textStyle = 'text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontSize=12;fontColor=#1f2937;strokeColor=none;fillColor=none;';
+  const textStyle = `text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontSize=12;fontColor=${INK};${FACE}strokeColor=none;fillColor=none;`;
   for (const [col, x, w] of [
     [left, 12, lw],
     [right, 12 + lw + 30, rw],
@@ -1108,12 +1108,12 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
   }
 
   const cells = [];
-  const titleW = textWidth(title, 20, true) + 20;
+  const titleW = textWidth(title, 20) + 20;
   cells.push(
     vertexXml({
       id: `${pid}~title`,
       label: escHtml(title),
-      style: 'text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#111827;strokeColor=none;fillColor=none;',
+      style: `text;html=1;whiteSpace=nowrap;align=left;verticalAlign=middle;fontSize=20;fontColor=${INK};${FACE}strokeColor=none;fillColor=none;`,
       parent: '1',
       x: 0,
       y: 0,
@@ -1139,12 +1139,12 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
     const layer = LAYERS[band.layer];
     const bandId = bandCellId(pid, band.layer);
     const bandLabel = band.groups.length ? layer.title : `${layer.title} · no types`;
-    soft.push({ x: 0, y: band.y, w: textWidth(bandLabel, 16, true) + 30, h: BAND_TITLE - 8 });
+    soft.push({ x: 0, y: band.y, w: textWidth(bandLabel, 16) + 30, h: BAND_TITLE - 8 });
     cells.push(
       vertexXml({
         id: bandId,
         label: bandLabel,
-        style: `rounded=0;html=1;whiteSpace=wrap;fillColor=${layer.fill};strokeColor=${layer.stroke};strokeWidth=2;fontColor=${layer.stroke};fontSize=16;fontStyle=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;container=1;collapsible=0;`,
+        style: `rounded=0;html=1;whiteSpace=wrap;fillColor=${layer.fill};strokeColor=${layer.stroke};strokeWidth=2;fontColor=${INK};fontSize=16;${FACE}verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;container=1;collapsible=0;`,
         parent: '1',
         x: 0,
         y: band.y,
@@ -1157,14 +1157,14 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
       // The group cell is the border of the group. Its label sits at the top left.
       // The border of an aggregate has long dark dashes (rules of classes.md of the repository).
       const border = g.aggregate
-        ? { ink: INK, line: `strokeColor=${INK};strokeWidth=2;dashed=1;dashPattern=12 6;`, data: { role: 'group', aggregate: g.aggregate } }
-        : { ink: layer.stroke, line: `strokeColor=${layer.stroke};strokeWidth=1;`, data: { role: 'group' } };
-      soft.push({ x: g.ax, y: g.ay, w: textWidth(g.label, FONT, true) + 20, h: 24 });
+        ? { line: `strokeColor=${INK};strokeWidth=2;dashed=1;dashPattern=12 6;`, data: { role: 'group', aggregate: g.aggregate } }
+        : { line: `strokeColor=${layer.stroke};strokeWidth=1;`, data: { role: 'group' } };
+      soft.push({ x: g.ax, y: g.ay, w: textWidth(g.label, FONT) + 20, h: 24 });
       cells.push(
         vertexXml({
           id: groupCellId(pid, g.key),
           label: escHtml(g.label),
-          style: `rounded=0;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontColor=${border.ink};${border.line}fillColor=none;`,
+          style: `rounded=0;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontColor=${INK};${FACE}${border.line}fillColor=none;`,
           parent: bandId,
           x: g.ax,
           y: g.ay - band.y,
@@ -1175,12 +1175,12 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
       );
       for (const f of g.frames) {
         const title = frameTitle(f.view);
-        soft.push({ x: f.ax, y: f.ay, w: textWidth(title, 11, true) + 20, h: 22 });
+        soft.push({ x: f.ax, y: f.ay, w: textWidth(title, 11) + 20, h: 22 });
         cells.push(
           vertexXml({
             id: `${groupCellId(pid, g.key)}~frame-${enc(f.view)}`,
             label: escHtml(title),
-            style: `rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fontSize=11;fontStyle=1;fontColor=${layer.stroke};strokeColor=${mix(layer.stroke, layer.fill, 0.4)};strokeWidth=1;fillColor=${mix(layer.fill, '#ffffff', 0.6)};`,
+            style: `rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fontSize=11;fontColor=${INK};${FACE}strokeColor=${mix(layer.stroke, layer.fill, 0.4)};strokeWidth=1;fillColor=${mix(layer.fill, WHITE, 0.6)};`,
             parent: bandId,
             x: f.ax,
             y: f.ay - band.y,
@@ -1198,8 +1198,8 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
         rects.set(t.id, rect);
         hard.push(rect);
         const style = isRef
-          ? `rounded=0;whiteSpace=wrap;html=1;fillColor=${REF_FILL};strokeColor=${REF_STROKE};fontColor=#111827;align=center;verticalAlign=middle;fontSize=12;`
-          : `rounded=0;whiteSpace=wrap;html=1;overflow=fill;verticalAlign=top;align=left;spacing=0;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=${layer.stroke};strokeWidth=1.5;${t.status === 'planned' ? 'dashed=1;' : ''}`;
+          ? `rounded=0;whiteSpace=wrap;html=1;fillColor=${REF_FILL};strokeColor=${REF_STROKE};fontColor=${INK};${FACE}align=center;verticalAlign=middle;fontSize=12;`
+          : `rounded=0;whiteSpace=wrap;html=1;overflow=fill;verticalAlign=top;align=left;spacing=0;fontSize=12;fontColor=${INK};${FACE}fillColor=${WHITE};strokeColor=${layer.stroke};strokeWidth=1.5;${t.status === 'planned' ? 'dashed=1;' : ''}`;
         const data = { role: isRef ? 'ref' : 'class', typeId: t.id, kind: t.kind, status: t.status, layer: t.layer };
         cells.push(vertexXml({ id: cellOf(t.id), label: it.box.label, style, parent: bandId, x: it.ax, y: it.ay - band.y, w: it.w, h: it.h, data }));
         if (it.box.tparams) {
@@ -1211,7 +1211,7 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
             vertexXml({
               id: `${pid}~tparams-${enc(t.id)}`,
               label: tp.label,
-              style: `rounded=0;html=1;whiteSpace=nowrap;dashed=1;fillColor=#ffffff;strokeColor=${layer.stroke};fontSize=11;fontColor=#111827;align=left;verticalAlign=top;spacingLeft=6;spacingTop=3;spacing=0;`,
+              style: `rounded=0;html=1;whiteSpace=nowrap;dashed=1;fillColor=${WHITE};strokeColor=${layer.stroke};fontSize=11;fontColor=${INK};${FACE}align=left;verticalAlign=top;spacingLeft=6;spacingTop=3;spacing=0;`,
               parent: cellOf(t.id),
               x: tx,
               y: ty,

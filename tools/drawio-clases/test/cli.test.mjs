@@ -253,7 +253,7 @@ test('S8: use lines recede into their own layer, and structure lines stay strong
     assert.equal(c.parent, 'all-classes~layer-use', c.id);
     assert.equal(c.styleMap.strokeWidth, '1', c.id);
     assert.equal(c.styleMap.fontSize, '10', c.id);
-    assert.notEqual(c.styleMap.strokeColor, '#1f2937', c.id);
+    assert.notEqual(c.styleMap.strokeColor, '#2B2522', c.id);
     assert.notEqual(c.styleMap.dashed, '1', c.id);
   }
   for (const c of structure) {

@@ -52,6 +52,8 @@
   // A canvas measures label text once the web fonts are ready.
   const meter = document.createElement('canvas').getContext('2d');
   const textW = (font, s) => { meter.font = font; return meter.measureText(s).width; };
+  // fontW gives the width of a text in the face of the page, Young Serif, at size px. A canvas has no tracking, so a caller adds it.
+  const fontW = (s, px, italic) => textW((italic ? 'italic ' : '') + px + "px 'Young Serif'", s);
 
   // ---------- geometry helpers ----------
   const rectOf = (id) => { const b = P.boxes[id]; return { x: b[0], y: b[1], w: b[2], h: b[3] }; };
@@ -94,12 +96,12 @@
 
   // ---------- render ----------
   function boxSVG(t, r) {
-    const m = boxModel(t, density, 0);
+    const m = boxModel(t, density, 0, fontW);
     const cls = 'box L' + t.layer + (t.status === 'planned' ? ' planned' : '') + (t.abstract ? ' abs' : '') + (t.added ? ' added' : '');
     const label = t.name + (m.st ? ', ' + m.st : '') + ', layer ' + t.layer + (t.added ? ', added by the scenario' : '');
     // The caps limit how much a name or a stereotype may grow at the middle level.
-    const nameW = textW((t.abstract ? 'italic ' : '') + "600 12px 'IBM Plex Sans'", t.name);
-    const stW = m.st ? textW("8px 'IBM Plex Mono'", m.st) + m.st.length * 0.64 : 1;
+    const nameW = fontW(t.name, 12, t.abstract);
+    const stW = m.st ? fontW(m.st, 8) + m.st.length * 0.64 : 1;
     const capN = Math.max(1, Math.min(1.5, (r.w - 14) / nameW)).toFixed(2);
     const capS = Math.max(1, Math.min(1.9, (r.w - 14) / stW)).toFixed(2);
     let s = '<g class="' + cls + '" data-id="' + esc(t.id) + '" tabindex="0" role="button" aria-label="' + esc(label) + '" transform="translate(' + r.x + ' ' + r.y + ')">';
@@ -155,7 +157,7 @@
       frames += '<rect class="L' + f.layer + ' ' + (f.kind === 'g' ? 'fr-g' : 'fr-v') + (f.zone ? ' fr-z' : '') + '" data-f="' + fi + '" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + f.h + '" rx="' + (f.kind === 'g' ? 8 : 6) + '"/>';
       const fs = f.kind === 'g' ? 10 : 9;
       const ttl = { kind: f.kind, x: f.x + 16, y: f.y + 14, fs, text: f.title, room: f.w - 28, cap: ((f.kind === 'g' ? 84 : 44) - 22) / fs };
-      ttl.tw = ttl.text.length * fs * 0.68;
+      ttl.tw = fontW(ttl.text, fs) + ttl.text.length * fs * 0.08;
       titles.push(ttl);
       // A tinted plate behind the title keeps lines from striking through it.
       const plate = '<g class="ttl ttl-' + f.kind + '"' + (f.kind === 'v' ? ' aria-hidden="true"' : '') + '><rect x="-5" y="-3" width="' + (ttl.tw + 10).toFixed(1) + '" height="' + (fs + 6) + '" rx="2"/><text y="' + (fs * 0.78).toFixed(1) + '">' + esc(f.title) + '</text></g>';
@@ -227,7 +229,7 @@
   // ---------- zone labels ----------
   // fillZones writes the count line of each zone and measures both label forms.
   // The long form adds the main stereotypes. With a highlight, it counts the lit types.
-  const NAME_FONT = "600 15px 'IBM Plex Sans'", COUNT_FONT = "12.5px 'IBM Plex Sans'";
+  const NAME_FONT = "15px 'Young Serif'", COUNT_FONT = "12.5px 'Young Serif'";
   function fillZones() {
     for (const z of zones) {
       const lit = hl ? z.types.filter((t) => hl.ids.has(t.id)).length : 0;
@@ -481,14 +483,14 @@
   // tabSVG draws the plain word that marks the role of a neighbor. It is not a stereotype, so it has no guillemets.
   // The tab sits on the top edge. When the template box would cover it, the tab moves to the bottom edge.
   function tabSVG(cls, text, t) {
-    const tw = text.length * 8 * 0.68 + 12, r = rectOf(t.id), tp = tpText(t);
-    const tpW = tp ? Math.ceil(tp.length * BOX.tpChar + 12) : 0;
+    const tw = fontW(text, 8) + text.length * 8 * 0.08 + 12, r = rectOf(t.id), tp = tpText(t);
+    const tpW = tp ? Math.ceil(fontW(tp, BOX.small) + 12) : 0;
     const y = tpW && r.w - tpW + 8 < 10 + tw + 6 ? r.h : 0;
     return '<g class="tab ' + cls + '" aria-hidden="true"><rect x="10" y="' + (y - 8) + '" width="' + tw.toFixed(1) + '" height="15" rx="3"/><text x="' + (10 + tw / 2).toFixed(1) + '" y="' + (y + 2.6) + '">' + text + '</text></g>';
   }
 
   function labelSVG(x, y, text, cls = '') {
-    const w = text.length * 5.4 + 8;
+    const w = fontW(text, 9) + 8;
     return '<g class="lb ' + cls + '"><rect x="' + (x - 4).toFixed(1) + '" y="' + (y - 9).toFixed(1) + '" width="' + w.toFixed(1) + '" height="13" rx="2"/><text x="' + x.toFixed(1) + '" y="' + (y + 0.5).toFixed(1) + '">' + esc(text) + '</text></g>';
   }
 
@@ -898,7 +900,7 @@
   const groupKey = (t) => t.layer + '|' + zoneOf(t);
   // markSVG draws the mark «edited» on the bottom edge of a box, at the right. The tabs of a choice sit at the top left.
   function markSVG(r) {
-    const text = 'edited', tw = text.length * 8 * 0.68 + 12;
+    const text = 'edited', tw = fontW(text, 8) + text.length * 8 * 0.08 + 12;
     return '<g class="mk" aria-hidden="true"><rect x="' + (r.w - 10 - tw).toFixed(1) + '" y="' + (r.h - 8) + '" width="' + tw.toFixed(1) + '" height="15" rx="3"/><text x="' + (r.w - 10 - tw / 2).toFixed(1) + '" y="' + (r.h + 2.6) + '">' + text + '</text></g>';
   }
   function applyScenario() {
@@ -1402,8 +1404,8 @@
   const markRepo = (r) => document.querySelectorAll('#repo button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.r === r)));
 
   // The fonts load before the first render, so the measured label widths are right.
-  const fonts = Promise.all(["600 15px 'IBM Plex Sans'", "12.5px 'IBM Plex Sans'", "600 12px 'IBM Plex Sans'", "italic 600 12px 'IBM Plex Sans'", "8px 'IBM Plex Mono'"]
-    .map((f) => document.fonts.load(f).catch(() => null)));
+  // The page has one face. Its italic is the oblique of the browser, so one load covers every text.
+  const fonts = document.fonts.load("12px 'Young Serif'").catch(() => null);
 
   // show draws one model with its positions: the model of the repository, or its copy with the boxes of the scenario scen.
   // It starts clean: no choice, no highlight, no search. id names a type to choose.

@@ -150,8 +150,8 @@ test('#12: export.mjs joins the groups that a wide scenario names into one sheet
 test('#18: the sheet joiner refuses a picture that Chromium left blank, white or in one plain color, so the export fails and writes no image', { skip }, async () => {
   const checker = await browser.page();
   const plain = (color) => checker.eval(`(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '${color}'; x.fillRect(0, 0, 600, 400); return c.toDataURL('image/png').split(',')[1]; })()`);
-  for (const color of ['#ffffff', '#f3f5f6']) {
-    const spec = { bg: '#f3f5f6', ink: '#17212a', rule: '#d3d9de', margin: 40, gap: 24, head: 56, maxRow: 4000, scale: 2, tiles: [{ layer: 4, label: 'Layer 4 · Test', w: 600, h: 400, data: await plain(color), name: 'infrastructure' }], ui: [] };
+  for (const color of ['#FFFFFF', '#F6F2EE']) {
+    const spec = { bg: '#F6F2EE', ink: '#2B2522', rule: '#DCCBBE', margin: 40, gap: 24, head: 56, maxRow: 4000, scale: 2, tiles: [{ layer: 4, label: 'Layer 4 · Test', w: 600, h: 400, data: await plain(color), name: 'infrastructure' }], ui: [] };
     await assert.rejects(checker.eval(`(${COMPOSE})(${JSON.stringify(spec)})`), /infrastructure.*blank/, color);
     await assert.rejects(checker.eval(`(${INSPECT})(${JSON.stringify([{ name: 'the window', data: spec.tiles[0].data }])})`), /the window.*blank/, color);
   }

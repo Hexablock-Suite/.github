@@ -115,7 +115,7 @@ export const COMPOSE = `async (spec) => {${BLANK}
   g.fillStyle = spec.bg;
   g.fillRect(0, 0, width, height);
   g.textBaseline = 'top';
-  g.font = '600 ' + 13 * scale + 'px "IBM Plex Mono", ui-monospace, monospace';
+  g.font = 13 * scale + 'px "Young Serif", Georgia, serif';
   g.lineWidth = scale;
   for (const m of marks) {
     if (m.label) {

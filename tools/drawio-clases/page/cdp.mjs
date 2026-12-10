@@ -138,7 +138,6 @@ export async function launch() {
           await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });
           await s('Emulation.setTouchEmulationEnabled', { enabled: mobile });
         },
-        async scheme(dark) { await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] }); },
         async go(url, ms = CALL_MS) {
           const w = waitEvent('Page.loadEventFired');
           await s('Page.navigate', { url }, ms);

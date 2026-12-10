@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// glyphs.mjs writes glyphs.json: the glyph widths of the font that the class names use.
+// glyphs.mjs writes glyphs.json: the glyph widths of Young Serif, the one face of the page and of the .drawio file.
 // The build reads that table, so it needs no browser.
 // This maintenance script loads the web font in a headless Chromium and measures each glyph.
 // Usage: node glyphs.mjs
@@ -7,12 +7,14 @@
 import { writeFileSync } from 'node:fs';
 import { launch } from './cdp.mjs';
 
-const FAMILY = 'IBM Plex Sans';
-const WEIGHT = 600;
+const FAMILY = 'Young Serif';
+// The face has one weight. It has no italic: the italic table holds the oblique that the browser makes, which keeps the upright widths.
+const WEIGHT = 400;
 // The boxes print names at 12px. The table holds the widths at that size.
 // The sum of the glyph widths and the kerning values of a name then equals the width that the browser measures.
 const SIZE = 12;
-const CHARS = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+// The printable ASCII characters, and the guillemets and the middle dot of the stereotypes and the labels.
+const CHARS = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('') + '«»·';
 
 const browser = await launch();
 try {
@@ -21,7 +23,7 @@ try {
   const table = await page.eval(`(async () => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,${WEIGHT};1,${WEIGHT}&display=block';
+    link.href = 'https://fonts.googleapis.com/css2?family=Young+Serif&display=block';
     document.head.append(link);
     await new Promise((r) => { link.onload = r; link.onerror = r; });
     const fonts = { normal: "${WEIGHT} ${SIZE}px '${FAMILY}'", italic: "italic ${WEIGHT} ${SIZE}px '${FAMILY}'" };
