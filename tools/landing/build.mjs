@@ -3,13 +3,15 @@
 // Usage: node build.mjs --app <hexablock-app checkout> --out <site root>
 // It writes <out>/index.html and the folder <out>/landing/ with the assets of the page:
 // the scrollcraft engine, the page script and styles, the color tokens, the Young Serif face and its license,
-// the brand art of profile/assets, and the screenshots that the page shows.
+// the brand art of profile/assets, the screenshots that the page shows, and lang.js with the copy of both languages.
+// The page holds the English texts of src/copy.mjs. lang.js swaps them for the Spanish texts when the reader picks Spanish.
 // The screenshots come from <app>/docs/web/screenshots/ at build time, so a new screenshot on main reaches the site.
 // The build replaces <out>/landing/ and <out>/index.html. It leaves every other file of <out> alone.
 // It needs no browser and no network. The same inputs always give the same bytes.
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COPY } from './src/copy.mjs';
 import { diagramTarget } from './src/redirect.mjs';
 
 const USAGE = 'usage: node build.mjs --app <dir> --out <dir>';
@@ -30,11 +32,11 @@ const REPO_KEYS = ['api', 'app'];
 const RAIL_SKIP = /^(?:home|game-hexa-[a-z]+)-desktop\.png$/;
 // The rail also leaves out these screens. On the web build they show only the notice that the web build has no accounts.
 const RAIL_EXCLUDE = ['account', 'leaderboard'];
-// The known screens come first, in this order, with their caption. A new screen follows, by name.
-const RAIL_KNOWN = {
-  map: ['World map', 'The world of each game on the figure of the board.'],
-  achievements: ['Achievements', 'Each achievement, in progress or completed.'],
-};
+// The known screens come first, in this order. Each has a title and a caption in src/copy.mjs, under screens.<name>.
+// A new screen follows, by name.
+const RAIL_KNOWN = ['map', 'achievements'];
+// The attributes that the page translates. Each one has its mark: data-i18n-<attribute>.
+const I18N_ATTRS = ['alt', 'aria-label', 'content'];
 
 class InputError extends Error {}
 
@@ -107,25 +109,47 @@ function tokensCss(tokens) {
   return lines.join('\n');
 }
 
-// railCards gives the markup of the desktop screens of the rail, and the names of their files.
+// railCards gives the markup of the desktop screens of the rail, the names of their files,
+// and the alt text of each screen in each language.
 function railCards(shots) {
   const key = (n) => n.replace(/-desktop\.png$/, '');
   const names = [...shots.keys()].filter((n) => n.endsWith('-desktop.png') && !RAIL_SKIP.test(n) && !RAIL_EXCLUDE.includes(key(n)));
-  const known = Object.keys(RAIL_KNOWN);
+  const known = RAIL_KNOWN;
   names.sort((a, b) => {
     const ia = known.indexOf(key(a));
     const ib = known.indexOf(key(b));
     return (ia === -1 ? known.length : ia) - (ib === -1 ? known.length : ib) || a.localeCompare(b);
   });
+  const alts = Object.fromEntries(Object.keys(COPY).map((lang) => [lang, {}]));
   const cards = names.map((n) => {
     const s = shots.get(n);
-    const [title, caption] = RAIL_KNOWN[key(n)] || [key(n).split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' '), ''];
+    const k = key(n);
+    const isKnown = known.includes(k);
+    // A new screen takes its title from its name, the same in each language.
+    const plain = k.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+    const altKey = `screens.${k}.alt`;
+    for (const [lang, texts] of Object.entries(COPY)) alts[lang][altKey] = texts['screens.alt'].replace('{title}', isKnown ? texts[`screens.${k}`] : plain);
+    const title = isKnown ? `<b data-i18n="screens.${k}"></b> <span data-i18n="screens.${k}.caption"></span>` : `<b>${esc(plain)}</b>`;
     return `        <figure class="hb-shot">
-          <div class="hb-shot__frame"><img src="landing/screens/${esc(n)}" width="${s.width}" height="${s.height}" loading="lazy" alt="${esc(title)} screen of the web build at a desktop size"></div>
-          <figcaption><b>${esc(title)}</b>${caption ? ` <span>${esc(caption)}</span>` : ''}</figcaption>
+          <div class="hb-shot__frame"><img src="landing/screens/${esc(n)}" width="${s.width}" height="${s.height}" loading="lazy" data-i18n-alt="${esc(altKey)}"></div>
+          <figcaption>${title}</figcaption>
         </figure>`;
   });
-  return { html: cards.join('\n'), used: names };
+  return { html: cards.join('\n'), used: names, alts };
+}
+
+// fillCopy writes the texts of one language into the marks of the page.
+// A text mark is an empty element with data-i18n="<key>". An attribute mark is data-i18n-<attribute>="<key>".
+function fillCopy(html, texts) {
+  const text = (k) => {
+    if (typeof texts[k] !== 'string') throw new Error(`the page names the key ${k}, which src/copy.mjs does not hold`);
+    return esc(texts[k]);
+  };
+  html = html.replace(/(<([a-z0-9]+)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>)(<\/\2>)/g, (_, open, tag, k, close) => open + text(k) + close);
+  for (const attr of I18N_ATTRS) {
+    html = html.replace(new RegExp(`\\sdata-i18n-${attr}="([^"]+)"`, 'g'), (m, k) => `${m} ${attr}="${text(k)}"`);
+  }
+  return html;
 }
 
 // redirectScript gives the inline script that sends an old address of the class page to diagram/.
@@ -149,11 +173,20 @@ function renderPage(template, shots) {
   for (const n of rail.used) used.add(n);
   const span = Math.max(1.6, 1 + 0.6 * rail.used.length).toFixed(1);
   html = html.replace('<!--rail-->', () => rail.html).replace('{{rail_span}}', span);
+  // The copy of the page: the texts of src/copy.mjs and the alt texts of the screens of the rail.
+  const copy = Object.fromEntries(Object.entries(COPY).map(([lang, texts]) => [lang, { ...texts, ...rail.alts[lang] }]));
+  html = fillCopy(html, copy[Object.keys(copy)[0]]);
   const anchors = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   html = html.replace('<!--redirect-->', () => redirectScript(anchors));
-  const left = /\{\{[a-z_]+\}\}|<!--(?:rail|redirect)-->|data-screen=/.exec(html);
+  const left = /\{\{[a-z_]+\}\}|<!--(?:rail|redirect)-->|data-screen=|data-i18n="[^"]*"[^>]*><\//.exec(html);
   if (left) throw new Error(`the template keeps an unfilled mark: ${left[0]}`);
-  return { html, used: [...used].sort() };
+  return { html, used: [...used].sort(), copy };
+}
+
+// langScript gives lang.js: the copy of both languages, then the script that shows one of them.
+function langScript(copy) {
+  const head = '// lang.js: build.mjs writes this file from src/copy.mjs and src/lang.js. Do not edit it.\n';
+  return head + `self.HB_COPY = ${JSON.stringify(copy)};\n` + readFileSync(path.join(HERE, 'src', 'lang.js'), 'utf8');
 }
 
 function build({ app, out }) {
@@ -168,6 +201,7 @@ function build({ app, out }) {
   for (const sub of ['fonts', 'art', 'screens']) mkdirSync(path.join(dir, sub), { recursive: true });
   for (const f of ['scrollcraft.js', 'scrollcraft.css']) copyFileSync(path.join(HERE, 'engine', f), path.join(dir, f));
   for (const f of ['page.css', 'page.js']) copyFileSync(path.join(HERE, 'src', f), path.join(dir, f));
+  writeFileSync(path.join(dir, 'lang.js'), langScript(page.copy));
   writeFileSync(path.join(dir, 'tokens.css'), tokensCss(tokens));
   for (const f of ['YoungSerif-Regular.ttf', 'OFL.txt']) copyFileSync(path.join(FONTS, f), path.join(dir, 'fonts', f));
   for (const f of ART_FILES) copyFileSync(path.join(ART, f), path.join(dir, 'art', f));

@@ -115,7 +115,7 @@ body {
   padding: 0.4rem 1.2rem;
   box-shadow: 0 4px 0 var(--hb-woodLight);
 }
-.hb-pill { min-height: 40px; font-size: 0.85rem; padding: 0.3rem 1rem; }
+.hb-pill { font-size: 0.85rem; padding: 0.3rem 1rem; }
 @media (hover: hover) and (pointer: fine) {
   .hb-sun:hover { box-shadow: 0 var(--hb-lip) 0 var(--hb-sunDeep), 0 10px 18px var(--hb-shadow-soft-color); }
   .hb-side:hover, .hb-pill:hover { border-color: var(--hb-woodLight); }
@@ -143,6 +143,7 @@ body {
 .hb-fill-hill { fill: var(--hb-hill); }
 .hb-fill-grass { fill: var(--hb-grass); }
 .hb-fill-shade { fill: var(--hb-grassShade); fill-opacity: 0.35; }
+.hb-fill-sky { fill: var(--hb-sky); }
 .hb-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; max-width: none; pointer-events: none; }
 .hb-hills--low { height: 38%; }
 
@@ -156,11 +157,60 @@ body {
   pointer-events: none;
 }
 .hb-bar > * { pointer-events: auto; }
+/* Once the page scrolls, a panel band backs the bar, so no text runs under the pills. page.js sets is-solid. */
+.hb-bar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--hb-panel);
+  box-shadow: 0 3px 0 var(--hb-trim), var(--hb-shadow-soft);
+  opacity: 0;
+  transition: opacity 180ms var(--hb-ease-out);
+}
+.hb-bar.is-solid { pointer-events: auto; }
+.hb-bar.is-solid::before { opacity: 1; }
 .hb-bar__nav { display: flex; gap: 0.6rem; margin-left: auto; }
-.hb-bar__mark { text-transform: none; letter-spacing: 0; font-size: 1rem; }
-@media (max-width: 760px) {
+.hb-bar__mark { flex: none; text-transform: none; letter-spacing: 0; font-size: 1rem; gap: 0.45rem; padding-left: 0.5rem; }
+.hb-bar__mark img { width: 1.75rem; height: 1.75rem; }
+
+/* The language selector: two options on one panel pill. The pressed option takes the sun. */
+.hb-lang {
+  display: inline-flex; gap: 2px; padding: 0;
+  background: var(--hb-panel);
+  border: 2px solid var(--hb-trim);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--hb-woodLight);
+}
+.hb-lang__opt {
+  appearance: none; border: 0; margin: 0; cursor: pointer;
+  min-width: 44px; min-height: 44px; padding: 0 0.6rem;
+  border-radius: 999px;
+  background: none;
+  color: var(--hb-woodDark);
+  font: inherit; font-size: 0.85rem; letter-spacing: 0.06em;
+}
+.hb-lang__opt[aria-pressed="true"] { background: var(--hb-sun); color: var(--hb-sunInk); }
+@media (hover: hover) and (pointer: fine) {
+  .hb-lang__opt[aria-pressed="false"]:hover { background: var(--hb-trim); }
+}
+/* The bar drops the section pills below 1200 px, where the Spanish labels no longer fit, and the classes pill on a phone. */
+@media (max-width: 1199px) {
   .hb-bar__nav { display: none; }
-  .hb-bar .hb-sun { margin-left: auto; }
+  .hb-bar__classes { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .hb-bar__classes { display: none; }
+  .hb-lang { margin-left: auto; }
+}
+@media (max-width: 340px) {
+  .hb-bar__mark { display: none; }
+}
+/* On a narrow phone the mark keeps its stone, and its name moves to the label of the link.
+   The longer Spanish label of the docs button then takes a smaller size, so the bar fits a 360 px screen. */
+@media (max-width: 480px) {
+  .hb-bar { gap: 0.5rem; }
+  .hb-bar__mark { padding: 0; width: 44px; }
+  .hb-bar__mark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hb-bar__docs { font-size: 0.8rem; padding: 0.35rem 0.85rem; letter-spacing: 0.03em; }
+  .hb-lang__opt { padding: 0 0.4rem; }
 }
 
 /* ------------------------------------------------------------ hero -- */
@@ -232,17 +282,20 @@ body {
 .hb-ribbon::before { left: -0.9rem; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
 .hb-ribbon::after { right: -0.9rem; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
 
+/* On a narrow screen the phone stands whole below the sign, on the grass, instead of behind it. */
 @media (max-width: 860px) {
-  .hb-hero__copy { justify-items: center; text-align: center; }
+  .hb-hero { display: flex; flex-direction: column; min-height: 100svh; padding-bottom: 3.5rem; }
+  .hb-hero__copy { order: 1; justify-items: center; text-align: center; width: 100%; }
   .hb-hero__sign .hb-actions { justify-content: center; }
+  .hb-tagline { font-size: clamp(1.3rem, 1rem + 1.6vw, 1.7rem); }
   .hb-hero__phone {
-    right: 50%; translate: 50% 0;
-    bottom: auto; top: calc(100svh - 17rem);
-    height: 30rem;
+    order: 2; position: relative; right: auto; bottom: auto;
+    align-self: center;
+    height: min(32rem, 72svh);
+    margin-top: 2.5rem;
   }
-  .hb-hero { min-height: max(100svh, 46rem); }
-  .hb-hero .hb-hills { height: 40%; }
-  .hb-grass { height: 15%; }
+  .hb-hero .hb-hills { height: 30%; }
+  .hb-grass { height: 9rem; }
 }
 
 /* ------------------------------------------------- the walk (peak) -- */
@@ -294,7 +347,7 @@ body {
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "head" "game" "phone" "path";
     row-gap: 0.8rem;
-    padding-top: calc(var(--hb-bar-h) + 0.4rem);
+    padding-top: calc(var(--hb-bar-h) + 0.9rem);
     justify-items: center;
   }
   .hb-walk__lede { display: none; }
@@ -307,7 +360,7 @@ body {
   .hb-game > * + * { margin-top: 0.35rem; }
   .hb-walk__phone { height: 100%; min-height: 12rem; align-self: stretch; }
   .hb-path { width: 100%; }
-  .hb-stop span { font-size: 0.68rem; padding: 0.1rem 0.4rem; }
+  .hb-stop span { font-size: 0.75rem; padding: 0.1rem 0.4rem; }
 }
 
 /* --------------------------------------------------------- screens -- */
@@ -348,7 +401,7 @@ body {
 .hb-built__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  grid-template-areas: "app engine" "api engine";
+  grid-template-areas: "app engine" "api note";
   gap: clamp(1.4rem, 3vw, 2.6rem);
   align-items: start;
 }
@@ -362,10 +415,11 @@ body {
   box-shadow: var(--hb-shadow-sign);
 }
 .hb-engine img { width: 100%; height: auto; }
-.hb-built__note { max-width: 40rem; justify-self: end; }
+.hb-built__note { grid-area: note; align-self: start; }
+/* The grass ends on the round crest of the hill, and the sky of the close shows behind it. */
+.hb-crest { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: clamp(3rem, 7vw, 6.5rem); max-width: none; pointer-events: none; }
 @media (max-width: 860px) {
-  .hb-built__grid { grid-template-columns: 1fr; grid-template-areas: "app" "engine" "api"; }
-  .hb-built__note { justify-self: stretch; }
+  .hb-built__grid { grid-template-columns: 1fr; grid-template-areas: "app" "engine" "api" "note"; }
 }
 
 /* ----------------------------------------------------------- close -- */
@@ -420,6 +474,6 @@ body {
 
 /* --------------------------------------------------- reduced motion -- */
 @media (prefers-reduced-motion: reduce) {
-  .hb-sun, .hb-side, .hb-pill, .hb-stop img { transition: none; }
+  .hb-sun, .hb-side, .hb-pill, .hb-stop img, .hb-bar::before { transition: none; }
   .hb-stop[aria-current="step"] img { transform: none; }
 }

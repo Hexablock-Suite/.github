@@ -6,6 +6,14 @@
   'use strict';
   ScrollCraft.mount(document.body);
 
+  // The bar takes its panel band once the page scrolls, so no text runs under the pills.
+  const bar = document.querySelector('.hb-bar');
+  if (bar) {
+    const band = () => bar.classList.toggle('is-solid', scrollY > 8);
+    addEventListener('scroll', band, { passive: true });
+    band();
+  }
+
   const act = document.getElementById('games');
   if (!act) return;
   const washes = [...act.querySelectorAll('[data-hb-wash]')];
