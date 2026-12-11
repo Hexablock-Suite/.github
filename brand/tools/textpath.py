@@ -6,7 +6,6 @@ so the brand fonts must be drawn as outlines. HarfBuzz shapes the text
 
 The brand face is Young Serif in its one weight, as in theme.ts of hexablock-app.
 It shapes with lining figures (lnum). Without them the face draws old-style figures.
-Unbounded and Archivo stay for avatar-previews/gen.py, which still draws the earlier look.
 
 Fonts come from brand/tools/fonts/ (run fetch_fonts.py once).
 Run with a Python that has the packages in requirements.txt.
@@ -22,10 +21,6 @@ from fontTools.ttLib import TTFont
 FONT_DIR = Path(__file__).resolve().parent / 'fonts'
 FONTS = {
     ('Young Serif', 400): FONT_DIR / 'YoungSerif-Regular.ttf',
-    ('Unbounded', 800): FONT_DIR / 'Unbounded-800.ttf',
-    ('Archivo', 400): FONT_DIR / 'Archivo-400.ttf',
-    ('Archivo', 500): FONT_DIR / 'Archivo-500.ttf',
-    ('Archivo', 600): FONT_DIR / 'Archivo-600.ttf',
 }
 # The OpenType features of each family. Young Serif adds lining figures.
 FEATURES = {'kern': True, 'liga': True}
