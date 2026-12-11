@@ -84,6 +84,7 @@ function head({ from, title, description, mermaid, theme }) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
     description ? `<meta name="description" content="${escapeAttr(description)}">` : '',
+    `<link rel="icon" href="${assets}game-lines.svg" type="image/svg+xml">`,
     `<link rel="preload" href="${assets}fonts/YoungSerif-Regular.ttf" as="font" type="font/ttf" crossorigin>`,
     `<link rel="stylesheet" href="${assets}site.css">`,
     "<script>document.documentElement.classList.replace('no-js', 'js');</script>",

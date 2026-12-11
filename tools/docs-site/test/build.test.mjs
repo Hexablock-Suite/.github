@@ -10,6 +10,8 @@ import { checkSite } from '../check-links.mjs';
 import { PNG, SECRETS, scratch, tinyApi, tinyApp, writeTree } from './fixture.mjs';
 
 const CLI = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'build.mjs');
+// The icon of the landing page. The docs pages show the same file.
+const ICON = path.join(path.dirname(CLI), '..', '..', 'profile', 'assets', 'game-lines.svg');
 
 // fixture writes both repositories and builds their site into <tmp>/site/docs.
 // The site folder also gets the stubs of the landing, the class diagram page and the D2 drawings.
@@ -117,6 +119,19 @@ test('the navigation reaches both repositories, the topic groups, the diagrams a
   assert.match(page, /<a href="layers\.html" aria-current="page">Layers<\/a>/);
   assert.match(page, /<a class="skip" href="#main">/);
   assert.match(read('hexablock-app/index.html'), /href="docs\/REVIEW-DEMO\.html">Review demo</);
+});
+
+test('every docs page names the icon of the landing page, and the build publishes that file', async (t) => {
+  const { out, read } = await fixture(t);
+  const pages = allFiles(out).filter((f) => f.endsWith('.html') && !f.includes('/views/'));
+  assert.equal(pages.length, 9);
+  for (const page of pages) {
+    const m = read(page).match(/<link rel="icon" href="([^"]+)" type="image\/svg\+xml">/);
+    assert.ok(m, `${page} names no icon`);
+    const file = path.join(out, path.posix.normalize(path.posix.join(path.posix.dirname(page), m[1])));
+    assert.ok(existsSync(file), `${page}: the build does not publish ${m[1]}`);
+    assert.deepEqual(readFileSync(file), readFileSync(ICON), `${page}: ${m[1]} is not the icon of the landing page`);
+  }
 });
 
 test('the link check passes on the built site except the README link that leaves the repository', async (t) => {

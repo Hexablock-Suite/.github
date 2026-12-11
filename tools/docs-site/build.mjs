@@ -15,6 +15,8 @@ import { diagramTheme, readTokens, tokenCss } from './lib/theme.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const FONTS = path.join(DIR, '..', 'drawio-clases', 'fonts');
+// The icon of the landing page. Each docs page names the same file as its icon.
+const ICON = path.join(DIR, '..', '..', 'profile', 'assets', 'game-lines.svg');
 const USAGE = 'usage: node build.mjs --repo <name>=<checkout> [--repo ...] --out <dir>';
 
 // statOf gives "file", "dir" or null for one repository path. It reads only the file system entry.
@@ -101,7 +103,8 @@ function writeFile(out, rel, data) {
 }
 
 // The files that the build writes from its own sources, not from a repository.
-const OWN_FILES = ['index.html', 'assets/site.css', 'assets/site.js', 'assets/mermaid.min.js', 'assets/fonts/YoungSerif-Regular.ttf', 'assets/fonts/OFL.txt'];
+const OWN_FILES = ['index.html', 'assets/site.css', 'assets/site.js', 'assets/mermaid.min.js', 'assets/fonts/YoungSerif-Regular.ttf', 'assets/fonts/OFL.txt',
+  'assets/game-lines.svg'];
 
 // claimFiles maps each site file to its one source. Two sources of one site file stop the build,
 // because the later write would replace the earlier one with no notice.
@@ -144,6 +147,7 @@ export async function build({ repos, out, tokensFile }) {
   const mermaidJs = path.join(path.dirname(createRequire(import.meta.url).resolve('mermaid/package.json')), 'dist', 'mermaid.min.js');
   writeFile(out, 'assets/mermaid.min.js', readFileSync(mermaidJs));
   for (const f of ['YoungSerif-Regular.ttf', 'OFL.txt']) writeFile(out, 'assets/fonts/' + f, readFileSync(path.join(FONTS, f)));
+  writeFile(out, 'assets/game-lines.svg', readFileSync(ICON));
   const sum = (k) => built.reduce((n, r) => n + (typeof r[k] === 'number' ? r[k] : r[k].length), 0);
   return { repositories: built.length, pages: sum('pages'), files, github: sum('github'), mermaid: sum('mermaid') };
 }
