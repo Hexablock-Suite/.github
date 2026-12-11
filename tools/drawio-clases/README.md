@@ -199,11 +199,12 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
   A frame is not a container: a box stays a child of its band.
 - Page 2 and the next pages show one part each, in the order of `parts`.
   A part page shows the types of its part in full.
-  It also shows each type of another part that one of its lines touches, as a grey reference box with the name only.
+  It also shows each type of another part that one of its lines touches, as a stone reference box with the name only.
   The eyebrow of that box names the page that details the type, for example `PAGE 2 · ENGINE`.
   The reference box of a type with the stereotype `aspect` also shows `«aspect»` on its own line, between the eyebrow and the name. No other reference box shows a stereotype.
   The page draws every line between the types it shows.
 - Each page has a legend. The legend lists only the line kinds and box kinds that the page draws.
+  The row of a planned line and the row of a reference box name their color `stone`, the `stoneSide` tone of the app. They said `grey` before the look of the app came in.
 
 ## Layout and lines
 
@@ -249,13 +250,13 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
 | implements | dashed line, hollow triangle, 2 px |
 | extends | solid line, hollow triangle, 2 px |
 | aggregation, composition | hollow or filled diamond at the holder, attribute and multiplicity near the far end, 2 px; a Decorator aggregation carries the role and the multiplicity instead, for example `decorate 1` |
-| planned line | the style and width of its kind in grey, and the word `planned` in the label |
+| planned line | the style and width of its kind in the stone tone `stoneSide`, and the word `planned` in the label; legend row `stone` |
 | group | thin border in the layer color, label at the top left |
 | aggregate frame | the group of one aggregate: dark border of 2 px with long dashes, the title of the config at the top left; legend row `aggregate` |
 | view frame | rounded panel in a light tint of the layer, title `view <name>` |
 
 Every line goes from class cell to class cell. Dashed lines stay reserved for implements.
-The light ink of a use line is darker than the grey of a planned line.
+The light ink of a use line is darker than the stone tone of a planned line.
 
 ## Look
 

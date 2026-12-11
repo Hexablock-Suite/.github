@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// The generator draws a planned line in this grey, stoneSide of theme.ts of hexablock-app.
+// The generator draws a planned line in this stone tone, stoneSide of theme.ts of hexablock-app.
 const PLANNED_STROKE = '#A99888';
 const LINE_KINDS = ['use', 'implements', 'extends', 'aggregation', 'composition'];
 // A planned class or interface that no view details shows this line instead of operations.

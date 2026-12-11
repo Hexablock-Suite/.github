@@ -170,8 +170,10 @@ These documents use this look:
 | The org profile banner, the engine figure and the four game cards (`profile/assets/`) | `brand/tools/profile-assets/gen.py` |
 | The README banner of `hexablock-app` and `hexablock-api` (`docs/assets/banner-light.svg` in each) | `profile-assets/gen.py --repo` |
 | The class diagrams and their PNG views | `tools/drawio-clases` |
+| The org avatar (`brand/avatar.svg`, `brand/avatar.png`): a wood hexagon with a sticker «H» on the scene | `brand/tools/avatar-previews/gen.py` |
+| The social previews of `hexablock-app` and `hexablock-api` (`brand/social/`): the scene with the logo, its ribbon and a wood sign with the repository name | `avatar-previews/gen.py` |
 
-TODO: the org avatar and the social previews of the two repositories do not follow this look yet. They need a follow-up.
+The generators do not publish the avatar and the social previews. A person uploads them by hand: the avatar in the settings of the organization, and each social preview in the settings of its repository.
 
 ## Colors
 Each color has its name in `theme.ts`. The scene keeps its colors when the phone is in dark mode, and each text sits on its own panel (`scenery.tsx`).
