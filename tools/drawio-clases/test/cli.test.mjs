@@ -166,6 +166,25 @@ test('S4: gen.mjs with no layout writes the bytes of the expected file', () => {
   assert.ok(readFileSync(out).equals(readFileSync(path.join(DIR, 'fixtures', 'mini.expected.drawio'))));
 });
 
+test('#28: the legend row of a planned line names the stone tone, not grey', () => {
+  const { out } = generate();
+  const pages = readPages(parseXml(readFileSync(out, 'utf8')));
+  // Every page of the mini model draws a planned line, so every legend has the row.
+  for (const page of pages) {
+    const rows = [...page.cells.values()].filter((c) => c.data.role === 'legend-line' && c.data.kind === 'planned');
+    assert.deepEqual(rows.map((c) => labelText(c.label)), ['stone  planned line: the label says planned'], page.name);
+  }
+});
+
+test('#28: the legend row of a reference box names the stone tone, not grey', () => {
+  const { out } = generate();
+  const pages = readPages(parseXml(readFileSync(out, 'utf8')));
+  const rows = pages.flatMap((page) => [...page.cells.values()].filter((c) => c.data.role === 'legend-box' && c.data.kind === 'ref'));
+  // The three part pages of the mini model draw reference boxes, so each legend has the row.
+  assert.equal(rows.length, 3);
+  for (const c of rows) assert.equal(labelText(c.label), '▒  stone box: a type that another page details');
+});
+
 test('previous behavior: merge.mjs --check and check.mjs keep their exit codes and the explicit config', () => {
   const m = run('merge.mjs', ['--check', 'fixtures/model-bad.json']);
   assert.equal(m.status, 1);

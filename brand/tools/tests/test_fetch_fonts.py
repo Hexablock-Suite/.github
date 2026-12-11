@@ -42,6 +42,13 @@ class FetchBrand(unittest.TestCase):
         self.assertIn('SHA-256', str(stop.exception.code))
         self.assertEqual(list(self.dir.iterdir()), [])
 
+    def test_the_script_fetches_only_young_serif_and_its_license(self):
+        # Each URL outside the google/fonts commit raises KeyError, so a fetch of another face fails.
+        answers = {fetch_fonts.GOOGLE_FONTS + 'Face-Regular.ttf': FONT, fetch_fonts.GOOGLE_FONTS + 'OFL.txt': LICENSE}
+        with mock.patch.object(fetch_fonts, 'get', side_effect=answers.__getitem__), redirect_stdout(io.StringIO()):
+            self.assertEqual(fetch_fonts.main(), 0)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ['Face-OFL.txt', 'Face-Regular.ttf'])
+
     def test_files_with_the_expected_sha256_are_written(self):
         answers = {fetch_fonts.GOOGLE_FONTS + 'Face-Regular.ttf': FONT, fetch_fonts.GOOGLE_FONTS + 'OFL.txt': LICENSE}
         self.fetch(answers.__getitem__)
