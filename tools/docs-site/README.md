@@ -100,6 +100,7 @@ The look follows `brand/DESIGN.md`: one light look on the warm panel, and Young 
   `src/site.css` holds no color literal, only those properties and `color-mix()` of two of them. A test checks this.
 - The four world tones show only in the mark of the site, one hexagon for each game.
 - The build copies `tools/drawio-clases/fonts/YoungSerif-Regular.ttf` and its `OFL.txt` into `assets/fonts/`.
+- The build copies `profile/assets/game-lines.svg`, the icon of the landing page, into `assets/`, and each page names it as its icon.
 - A phone gets the navigation in a drawer. Each page has a skip link and a visible keyboard focus.
 
 ## Link check
