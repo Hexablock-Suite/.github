@@ -1113,3 +1113,100 @@ test('app-look: views.mjs reads the layer of a zone and a muted note in the look
     }
   }
 });
+
+// #27: NestJS wires each adapter through a provider of @Module, so the module draws a use line labeled provides to it.
+const NEST_CLASSES = {
+  'src/clock.ts': 'export interface Clock {\n  now(): number;\n}\nexport const CLOCK = Symbol("Clock");\n',
+  'src/system-clock.ts': "import type { Clock } from './clock';\nexport class SystemClock implements Clock {\n  now(): number {\n    return 0;\n  }\n}\n",
+  'src/store.ts': 'export class Store {\n  constructor(readonly clock: unknown) {}\n}\nexport const STORE = Symbol("Store");\n',
+};
+
+test('#27: a module with one useClass provider and one useFactory provider gives the two provides lines', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      ...NEST_CLASSES,
+      'src/app.module.ts': [
+        "import { Module } from '@nestjs/common';",
+        "import { CLOCK } from './clock';",
+        "import { SystemClock } from './system-clock';",
+        "import { STORE, Store } from './store';",
+        '',
+        '@Module({',
+        '  providers: [',
+        '    { provide: CLOCK, useClass: SystemClock },',
+        '    { provide: STORE, inject: [CLOCK], useFactory: (clock: unknown) => new Store(clock) },',
+        '  ],',
+        '})',
+        'export class AppModule {}',
+        '',
+      ].join('\n'),
+    }),
+  );
+  assert.deepEqual(usesFrom(c, 'AppModule'), [
+    { to: 'Store', label: 'provides', viaAttr: false, multiplicity: null },
+    { to: 'SystemClock', label: 'provides', viaAttr: false, multiplicity: null },
+  ]);
+});
+
+test('#27: a bare class, useExisting, a class token and each class that a factory creates or returns are provided', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      ...NEST_CLASSES,
+      'src/logged.ts': 'export class Logged {\n  constructor(readonly inner: unknown) {}\n}\n',
+      'src/registry.ts': 'export class Registry {\n  static of(): Registry {\n    return new Registry();\n  }\n}\n',
+      'src/reader.ts': 'export class Reader {}\nexport const READER = Symbol("Reader");\n',
+      'src/app.module.ts': [
+        "import { Module as NestModule } from '@nestjs/common';",
+        "import { CLOCK } from './clock';",
+        "import { Logged } from './logged';",
+        "import { READER, Reader } from './reader';",
+        "import { Registry } from './registry';",
+        "import { STORE, Store } from './store';",
+        "import { SystemClock } from './system-clock';",
+        '',
+        'function registry(): Registry {',
+        '  return Registry.of();',
+        '}',
+        '',
+        '@NestModule({',
+        '  providers: [',
+        '    SystemClock,',
+        '    { provide: STORE, useFactory: () => new Logged(new Store(CLOCK)) },',
+        '    { provide: Reader, useFactory: () => ({}) },',
+        '    { provide: READER, useExisting: Reader },',
+        '    { provide: CLOCK, useFactory: (): Registry => registry() },',
+        '  ],',
+        '})',
+        'export class AppModule {}',
+        '',
+      ].join('\n'),
+    }),
+  );
+  assert.deepEqual(
+    usesFrom(c, 'AppModule').map((e) => [e.to, e.label]),
+    [['Logged', 'provides'], ['Reader', 'provides'], ['Registry', 'provides'], ['Store', 'provides'], ['SystemClock', 'provides']],
+  );
+});
+
+test('previous behavior: a decorator that is not Module of @nestjs/common draws no line', needsTypeScript, () => {
+  const c = extract(
+    miniRepo({
+      ...NEST_CLASSES,
+      'src/meta.ts': 'export function Module(meta: { providers: unknown[] }) {\n  return (target: unknown) => target;\n}\n',
+      'src/app.module.ts': [
+        "import { Injectable } from '@nestjs/common';",
+        "import { Module } from './meta';",
+        "import { SystemClock } from './system-clock';",
+        '',
+        '@Module({ providers: [SystemClock] })',
+        'export class LocalModule {}',
+        '',
+        '@Injectable({ providers: [SystemClock] })',
+        'export class Service {}',
+        '',
+      ].join('\n'),
+    }),
+  );
+  assert.deepEqual(usesFrom(c, 'LocalModule'), []);
+  assert.deepEqual(usesFrom(c, 'Service'), []);
+});
