@@ -34,6 +34,9 @@ import { fileURLToPath } from 'node:url';
 // Its use line carries the verb that the hand-drawn views write for a use with no attribute.
 const ALIAS_USE = 'uses';
 
+// A NestJS module provides the classes of its `providers`. Its use line to each one carries this verb.
+const PROVIDES = 'provides';
+
 // Collection types give the multiplicity `0..*` to the attribute that holds them.
 const COLLECTIONS = new Set([
   'Array',
@@ -319,7 +322,8 @@ export function extract(repoArg, { workingTree = false } = {}) {
     };
     const visit = (n) => {
       if (!n) return;
-      if (ts.isDecorator(n)) return; // Module metadata and injection tokens draw no line (rule 12).
+      // A decorator and its injection tokens draw no line here. Pass 2 reads the `providers` of `@Module` on its own (PROVIDES).
+      if (ts.isDecorator(n)) return;
       if (ts.isTypeQueryNode(n)) {
         // `typeof name` uses a model type that it names, but it calls no function, so the walk reads none.
         const names = (e) => (ts.isQualifiedName(e) ? [...names(e.left), e.right] : [e]);
@@ -528,6 +532,46 @@ export function extract(repoArg, { workingTree = false } = {}) {
     useIn(t.id, refsIn(fn.body), label);
   };
 
+  // A decorator `@Module(…)` whose name is the import `Module` of `@nestjs/common`, also under another local name.
+  const isNestModule = (dec) => {
+    const call = dec.expression;
+    if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) return false;
+    const spec = checker.getSymbolAtLocation(call.expression)?.declarations?.find(ts.isImportSpecifier);
+    const from = spec?.parent.parent.parent.moduleSpecifier;
+    return !!from && ts.isStringLiteral(from) && from.text === '@nestjs/common' && (spec.propertyName ?? spec.name).text === 'Module';
+  };
+
+  // The model classes that the `providers` of a `@Module` decorator provide, each once.
+  // A provider provides the class that it names bare, or that `provide`, `useClass` or `useExisting` names.
+  // A `useFactory` function provides each class that it creates with `new`, also inside a top-level function of the same file,
+  // and the class that its return type names. An injection token, an interface and a type alias name no class.
+  const providedBy = (dec) => {
+    const meta = objectLiteralOf(dec.expression.arguments[0]);
+    const providers = meta?.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === 'providers');
+    if (!providers || !ts.isArrayLiteralExpression(providers.initializer)) return [];
+    const isClass = (to) => {
+      const node = entries.get(to)?.node;
+      return !!node && ts.isClassDeclaration(node);
+    };
+    const classOf = (e) => (e && ts.isIdentifier(e) && isClass(targetOf(e)) ? [targetOf(e)] : []);
+    const out = [];
+    for (const el of providers.initializer.elements) {
+      if (ts.isIdentifier(el)) {
+        out.push(...classOf(el));
+        continue;
+      }
+      const provider = objectLiteralOf(el);
+      if (!provider) continue;
+      const value = (name) => provider.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === name)?.initializer;
+      for (const name of ['provide', 'useClass', 'useExisting']) out.push(...classOf(value(name)));
+      const factory = value('useFactory');
+      out.push(...refsIn(factory).filter((h) => h.isNew && isClass(h.id)).map((h) => h.id));
+      const fn = functionOf(factory);
+      if (fn?.type) out.push(...ids(refsIn(fn.type)).filter(isClass));
+    }
+    return [...new Set(out)];
+  };
+
   const readObjectMembers = (t, members) => {
     for (const m of members) {
       if (ts.isPropertySignature(m) || ts.isPropertyDeclaration(m)) {
@@ -629,6 +673,10 @@ export function extract(repoArg, { workingTree = false } = {}) {
           // A type argument of a heritage clause binds a template parameter: a use with «bind».
           for (const arg of h.typeArguments ?? []) useIn(id, refsIn(arg), '«bind»');
         }
+      }
+      // A class with `@Module` of `@nestjs/common` uses each class that one of its `providers` names or creates.
+      for (const dec of ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : []) {
+        if (isNestModule(dec)) useIn(id, providedBy(dec).map((to) => ({ id: to, isNew: false })), PROVIDES);
       }
       // A get accessor is an attribute. It is read-only when the class has no set accessor of the same name.
       // The members keep their source order.
