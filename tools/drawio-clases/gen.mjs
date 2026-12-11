@@ -40,7 +40,7 @@ function mix(a, b, t) {
   return `#${[0, 1, 2].map((k) => Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * t).toString(16).padStart(2, '0')).join('')}`;
 }
 // A use line recedes: it is thinner and lighter than a structure line, and its label is smaller.
-// Its color comes from INK, lighter, and it stays darker than the grey of a planned line.
+// Its color comes from INK, lighter, and it stays darker than the stone tone of a planned line.
 const USE_STROKE = mix(INK, WHITE, 0.35);
 const USE_WIDTH = 1;
 const USE_FONT = 10;
@@ -104,12 +104,12 @@ const LEGEND_LINES = {
   extends: ['——▷', 'extends: solid line, hollow triangle'],
   aggregation: ['◇——', 'aggregation: hollow diamond at the holder, one layer'],
   composition: ['◆——', 'composition: filled diamond at the holder, one layer'],
-  planned: ['grey', 'planned line: the label says planned'],
+  planned: ['stone', 'planned line: the label says planned'],
 };
 const LEGEND_BOXES = {
   code: ['▭', 'solid box: a type in the code'],
   planned: ['┅', 'dashed box: a planned type («planned», «Sprint N»)'],
-  ref: ['▒', 'grey box: a type that another page details'],
+  ref: ['▒', 'stone box: a type that another page details'],
   aggregate: ['╍', 'frame with long dark dashes: the boundary of one aggregate'],
   template: ['⌐', 'small dashed box: type parameters'],
   abstract: ['<i>A</i>', 'italic: abstract class or operation'],
