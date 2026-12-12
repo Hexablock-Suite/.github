@@ -245,7 +245,7 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
 | planned type | dashed border, `«planned»` and its `«Sprint N»` |
 | planned member | its `«Sprint N»`, or `«planned»`, before the member |
 | planned class with no operation | one italic line, `members not designed yet`, in the operation compartment; the tool does not invent members |
-| code class with no operation | the stereotype `«dataType»`: a type that only carries data; the `stereotypeFor` map of the config can name another one, such as `«module»` for a Nest module |
+| code class with no operation | the stereotype `«dataType»`: a type that only carries data; the `stereotypeFor` map of the config can name another one, such as `«module»` for a Nest module. A box `«module»` with operations is a file of functions, and the legend says so |
 | code interface with no operation | `«interface»` alone, never `«dataType»` on top |
 | code class with operations | the stereotypes from its view boxes; the `stereotypes` map of the config can add one, such as `«value object»` for a class that no view draws. `check.mjs` does not read this map, because a `stereotypeFor` mark says why a class has no operation (rule (i)) |
 | long member | wraps into parts; each next part starts with an indent |
