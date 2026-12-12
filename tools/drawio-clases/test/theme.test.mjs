@@ -1,11 +1,13 @@
 // These tests check that the style files of the tool use only the colors of theme.ts of hexablock-app.
 // theme-tokens.json holds a copy of those colors (README.md, «Look»). A test is not a style file.
+// The layer colors are the one exception: they follow the convention of the course. A test pins their values and their files.
 // views.mjs is not a style file either: it reads the colors of the product views, old and new.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LAYERS } from '../gen.mjs';
 
 const DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -15,6 +17,17 @@ const STYLE_FILES = [
   'page/src/scenario.js', 'page/src/use-cases.js', 'page/build.mjs', 'page/export.mjs', 'page/layout.mjs',
   'gen.mjs', 'render.mjs', 'check.mjs', 'd2.mjs', 'd2-site.mjs',
 ];
+
+// The colors of the four layers: the domain is yellow, the application is purple, and the two infrastructure layers are blue in two tones.
+// They are no token of theme.ts (decision of Hexablock-Suite/.github#28, 2026-12-11).
+const LAYER_COLORS = {
+  1: { fill: '#f9f4dc', stroke: '#b45309' },
+  2: { fill: '#efe7f8', stroke: '#7e22ce' },
+  3: { fill: '#e2ebf8', stroke: '#1d4ed8' },
+  4: { fill: '#cfdcf3', stroke: '#1e3a8a' },
+};
+// Only the two files that define the layers can hold those colors.
+const LAYER_FILES = ['gen.mjs', 'page/src/page.css'];
 
 // A hex color: #rgb, #rgba, #rrggbb or #rrggbbaa. An HTML entity such as &#123; is no color.
 const HEX = /(?<![&\w])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi;
@@ -82,8 +95,40 @@ test('S7: the check finds one stray color among tokens, in every spelling', () =
   assert.deepEqual(strays('#123 #abcd rgba(1, 2, 3, 0.5) #0f6f74ff', tokens), ['1: #123', '1: #abcd', '1: #0f6f74ff', '1: rgba(1, 2, 3, 0.5)']);
 });
 
-test('S7: every color of the style files is a token of theme.ts', () => {
+test('S7: every color of the style files is a token of theme.ts, except the layer colors in the two files that define them', () => {
   const tokens = tokenSet();
-  const found = STYLE_FILES.flatMap((f) => strays(readFileSync(path.join(DIR, f), 'utf8'), tokens).map((s) => `${f}:${s}`));
+  const withLayers = new Set([...tokens, ...Object.values(LAYER_COLORS).flatMap((c) => [c.fill, c.stroke])]);
+  const found = STYLE_FILES.flatMap((f) => strays(readFileSync(path.join(DIR, f), 'utf8'), LAYER_FILES.includes(f) ? withLayers : tokens).map((s) => `${f}:${s}`));
   assert.deepEqual(found, []);
+});
+
+// cssVar gives the color that page.css sets for one custom property of :root.
+function cssVar(name) {
+  const m = new RegExp(`${name}:\\s*(#[0-9a-f]+);`, 'i').exec(readFileSync(path.join(DIR, 'page/src/page.css'), 'utf8'));
+  assert.ok(m, `page.css sets no color for ${name}`);
+  return normalize(m[1]);
+}
+
+test('#28: each layer has the fill and the line color of the course, in the drawio export and in the page', () => {
+  for (const [layer, { fill, stroke }] of Object.entries(LAYER_COLORS)) {
+    assert.deepEqual([normalize(LAYERS[layer].fill), normalize(LAYERS[layer].stroke)], [fill, stroke], `gen.mjs, layer ${layer}`);
+    assert.deepEqual([cssVar(`--l${layer}`), cssVar(`--l${layer}-a`)], [fill, stroke], `page.css, layer ${layer}`);
+  }
+});
+
+// contrast gives the WCAG contrast ratio of two #rrggbb colors.
+function contrast(a, b) {
+  const luminance = (hex) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+test('#28: a ghost line has a contrast of 3:1 or more on the fill of each layer', () => {
+  for (const [layer, { fill }] of Object.entries(LAYER_COLORS)) {
+    const ratio = contrast(cssVar('--ghost'), fill);
+    assert.ok(ratio >= 3, `layer ${layer}: ${ratio.toFixed(2)}:1`);
+  }
 });

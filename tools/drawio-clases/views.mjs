@@ -18,11 +18,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Zone fills of the Clean layers (layers.md of each repository), in lower case.
-// The views take the washes of the world tones of the app (theme-tokens.json). Until every product view has them,
-// the parser also accepts the fills of the earlier look. Remove those once the product views change.
+// The first row holds the layer colors of the course, as gen.mjs draws them.
+// The second row holds the washes of the app look. The parser accepts them until every product view takes the first row.
 const LAYER_FILLS = {
-  '#ffd9bc': 1, '#c9eedd': 2, '#f7c3c7': 3, '#cbe4f8': 4,
   '#f9f4dc': 1, '#efe7f8': 2, '#e2ebf8': 3, '#cfdcf3': 4,
+  '#ffd9bc': 1, '#c9eedd': 2, '#f7c3c7': 3, '#cbe4f8': 4,
 };
 // A line end resolves to a box when it lies at most this far from the box bounds.
 const END_TOLERANCE = 16;

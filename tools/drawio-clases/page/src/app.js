@@ -173,7 +173,7 @@
     $('#tags').innerHTML = tags;
     bandTags = [...document.querySelectorAll('#tags .tag')].map((el, i) => ({ el, b: P.bands[i], h: el.offsetHeight, w: el.offsetWidth }));
     let lines = '';
-    // A ghost line joins two zones, or two folders. At the middle level it is background texture, not a line to follow.
+    // A ghost line joins two zones, or two folders. At the middle level it is thinner and lighter than the other lines.
     const folderKey = (id) => { const t = byId.get(id); return t.layer + '|' + zoneOf(t); };
     ghostCount = 0;
     for (const ln of P.lines) {

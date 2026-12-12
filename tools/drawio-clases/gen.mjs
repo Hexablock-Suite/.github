@@ -8,15 +8,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { nameWidth } from './page/text.mjs';
 
-// Every color is a token of theme.ts of hexablock-app (theme-tokens.json).
-// Each layer takes one world tone, in the order of the registry of the app: orange, green, pink, blue.
-// The tone draws the border. Its wash fills the band. A tone colors no text, so the text takes the ink.
+// Every color is a token of theme.ts of hexablock-app (theme-tokens.json), except the layer colors.
+// The layer colors follow the convention of the course: the domain is yellow, the application is purple,
+// and the two infrastructure layers are blue in two tones. test/theme.test.mjs pins them.
+// The stroke draws the border. The fill colors the band. The text takes the ink.
 // Each title gives the Clean name of the layer, then the name of its source folder.
-const LAYERS = {
-  4: { title: 'LAYER 4 · FRAMEWORKS AND DRIVERS / INFRASTRUCTURE', fill: '#CBE4F8', stroke: '#4C9BE0' },
-  3: { title: 'LAYER 3 · INTERFACE ADAPTERS / ADAPTERS', fill: '#F7C3C7', stroke: '#E8708A' },
-  2: { title: 'LAYER 2 · USE CASES / APPLICATION', fill: '#C9EEDD', stroke: '#36B587' },
-  1: { title: 'LAYER 1 · ENTITIES / DOMAIN', fill: '#FFD9BC', stroke: '#F57A2A' },
+export const LAYERS = {
+  4: { title: 'LAYER 4 · FRAMEWORKS AND DRIVERS / INFRASTRUCTURE', fill: '#CFDCF3', stroke: '#1E3A8A' },
+  3: { title: 'LAYER 3 · INTERFACE ADAPTERS / ADAPTERS', fill: '#E2EBF8', stroke: '#1D4ED8' },
+  2: { title: 'LAYER 2 · USE CASES / APPLICATION', fill: '#EFE7F8', stroke: '#7E22CE' },
+  1: { title: 'LAYER 1 · ENTITIES / DOMAIN', fill: '#F9F4DC', stroke: '#B45309' },
 };
 const LAYER_ORDER = [4, 3, 2, 1];
 
