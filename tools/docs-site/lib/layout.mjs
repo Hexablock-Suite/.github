@@ -86,6 +86,7 @@ function head({ from, title, description, mermaid, theme }) {
     description ? `<meta name="description" content="${escapeAttr(description)}">` : '',
     `<link rel="icon" href="${assets}game-lines.svg" type="image/svg+xml">`,
     `<link rel="preload" href="${assets}fonts/YoungSerif-Regular.ttf" as="font" type="font/ttf" crossorigin>`,
+    `<link rel="preload" href="${assets}fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>`,
     `<link rel="stylesheet" href="${assets}site.css">`,
     "<script>document.documentElement.classList.replace('no-js', 'js');</script>",
     mermaid ? `<script src="${assets}mermaid.min.js" defer></script>` : '',

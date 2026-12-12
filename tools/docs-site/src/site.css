@@ -1,4 +1,5 @@
-/* The look of the docs: one light look, the warm panel of the app, Young Serif for every text and a mono face for code.
+/* The look of the docs: one light look and the warm panel of the app. Young Serif sets the headings, the navigation and the buttons.
+   Source Sans 3 sets the long text, the one exception of brand/DESIGN.md (Typography). Code takes a mono face.
    Every color is a token of hexablock-app theme.ts, as a custom property from the rule above, or a mix of two tokens.
    A world tone shows only in the mark of the site, where the four hexagons are the four games. */
 
@@ -13,6 +14,7 @@
 :root {
   color-scheme: light;
   --font: "Young Serif", Georgia, "Times New Roman", serif;
+  --reading: "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Liberation Mono", Menlo, Consolas, monospace;
   --text: var(--ink);
   --muted: var(--ink-muted);
@@ -35,7 +37,7 @@
   --topbar: 60px;
   --sidebar: 288px;
   --toc: 232px;
-  --measure: 70ch;
+  --measure: 36rem;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 160ms;
   --base: 280ms;
@@ -294,8 +296,14 @@ main:focus { outline: none; }
 .toc-inline .toc-3 { padding-left: var(--space-lg); font-size: 0.9375rem; }
 
 /* Reading column */
+.prose, .page-foot { font-family: var(--reading); font-size: 1.125rem; line-height: 1.6; }
 .prose { max-width: 1040px; }
-.prose > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6, .toc-inline) { max-width: var(--measure); }
+.prose :is(h1, h2, h3, h4, h5, h6, th, button, summary), .prose .toc-inline, .prose .diagram { font-family: var(--font); }
+/* Young Serif has one weight and no italic, so an emphasis inside a heading keeps the face of the heading. */
+.prose :is(h1, h2, h3, h4, h5, h6, th) :is(strong, b, em, i) { font-weight: inherit; font-style: inherit; }
+.prose > :is(p, ul, ol, dl, blockquote, h2, h3, h4, h5, h6, .toc-inline) { max-width: var(--measure); }
+/* A title, and a picture alone in its paragraph, can be wider than the text. */
+.prose > h1, .prose > p:has(> img:only-child, > a:only-child > img) { max-width: 44.75rem; }
 .prose > :first-child { margin-top: 0; }
 
 .prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6, .home h1, .home h2, .home h3 {
@@ -318,13 +326,6 @@ main:focus { outline: none; }
 .prose li::marker { color: var(--muted); }
 .prose input[type="checkbox"] { accent-color: var(--grass-shade); margin-right: 0.4em; }
 
-.prose strong, .prose b {
-  font-weight: 400;
-  background: linear-gradient(transparent 62%, var(--mark) 0);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-.prose em, .prose i { font-style: normal; color: var(--wood-dark); }
 .prose del { color: var(--muted); }
 
 .prose hr { border: 0; border-top: 1px solid var(--rule); margin: var(--space-xxxl) 0; max-width: var(--measure); }
@@ -388,7 +389,7 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
   border-radius: var(--radius-sm);
   scrollbar-width: thin;
 }
-.prose table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
 .prose th, .prose td { padding: var(--space-sm) var(--space-md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
 .prose th { font-weight: 400; background: color-mix(in srgb, var(--panel-tan) 40%, var(--panel)); white-space: nowrap; }
 .prose tr:last-child td { border-bottom: 0; }
@@ -430,12 +431,14 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 .diagram-note { margin: 0 0 var(--space-md); text-align: left; color: var(--ribbon-deep); font-size: 0.9375rem; }
 
 /* Foot of a page */
-.page-foot { max-width: var(--measure); margin-top: var(--space-xxxl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-size: 0.875rem; color: var(--muted); }
+.page-foot { max-width: var(--measure); margin-top: var(--space-xxxl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-size: 1rem; color: var(--muted); }
+.page-foot p { margin: 0 0 var(--space-sm); }
 .page-foot a { color: var(--muted); }
 
 /* Docs home */
 .home { max-width: 1120px; }
 .home h1 { font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); margin: 0 0 var(--space-md); letter-spacing: -0.015em; }
+.lede, .repo-tagline, .more-links span { font-family: var(--reading); }
 .lede { max-width: 52ch; margin: 0 0 var(--space-xxxl); font-size: 1.25rem; line-height: 1.5; color: var(--muted); }
 .repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-xl); }
 .repo {

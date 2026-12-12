@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { tokenCss } from '../lib/theme.mjs';
 
 const DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const STYLE_FILES = ['src/site.css', 'src/site.js', 'lib/layout.mjs', 'lib/theme.mjs', 'lib/markdown.mjs', 'build.mjs'];
+const STYLE_FILES = ['src/site.css', 'src/site.js', 'lib/layout.mjs', 'lib/theme.mjs', 'lib/markdown.mjs', 'lib/fonts.mjs', 'build.mjs'];
 const LITERAL = /(?<![&\w])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])|rgba?\(\s*\d|hsla?\(\s*\d|oklch\(\s*\d/gi;
 
 test('the style files hold no color literal', () => {

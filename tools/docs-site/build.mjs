@@ -3,10 +3,10 @@
 // usage: node build.mjs --repo <name>=<checkout> [--repo ...] --out <dir>
 // The output folder must be absent or empty. The build reads nothing else of a checkout (S6), see lib/publish.mjs.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ATTR, TAG, decodeEntities, tagName } from './check-links.mjs';
+import { FONT_FILES, READING_CSS, packageDir } from './lib/fonts.mjs';
 import { rewriteHtml } from './lib/links.mjs';
 import { homeHtml, pageHtml } from './lib/layout.mjs';
 import { renderMarkdown, textOf } from './lib/markdown.mjs';
@@ -14,7 +14,6 @@ import { classify, inside, listPages, outPath } from './lib/publish.mjs';
 import { diagramTheme, readTokens, tokenCss } from './lib/theme.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const FONTS = path.join(DIR, '..', 'drawio-clases', 'fonts');
 // The icon of the landing page. Each docs page names the same file as its icon.
 const ICON = path.join(DIR, '..', '..', 'profile', 'assets', 'game-lines.svg');
 const USAGE = 'usage: node build.mjs --repo <name>=<checkout> [--repo ...] --out <dir>';
@@ -103,8 +102,8 @@ function writeFile(out, rel, data) {
 }
 
 // The files that the build writes from its own sources, not from a repository.
-const OWN_FILES = ['index.html', 'assets/site.css', 'assets/site.js', 'assets/mermaid.min.js', 'assets/fonts/YoungSerif-Regular.ttf', 'assets/fonts/OFL.txt',
-  'assets/game-lines.svg'];
+const OWN_FILES = ['index.html', 'assets/site.css', 'assets/site.js', 'assets/mermaid.min.js',
+  ...[...FONT_FILES.keys()].map((f) => 'assets/fonts/' + f), 'assets/game-lines.svg'];
 
 // claimFiles maps each site file to its one source. Two sources of one site file stop the build,
 // because the later write would replace the earlier one with no notice.
@@ -141,12 +140,11 @@ export async function build({ repos, out, tokensFile }) {
     }
   }
   writeFile(out, 'index.html', homeHtml({ repos: built }));
-  const css = tokenCss(tokens) + readFileSync(path.join(DIR, 'src', 'site.css'), 'utf8');
+  const css = tokenCss(tokens) + READING_CSS + readFileSync(path.join(DIR, 'src', 'site.css'), 'utf8');
   writeFile(out, 'assets/site.css', css);
   writeFile(out, 'assets/site.js', readFileSync(path.join(DIR, 'src', 'site.js')));
-  const mermaidJs = path.join(path.dirname(createRequire(import.meta.url).resolve('mermaid/package.json')), 'dist', 'mermaid.min.js');
-  writeFile(out, 'assets/mermaid.min.js', readFileSync(mermaidJs));
-  for (const f of ['YoungSerif-Regular.ttf', 'OFL.txt']) writeFile(out, 'assets/fonts/' + f, readFileSync(path.join(FONTS, f)));
+  writeFile(out, 'assets/mermaid.min.js', readFileSync(path.join(packageDir('mermaid'), 'dist', 'mermaid.min.js')));
+  for (const [f, source] of FONT_FILES) writeFile(out, 'assets/fonts/' + f, readFileSync(source));
   writeFile(out, 'assets/game-lines.svg', readFileSync(ICON));
   const sum = (k) => built.reduce((n, r) => n + (typeof r[k] === 'number' ? r[k] : r[k].length), 0);
   return { repositories: built.length, pages: sum('pages'), files, github: sum('github'), mermaid: sum('mermaid') };

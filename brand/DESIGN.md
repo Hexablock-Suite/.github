@@ -287,6 +287,8 @@ The white numbers on 64, 128, 256 and 1024 pass only the 3:1 floor of large text
 ## Typography
 **One face: Young Serif** (`FONT_FAMILY` and `display` in `theme.ts`). It has one weight, 400, and no italic. No style asks for bold or italic, because the system would fake them.
 
+**One exception: the long text of the docs site.** The pages of `/docs` (`tools/docs-site`) set their paragraphs, lists, table cells, quotes, short descriptions and search snippets in Source Sans 3 (variable, SIL Open Font License 1.1). Those pages are long, and their bold and italic carry meaning that Young Serif cannot draw. The headings, the brand, the navigation, the table headers, the buttons and the diagrams of the site stay in Young Serif 400, and code stays in a mono face. No other document takes this exception.
+
 - **Lining figures.** Every text takes `lining-nums`. Without them the face draws old-style figures that rise and drop from the line, so «8192» looks like another face.
 - **Tabular figures.** A number that changes in place, as a score, also takes `tabular-nums`, so it does not shake.
 - **Line height.** `lineFor(size)` = ceil(size × 1.412): the ascent and the descent of the face, 1046 and 366 units of its 1000. A shorter line cuts the top of the figures on iOS and on the web.
@@ -372,7 +374,7 @@ Depth comes from a lip and a soft shadow, as in the prototype.
 ## Do's and Don'ts
 - Do take every color from `theme.ts`. Don't add a color, a tint or a mix that `theme.ts` does not hold. A document may lay a token with alpha, such as shade, over another token.
 - Do keep one light look. Don't make a dark set: the app has none, and no reader need keeps one.
-- Do set every text in Young Serif 400 with lining figures. Don't ask for bold or italic.
+- Do set every text in Young Serif 400 with lining figures. Don't ask for bold or italic. The one exception is the long text of the docs site, in Source Sans 3 (see Typography).
 - Do keep text at 4.5:1 or more. Text of 24 px and more may go to 3:1.
 - Do use a tone as a line or a fill. Don't set small text in a tone: no tone reaches 3:1 on its wash.
 - Don't set inkMuted on the pink wash: it measures 4.10:1. Use ink there.

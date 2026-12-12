@@ -93,13 +93,16 @@ Other code blocks are plain text with no highlighter.
 
 ## Look
 
-The look follows `brand/DESIGN.md`: one light look on the warm panel, and Young Serif for every text. Code takes the mono face of the system.
+The look follows `brand/DESIGN.md`: one light look on the warm panel, and Young Serif for the headings, the navigation, the table headers, the buttons and the diagrams.
+The long text takes Source Sans 3, the one exception of the guide, because Young Serif has no bold and no italic. Code takes the mono face of the system.
 
 - The colors come from `tools/drawio-clases/theme-tokens.json`, the tokens of hexablock-app `theme.ts`.
   `lib/theme.mjs` writes them as custom properties at the top of `assets/site.css`, and gives mermaid its theme.
   `src/site.css` holds no color literal, only those properties and `color-mix()` of two of them. A test checks this.
 - The four world tones show only in the mark of the site, one hexagon for each game.
 - The build copies `tools/drawio-clases/fonts/YoungSerif-Regular.ttf` and its `OFL.txt` into `assets/fonts/`.
+- `lib/fonts.mjs` copies the latin and latin-ext files of Source Sans 3, upright and italic, and their license from the npm package into `assets/fonts/`.
+  This repository holds no file of that face.
 - The build copies `profile/assets/game-lines.svg`, the icon of the landing page, into `assets/`, and each page names it as its icon.
 - A phone gets the navigation in a drawer. Each page has a skip link and a visible keyboard focus.
 
@@ -129,12 +132,13 @@ node --test 'test/*.test.mjs'
 ```
 
 The tests build two tiny repositories in a temp folder. They cover the publish filter, the link rewriting,
-the Markdown rendering, the link check, the build and its command line, and the colors of the style files.
+the Markdown rendering, the link check, the build and its command line, the reading face, and the colors of the style files.
 
 ## Dependencies
 
 | Package | Version | Why |
 |---|---|---|
+| `@fontsource-variable/source-sans-3` | 5.3.2 | Holds the reading face, Source Sans 3 variable, under the SIL Open Font License 1.1. A web font gives the same reading on every machine; a system font does not. |
 | `marked` | 18.4.1 | Renders GitHub Markdown: tables, task lists, raw HTML. Node has no Markdown parser, and a parser of our own would miss cases of GitHub Markdown. |
 | `mermaid` | 12.4.1 | Draws the 128 mermaid blocks of both repositories in the browser. The site serves its `dist/mermaid.min.js`. |
 
