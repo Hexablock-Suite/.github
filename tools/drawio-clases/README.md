@@ -15,7 +15,7 @@ Each HexaBlock repository keeps its own files in `docs/architecture/`:
 | File | Content |
 |---|---|
 | `classes.drawio` | the diagram that `gen.mjs` writes |
-| `classes.config.json` | the config of `merge.mjs`: folders and views to layers and parts, patterns, stereotypes, aggregates |
+| `classes.config.json` | the config of `merge.mjs`: folders and views to layers and parts, patterns, stereotypes, aggregates, confirmed marks |
 | `classes.layout.json` | the layout file: the fixed order of groups and boxes (`MODEL.md`, «Layout file») |
 | `scenarios.json` | the extensibility scenarios: what one kind of change adds, implements and edits (`MODEL.md`, «Scenario file») |
 
@@ -105,7 +105,7 @@ The layout keeps order only, because a fixed position breaks when a new class ar
 - A collection attribute has the multiplicity `0..*`, never a bare `*`. When a view draws the same line with `1..*`, the model takes `1..*`. A view never widens `0..1` or `1`.
 - A type alias uses the types that it names. Its use line carries the label `uses`, the verb that the hand-drawn views write for a use with no attribute. A use line that a view draws with no text gets `uses` too. No use line has an empty label, except a line of a function component that no prop holds.
 - A NestJS module wires its adapters through the `providers` of `@Module`, so the module uses each class that it provides. Its use line carries the label `provides`. In `hexablock-api`, `AppModule` gets one such line to each adapter, use case and aspect that its providers create, for example `{ provide: CLOCK, useClass: SystemClock }` and `useFactory: (…) => new LoggingAspect(new RegisterUseCase(…), …)`. A factory provides each class that it creates with `new`, also inside a top-level function of the same file, and the class that its return type names. An injection token, an interface and a type alias name no class: `DatabaseModule` provides only the token `DATABASE`, so it gets no line. Earlier the tool read no decorator, and `AppModule` had no outgoing line.
-- `views.mjs` reads the class views. A box or a line that no code type or code use has becomes planned.
+- `views.mjs` reads the class views. A box or a line that no code type or code use has becomes planned, unless the key `confirmed` of the config names it (see «Commands»).
 
 `extract.mjs` also lists the calls of an operation, such as `request.username.read()`. A call draws no line. It only confirms a use line of a view: when a member calls an operation of the type and the code has no other use of it, the line is in the code and its label names the member.
 
@@ -137,6 +137,8 @@ node scenarios.mjs <scenarios.json> <model.json> <repo-root> <out-dir>
 For a diagram at `docs/architecture/classes.drawio`, that is the same file that `merge.mjs` reads.
 The map `stereotypes` of the config names the stereotype of a code class with operations. The merge report lists a name of `stereotypeFor` or `stereotypes` that matches no class of its kind under «Config stereotypes that do not apply».
 The list `aggregates` of the config names each aggregate: `{ "root": "User", "title": "Aggregate · User", "members": ["PasswordHash"] }`. The tool does not compute the members. A name that is no type, a member outside the layer or the part of its root, and a type in two aggregates are violations, so `merge.mjs` exits 1.
+The key `confirmed` of the config names the types and the lines that a view draws, that the code has and that the generator does not read (`MODEL.md`, «Confirmed marks»). Such a mark is in the code: a solid border, no word `planned`, and the group of the folder of its `file`.
+A `file` that does not exist, an empty `reason`, a second entry for one mark and an entry that matches no planned mark of the views are violations, so `merge.mjs` exits 1. `planned-report-<repo>.md` lists the confirmed marks with their reasons.
 `merge.mjs` prints one `warning:` line on stderr for each declaration of `app/` that no folder of the config holds and that is exported or that a view draws. A view box of its name stays a planned type, and the warning does not change the exit code.
 `gen.mjs` prints one `warning:` line on stderr for each page, group or type of the layout file that the model does not have, and exits 0.
 `pin.mjs` prints one `warning:` line on stderr for each box that sits outside its group, and exits 0.
@@ -148,9 +150,9 @@ The tools use Node built-ins only. The page builder in `page/` is the one except
 
 `mermaid.mjs` writes the model as Mermaid class diagrams in Markdown files. People and agents read them as text, and GitHub draws each diagram.
 
-- `README.md` is the index. It explains the arrows.
+- `README.md` is the index. It explains the arrows, and the planned marks when the model has one.
 - `view-<view id>.md` draws one class view: the types of the view, the ends of its lines and the lines that the view draws.
-- `part-<part id>.md` draws each type of one part once, with its members. One diagram holds one group of page 1: an aggregate, a source folder or the planned types. A line to a type of another diagram is in a list under the diagram.
+- `part-<part id>.md` draws each type of one part once, with its members. One diagram holds one group of page 1: an aggregate, a source folder or the planned types. The file names an aggregate only when the model has one. A line to a type of another diagram is in a list under the diagram.
 
 A diagram draws at most 24 types with their members. A larger view draws names only. A larger group has more than one diagram.
 A member keeps its text through the entity codes of Mermaid: `#lt;` draws `<`, `#123;` draws `{` and `#40;` draws `(`.
@@ -166,7 +168,7 @@ No test of this tool parses the output with Mermaid, because the tools use Node 
 
 `d2.mjs` writes each class view as one D2 file. GitHub shows a D2 file as text and does not draw it. The program `d2` draws it.
 
-- `README.md` is the index. It explains the containers, the rows and the lines.
+- `README.md` is the index. It explains the containers, the rows and the lines, and the planned marks when the model has one.
 - `view-<view id>.d2` draws one class view, with the members of each type. It names its layout engine, `elk`, so `d2 view-<view id>.d2 view-<view id>.svg` needs no option.
 
 D2 has no file for a part. A type that no view draws is in the Mermaid part files only.
@@ -185,7 +187,7 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
 - Page 1, «All classes», has a band for each layer: layer 4 at the top, layer 1 at the bottom, so every dependency points down.
   Each band title gives the Clean name of its layer, then the name of its source folder: `LAYER 1 · ENTITIES / DOMAIN`, `LAYER 2 · USE CASES / APPLICATION`, `LAYER 3 · INTERFACE ADAPTERS / ADAPTERS` and `LAYER 4 · FRAMEWORKS AND DRIVERS / INFRASTRUCTURE`.
   A band groups its types by part, then by source folder. A planned type sits in the group «<part> · planned».
-  A group has a thin border and its label at the top left.
+  A group is a soft fill with no border, and its label sits at the top left. Only an aggregate has a border.
 - The root and the members of an aggregate of the config sit in one group of their own, first in their part, in place of their folder groups. Its border has long dark dashes, and its label is the `title` of the aggregate. A reference box stays in the reference group of its part.
   A box shows once on a page, so leave a value that two aggregates hold out of both lists, and name it in the titles.
 - A group with 12 boxes or more is large. A large group, and a group alone in its band, takes the full width of the band.
@@ -204,6 +206,7 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
   The reference box of a type with the stereotype `aspect` also shows `«aspect»` on its own line, between the eyebrow and the name. No other reference box shows a stereotype.
   The page draws every line between the types it shows.
 - Each page has a legend. The legend lists only the line kinds and box kinds that the page draws.
+  So a page with no planned mark has no row about planned marks, and a page with no aggregate has no row about aggregates.
   The row of a planned line and the row of a reference box name their color `stone`, the `stoneSide` tone of the app. They said `grey` before the look of the app came in.
 
 ## Layout and lines
@@ -251,11 +254,13 @@ In the site workflow, a fault of the D2 step does not hold the page back: the pa
 | extends | solid line, hollow triangle, 2 px |
 | aggregation, composition | hollow or filled diamond at the holder, attribute and multiplicity near the far end, 2 px; a Decorator aggregation carries the role and the multiplicity instead, for example `decorate 1` |
 | planned line | the style and width of its kind in the stone tone `stoneSide`, and the word `planned` in the label; legend row `stone` |
-| group | thin border in the layer color, label at the top left |
+| group | soft fill of the layer with no border, label at the top left (see «Colors») |
+| reference box | gray face and solid gray border, the eyebrow and the name |
 | aggregate frame | the group of one aggregate: dark border of 2 px with long dashes, the title of the config at the top left; legend row `aggregate` |
-| view frame | rounded panel in a light tint of the layer, title `view <name>` |
+| view frame | rounded panel in a soft fill of the layer with no border, title `view <name>` |
 
 Every line goes from class cell to class cell. Dashed lines stay reserved for implements.
+A dashed rectangle is a type parameter box, a planned type or the frame of an aggregate, and nothing else.
 The light ink of a use line is darker than the stone tone of a planned line.
 
 ## Look
@@ -288,12 +293,21 @@ To take a new `theme.ts`:
 | 4 Frameworks and drivers / Infrastructure | dark blue | `#1E3A8A` | `#CFDCF3` |
 
 The layer colors follow the convention of the course: the domain is yellow, the application is purple and the infrastructure is blue. Layers 3 and 4 are both infrastructure, so they take two tones of blue.
-They are no tokens of `theme.ts`. They replaced the four world tones of the app on 2026-12-11 (Hexablock-Suite/.github#28).
+A folder frame and a view frame have no border, in the page and in the `.drawio` file. The step between two fills shows them:
+
+| Layer | Folder | View frame |
+|---|---|---|
+| 1, 2 and 3 | the band with 10 % of the border color: darker than the band | the band with 70 % of white: lighter than the folder |
+| 4 | the band with 50 % of white: lighter than the band | the band with 90 % of white: lighter than the folder |
+
+The band of layer 4 is the darkest one, and a ghost line keeps 3:1 on a folder too. So a darker folder has no room there.
+`softFills()` of `gen.mjs` and `--fg` and `--fv` of `page.css` hold the same mixes. A test keeps each step at 1.12:1 or more, so the frames read on a projector.
+The layer colors are no tokens of `theme.ts`. They replaced the four world tones of the app on 2026-12-11 (Hexablock-Suite/.github#28).
 A layer color draws no text. The text takes the ink `#2B2522` (10.9:1 or more on a band fill) on the panel `#F6F2EE` or on white.
-Quiet text takes `inkMuted` `#6A5D57` (5.7:1 on the panel). On a band fill the page mixes it from the ink and the fill, 78 to 22, so it keeps 6:1 or more.
+Quiet text takes `inkMuted` `#6A5D57` (5.7:1 on the panel). On a band fill the page mixes it from the ink and the fill, 78 to 22, so it keeps 6:1 or more. On the label plate of a zone, which has the fill of a folder, the mix is 84 to 16 for the same floor.
 The chosen class, the links and the marks of a scenario take `ribbonDeep` `#B03A24`, with white text on it (6:1).
 The rules take `panelTan` and `stoneTop`. A planned line and a reference box take `stoneSide`; the reference box has the face and the ink of a locked tile of the app.
-Ghost lines take `hill` `#5C7A93`: from 3.26:1 on the fill of layer 4 to 4.08:1 on the fill of layer 1. A test keeps them at 3:1 or more on each fill.
+Ghost lines take `hill` `#5C7A93`: from 3.26:1 on the fill of layer 4 to 4.08:1 on the fill of layer 1. A test keeps them at 3:1 or more on each fill, the folders and the view frames included.
 
 What the page fades keeps a floor, so the diagram still reads on a projector:
 
@@ -337,7 +351,7 @@ It knows the layer colors of the section «Colors» and the washes of the app lo
 | `ref` | a reference box | `typeId`, `kind`, `status`, `layer` |
 | `tparams` | the type parameter box, a child of its class | `typeId` |
 | `band` | a layer band | `layer` |
-| `group` | the border and label of a group | `aggregate`, the root id, only on the group of an aggregate |
+| `group` | the fill and label of a group, or the border and label of an aggregate | `aggregate`, the root id, only on the group of an aggregate |
 | `frame` | the frame of one view inside a large group | `view` |
 | `legend`, `legend-line`, `legend-box` | the legend and its rows | `kind` on a row |
 
@@ -364,6 +378,7 @@ The id of each cell comes from the page id and the type ids or the edge key.
 `fixtures/mini.model.json` is a small model with all four layers, three parts and every edge kind.
 `fixtures/broken.drawio` breaks rule 3, rule 9 and check (h) on purpose: `check.mjs` must fail on it.
 `fixtures/mini.expected.drawio` holds the bytes that `gen.mjs` writes for `fixtures/mini.model.json` with no layout file.
+After a change of the look, write it again with `node gen.mjs fixtures/mini.model.json fixtures/mini.expected.drawio` and read its diff.
 
 ```sh
 node check.mjs fixtures/broken.drawio fixtures/mini.model.json   # exit 1
@@ -413,7 +428,7 @@ node scenarios.mjs fixtures/mini-repo/docs/architecture/scenarios.json fixtures/
 `node --test 'test/*.test.mjs'` in `tools/drawio-clases/` runs the tests of `test/`. They use Node built-ins only and need no install step.
 Give the pattern: a plain `node --test` there also finds the tests of `page/`, and these need `npm ci` in `page/` first.
 `node --test` in `tools/drawio-clases/page/` runs the tests of the page builder, after `npm ci` there.
-The tests of `page/test/zoom.test.mjs`, `page/test/sheet.test.mjs` and `page/test/glyphs.test.mjs` and the image tests of `page/test/export.test.mjs` drive a headless Chromium. They skip on a machine with no Chromium.
+The tests of `page/test/frames.test.mjs`, `page/test/zoom.test.mjs`, `page/test/sheet.test.mjs` and `page/test/glyphs.test.mjs` and the image tests of `page/test/export.test.mjs` drive a headless Chromium. They skip on a machine with no Chromium.
 One test of `test/d2.test.mjs` draws the D2 output with the program `d2`. It runs when `D2_BIN` names the program, and skips on a machine with no `D2_BIN`.
 The workflow `.github/workflows/drawio-clases.yml` runs them on each pull request and push that touches the tool. It installs `d2` first and sets `D2_BIN`.
 
@@ -438,7 +453,7 @@ node export.mjs <site> <images>
 - It reads the repositories from the repository switch of `<site>/index.html`, and the scenarios of each one from `<site>/<repo>.scenarios.json`.
 - It serves `<site>` on `127.0.0.1` at a free port, because `fetch` does not read `file://` addresses.
 - It opens each scenario at its address `#<repo key>~<scenario id>` in a headless Chromium, through `page/cdp.mjs`, with a throwaway profile in the system temp directory. It finds the browser as `render.mjs` does.
-- The image shows the scenario as the page shows it: the dimmed groups, the lit extension points, the dashed added boxes and the `edited` marks.
+- The image shows the scenario as the page shows it: the dimmed groups, the lit extension points, the added boxes with their `new` marks and the `edited` marks.
   It keeps the side panel with the scenario title and the edited files, and the open legend. It hides the tool bar, the zoom buttons and the legend lines about a choice or a highlight.
 - The view fits the groups that the scenario touches: the groups of its extension points, its added boxes, its edited files and its unchanged types.
 - The window starts at 1440 by 900 CSS pixels. When the fit zoom is under 0.5, the class names do not read, so the window grows, up to twice that size.
@@ -522,7 +537,9 @@ It names the source, lists the views of the use case whose name starts with `seq
 Each type is a button that chooses it. Clearing the choice shows the flow again, and clearing the highlight shows the scenario again or closes the panel.
 An `aggregation` draws a hollow diamond at its `from` type, and a `composition` a filled one. The label sits near the other end.
 The legend lists a line kind only when the loaded model has an edge of that kind.
-Each class with a file links to its line on GitHub, at the commit of the model.
+It speaks of planned marks only when the model has one, and it says «root of the aggregate» only when the model has aggregates. Else the diamond of a composition is «at the whole».
+The page draws no reference box: each type shows once, in its folder.
+Each class with a file links to its line on GitHub, at the commit of the model. A confirmed type has no line, so its link opens the file.
 «Focus» draws only the lit types, in rows, at a size that shows their members (see «Focus» below).
 
 The builder lives in `page/`. It has its own `package.json`, so the scripts above keep zero dependencies.
@@ -577,8 +594,9 @@ A scenario of `scenarios.json` (section «Scenarios» above) shows on the same m
 - With a scenario, the page draws a copy of the model with the added boxes. `page/src/scenario.js` makes that copy for the build and for the page, so the line indexes of both agree.
 - Each group that holds an `unchanged` type fades. A box that the scenario names keeps its ink, also in a group that fades.
 - Each extension point lights, with the thick border of the highlight menu.
-- Each added box shows dashed in the focal color, in the group of its file. Its line to the type that it implements or extends has the same color.
-- Each box of an edited file carries the mark `edited` on its bottom edge.
+- Each added box has a solid border in the focal color and the mark `new` on its bottom edge. It sits in the group of its file.
+  Its line to the type that it implements or extends has the same color, and keeps the dashes and the arrowhead of its kind.
+- Each box of an edited file carries the mark `edited` on its bottom edge. An added box carries `new` only.
 - The side panel shows the scenario: a link to its `source`, each edited file with its `change` line and the types in it, then the added boxes, the extension points and the unchanged types.
   An edited file with no type in the model shows too, with a note. A click on a type chooses it. When the choice ends, the panel shows the scenario again.
 - The address names the scenario after a `~`: `#app~fifth-variant`, or `#app-GameEngine~fifth-variant` with a chosen class. A link opens it. «No scenario» takes the scenario out of the address.
@@ -591,7 +609,7 @@ A scenario of `scenarios.json` (section «Scenarios» above) shows on the same m
 - A folder with 48 types or more is zoned. The two real models give the value: App `domain/engine` holds 105 types, and the next largest folders hold 40 (API `adapters/http`) and 34 (App `application`).
   In a zoned folder each view frame is a zone, with a corridor of 144 units to the next zone. A type with no view goes to the zone `in no view`.
   The router pays for each step inside a zone or a folder that a line does not join, so the lines take the corridors.
-- The frame of a zone is a plate with a solid border, so the reader sees where the zone ends. A plain view frame stays a faint dashed hint.
+- The frame of a zone is a plate with the fill of a view frame, so the reader sees where the zone ends. No frame has a border or a dash, and each one keeps its fill at every zoom level (see «Colors»).
 - At the far zoom level, the lines between two zones of one zoned folder hide. The zone labels say what each zone holds.
   Those lines show at the middle and near levels, for the chosen class, and for a pattern highlight.
 - At the middle level, a line between two zones or two folders is a ghost line: thin, and lighter than the other lines.

@@ -73,6 +73,21 @@ test('a view file draws the types of the view, the ends of its lines and its lin
   assert.ok(!lines.some((l) => l.startsWith('"Phase": ')));
 });
 
+// PLANNED_NOTE is the line of the index that explains the planned marks.
+const PLANNED_NOTE = '- «planned» or «Sprint N» marks a type or a member that only a class view draws. A planned line says `planned` in its label.';
+
+test('S5: the index explains «planned» only when the model has a planned mark', () => {
+  const noted = (types, edges) => trimmed(read(exported(modelFile(types, edges)), 'README.md')).includes(PLANNED_NOTE);
+  const op = { vis: '+', name: 'run', typeParams: [], params: [], ret: 'void', abstract: false, static: false };
+  assert.equal(noted([type('A'), type('B')], [edge('A', 'B', 'use', 'run()')]), false);
+  assert.equal(noted([type('A', { status: 'planned', file: null })]), true);
+  assert.equal(noted([type('A', { ops: [{ ...op, planned: true, sprint: null }] })]), true);
+  assert.equal(noted([type('A'), type('B')], [edge('A', 'B', 'use', 'run()', { status: 'planned' })]), true);
+  // No other text of an output with no planned mark has the word.
+  const out = exported(modelFile([type('A', { views: ['v'], ops: [op] })]));
+  for (const name of readdirSync(out)) assert.equal(/planned/i.test(read(out, name)), false, name);
+});
+
 test('a container holds the types of one layer, and the outer layer comes first', () => {
   const lines = viewLines([type('Inner'), type('Outer', { layer: 3 })]);
   const outer = lines.indexOf('layer_3: "Layer 3: Interface adapters" {');

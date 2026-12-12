@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cmpList, contextOf, edgeLabel, groupOf, isUndesigned, runCommand } from './gen.mjs';
 import { UNDESIGNED } from './check.mjs';
-import { LAYER_ORDER, LAYER_TITLES, clean, exportCommand, marksOf, planMark, plainIds, plural, typeParamsText, viewContent, viewIdsOf } from './textout.mjs';
+import { LAYER_ORDER, LAYER_TITLES, clean, exportCommand, hasPlanned, marksOf, planMark, plainIds, plural, typeParamsText, viewContent, viewIdsOf } from './textout.mjs';
 
 const USAGE = 'usage: node mermaid.mjs <model.json> <out-dir> [--check]';
 // The first line of each generated file. The export removes only a stale file that starts with it.
@@ -155,7 +155,9 @@ function partFile(part, ctx, ids) {
     '# Part ' + part.title + ' of ' + model.repo,
     'This file draws each type of the part ' +
       code(part.id) +
-      ' once, with its members. One diagram holds the types of one group: an aggregate, or a source folder. A group with more than ' +
+      ' once, with its members. One diagram holds the types of one group: ' +
+      (model.aggregates?.length ? 'an aggregate, or a source folder' : 'a source folder') +
+      '. A group with more than ' +
       MAX_BOXES +
       ' types has more than one diagram.',
   ];
@@ -210,7 +212,7 @@ function indexFile(model, views, parts) {
       '- ' + code('A ..|> B') + ' is implements, and ' + code('A --|> B') + ' is extends.',
       '- ' + code('A o-- B') + ' is an aggregation and ' + code('A *-- B') + ' is a composition. The diamond is at the holder ' + code('A') + '.',
       '- A member in italics is abstract. An underlined member is static.',
-      '- «planned» or «Sprint N» marks a type or a member that only a class view draws. A planned line says ' + code('planned') + ' in its label.',
+      ...(hasPlanned(model) ? ['- «planned» or «Sprint N» marks a type or a member that only a class view draws. A planned line says ' + code('planned') + ' in its label.'] : []),
     ].join('\n'),
     '## Views',
     'A view file draws what one class view draws.',

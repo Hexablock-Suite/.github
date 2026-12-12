@@ -7,12 +7,13 @@
 // The first form runs extract.mjs and views.mjs on <repo-root>.
 // It writes <out-dir>/<repo>.model.json in the shape of MODEL.md.
 // It also writes <out-dir>/planned-report-<repo>.md with the planned types, the planned members,
-// the unresolved view lines and the view types without a layer.
+// the marks that the config confirms, the unresolved view lines and the view types without a layer.
 // The default config is <repo-root>/docs/architecture/classes.config.json. It maps folders and views to layers and parts.
 // The first form prints one `warning:` line on stderr for each exported or drawn declaration of app/ that no folder
 // of the config holds. A view box of its name stays a planned type, and the warning does not change the exit code.
+// A wrong entry of the config key «confirmed» is a violation (MODEL.md, «Confirmed marks»).
 // The second form checks one model against the six invariants of MODEL.md.
-// It prints each violation on one line and exits 1 when it finds one.
+// Both forms print each violation on one line and exit 1 when they find one.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -149,6 +150,14 @@ export function placeFile(folders, file) {
   return folders.filter((f) => file.startsWith(f.path)).sort((a, b) => b.path.length - a.path.length)[0] ?? null;
 }
 
+// existsIn tells if a repository-relative path names a file inside the repository root.
+export function existsIn(root, file) {
+  const base = path.resolve(root);
+  const rel = path.relative(base, path.resolve(base, file));
+  if (rel === '' || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) return false;
+  return fs.statSync(path.join(base, rel), { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
 const HERITAGE = new Set(['implements', 'extends']);
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const majority = (values) => {
@@ -160,8 +169,10 @@ const majority = (values) => {
 };
 
 // Build the model of one repository from its code, its views and its config.
-export function merge(code, views, cfg) {
-  const notes = { unparsed: [], diamonds: [], kinds: [], heritageUses: [], unplaced: [], dangling: [], ambiguous: [], lollipops: [], stale: [], staleIgnored: [], renames: [], noOps: [], stereotypeIgnored: [], warnings: [] };
+// fileExists tells if the repository has a file. It checks the files of the config key «confirmed».
+// violations lists the wrong entries of that key. checkModel() gives the other violations.
+export function merge(code, views, cfg, fileExists = () => true) {
+  const notes = { unparsed: [], diamonds: [], kinds: [], heritageUses: [], unplaced: [], dangling: [], ambiguous: [], lollipops: [], stale: [], staleIgnored: [], renames: [], noOps: [], stereotypeIgnored: [], confirmed: [], warnings: [] };
   const partIds = cfg.parts.map((p) => p.id);
   const partOfView = (view) => {
     if (view in cfg.views) return cfg.views[view];
@@ -245,6 +256,40 @@ export function merge(code, views, cfg) {
   const occurrences = (name, memberName) =>
     detailed(name).flatMap(({ view, box }) => [...box.attrs, ...box.ops].filter((m) => m.name === memberName).map((m) => `${view}.html:${m.line}`));
 
+  // Confirmed marks: the config names a box or a line of a view that the code has and that extract.mjs does not read.
+  // A good entry turns the planned mark into a mark of the code. A wrong entry is a violation and changes no mark.
+  const violations = [];
+  const confirmedEntries = (list, word, keyOf, problemOf = () => null) => {
+    const entries = new Map();
+    for (const item of list ?? []) {
+      const key = keyOf(item);
+      const say = (text) => violations.push(`confirmed ${word} ${key}: ${text}`);
+      if (entries.has(key)) {
+        say('the config lists it twice');
+        entries.get(key).good = false;
+        continue;
+      }
+      const problems = [problemOf(item), typeof item.reason === 'string' && item.reason.trim() ? null : 'the reason is empty'].filter(Boolean);
+      problems.forEach(say);
+      entries.set(key, { ...item, good: !problems.length, used: false, say });
+    }
+    return entries;
+  };
+  const fileProblem = ({ file }) => {
+    if (typeof file !== 'string' || !fileExists(file)) return `the file "${file}" does not exist in the repository`;
+    const normal = path.posix.normalize(file);
+    if (normal !== file) return `write the file "${file}" as "${normal}"`;
+    return placeFile(cfg.folders, file) ? null : `no folder of the config holds the file "${file}"`;
+  };
+  const lineKey = (from, to, kind) => `${from} -> ${to} (${kind})`;
+  const confirmedTypes = confirmedEntries(cfg.confirmed?.types, 'type', (t) => t.name, fileProblem);
+  const confirmedLines = confirmedEntries(cfg.confirmed?.lines, 'line', (l) => lineKey(l.from, l.to, l.kind));
+  // confirms marks the entry of a planned mark as used, and tells if the entry is good.
+  const confirms = (entry) => {
+    if (entry) entry.used = true;
+    return !!entry?.good;
+  };
+
   // Code types: the exported ones, plus a local type, a const object or a component that a view draws.
   const types = [];
   for (const t of code.types) {
@@ -307,9 +352,12 @@ export function merge(code, views, cfg) {
   for (const [name, list] of drawn) {
     if (codeTypeNames.has(name)) continue;
     const full = list.filter((d) => !d.box.ref && !d.box.chip);
-    const stereotypes = stereotypesOf(name);
+    // The file of a confirmed type gives its layer and its part, as for any code type.
+    const entry = confirmedTypes.get(name);
+    const place = confirms(entry) ? placeFile(cfg.folders, entry.file) : null;
+    const stereotypes = stereotypesOf(name).filter((s) => !(place && s === 'planned'));
     const layers = list.map((d) => d.box.layer).filter((l) => l != null);
-    const layer = majority(layers);
+    const layer = place ? place.layer : majority(layers);
     if (lollipopOnly.has(name)) notes.lollipops.push(`${name} (${viewsOf(name).join(', ')}): only a lollipop draws it`);
     if (layer === null) {
       notes.unplaced.push(`${name} (${viewsOf(name).join(', ')}): no box sits in a layer zone`);
@@ -318,7 +366,7 @@ export function merge(code, views, cfg) {
     if (new Set(layers).size > 1) notes.unplaced.push(`${name}: the views put it in layers ${[...new Set(layers)].join(', ')}; the model uses layer ${layer}`);
     const fitting = cfg.parts.filter((p) => p.layers.includes(layer)).map((p) => p.id);
     const fromViews = list.map((d) => partOfView(d.view)).filter((p) => p && fitting.includes(p));
-    const part = majority(fromViews) ?? fitting[0];
+    const part = place ? place.part : (majority(fromViews) ?? fitting[0]);
     const kindFrom = (st) =>
       st.some((s) => /\binterface\b|\bport\b/i.test(s)) || lollipopOnly.has(name) ? 'interface' : st.some((s) => /union/i.test(s)) ? 'union' : st.some((s) => /^enum/i.test(s)) ? 'enum' : 'class';
     const type = {
@@ -326,12 +374,12 @@ export function merge(code, views, cfg) {
       name,
       kind: kindFrom(stereotypes),
       abstract: list.some((d) => d.box.abstract),
-      status: 'planned',
-      sprint: list.map((d) => d.box.sprint).find(Boolean) ?? null,
+      status: place ? 'code' : 'planned',
+      sprint: place ? null : (list.map((d) => d.box.sprint).find(Boolean) ?? null),
       stereotypes,
       layer,
       part,
-      file: null,
+      file: place ? entry.file : null,
       line: null,
       typeParams: full.map((d) => d.box.typeParams).find((tp) => tp.length) ?? [],
       attrs: [],
@@ -352,13 +400,15 @@ export function merge(code, views, cfg) {
         seen.add(m.name);
         const { planned, ...plain } = memberOf(m, view);
         // A member of a planned type keeps only its own «Sprint N» when it differs from the type.
-        if (plain.sprint === type.sprint || plain.sprint === null) delete plain.sprint;
+        // A member of a confirmed type is in the code, so it has no mark.
+        if (place || plain.sprint === type.sprint || plain.sprint === null) delete plain.sprint;
         else plain.planned = true;
         type[m.member === 'op' ? 'ops' : 'attrs'].push(plain);
       }
     }
     types.push(type);
   }
+  for (const entry of confirmedTypes.values()) if (!entry.used) entry.say('no view draws this planned type');
 
   // Resolve a view name to one type id.
   const idsByName = new Map();
@@ -524,6 +574,16 @@ export function merge(code, views, cfg) {
     if (d) edge.label = use.asArgumentOf[d.to];
   }
 
+  // A confirmed line is in the code. An entry names the ends by the name or by the id of a type.
+  for (const e of edges) {
+    if (e.status !== 'planned') continue;
+    const entry = confirmedLines.get(lineKey(byId.get(e.from).name, byId.get(e.to).name, e.kind)) ?? confirmedLines.get(lineKey(e.from, e.to, e.kind));
+    if (confirms(entry)) e.status = 'code';
+  }
+  for (const entry of confirmedLines.values()) if (!entry.used) entry.say('no view draws this planned line');
+  const applied = (entries) => [...entries].filter(([, entry]) => entry.used && entry.good).map(([mark, { file = '', reason }]) => ({ mark, file, reason }));
+  notes.confirmed = [...applied(confirmedTypes), ...applied(confirmedLines)];
+
   // A use line has a label (MODEL.md, «Edge»). A line with none, such as a view line with no text, gets the verb `uses`.
   // A use of a component keeps its empty label: no prop of the component holds the type.
   for (const e of edges) if (e.kind === 'use' && !e.label && byId.get(e.from).kind !== 'component') e.label = 'uses';
@@ -595,7 +655,7 @@ export function merge(code, views, cfg) {
     ...(aggregates.length ? { aggregates } : {}),
   };
   const unresolved = views.flatMap((v) => v.unresolved);
-  return { model, notes, unresolved };
+  return { model, notes, unresolved, violations };
 }
 
 // Turn a parsed view member into a model member with its planned mark.
@@ -690,11 +750,17 @@ export function report(model, notes, unresolved) {
   L.push('A code class with no operation. It carries «dataType», or the stereotype that the `stereotypeFor` map of the config names. An interface with no operation keeps «interface» alone, so this list leaves it out.', '');
   if (!notes.noOps.length) L.push('None.');
   else L.push('| Type | Kind | Layer | Part | Stereotype | File |', '|---|---|---|---|---|---|');
-  for (const { type: t, mark } of notes.noOps) L.push(`| ${t.id} | ${t.kind} | ${t.layer} | ${t.part} | «${mark}» | ${t.file}:${t.line} |`);
+  for (const { type: t, mark } of notes.noOps) L.push(`| ${t.id} | ${t.kind} | ${t.layer} | ${t.part} | «${mark}» | ${t.file}${t.line === null ? '' : `:${t.line}`} |`);
   L.push('', `## Stale view members (${notes.stale.length})`, '');
   L.push('A view member without «Sprint N» whose role a code member already plays. The model drops it. The `staleMembers` list of the config names each code equivalent.', '');
   L.push('| Type | View member | Code equivalent | View file and line |', '|---|---|---|---|');
   for (const s of notes.stale) L.push(`| ${s.type} | \`${mdCell(s.member)}\` | ${s.equivalent.map((e) => `\`${mdCell(e)}\``).join(', ')} | ${s.where.join(', ')} |`);
+  if (notes.confirmed.length) {
+    L.push('', `## Confirmed by the config (${notes.confirmed.length})`, '');
+    L.push('A box or a line of a view that the code has and that the generator does not read. The `confirmed` key of the config names each one, so it has no planned mark.', '');
+    L.push('| Type or line | File | Reason |', '|---|---|---|');
+    for (const c of notes.confirmed) L.push(`| ${mdCell(c.mark)} | ${c.file} | ${mdCell(c.reason)} |`);
+  }
   L.push('', `## Possible renames (${notes.renames.length})`, '');
   L.push('A code type that a planned type may rename. Nothing merges; the parent decides.', '');
   if (!notes.renames.length) L.push('None.');
@@ -746,7 +812,7 @@ function main(argv) {
   const { cfgPath, cfg } = readConfig(repoArg, cfgArg);
   const code = extract(repoArg, { workingTree });
   if (code.repo !== cfg.repo) throw new Error(`config ${cfgPath} is for ${cfg.repo}, the repository is ${code.repo}`);
-  const { model, notes, unresolved } = merge(code, parseViews(repoArg), cfg);
+  const { model, notes, unresolved, violations: confirmedViolations } = merge(code, parseViews(repoArg), cfg, (file) => existsIn(repoArg, file));
   for (const w of notes.warnings) console.error(`warning: ${w}`);
   const md = report(model, notes, unresolved);
   // The view of a planned member serves the report only; the model keeps the MODEL.md fields.
@@ -755,7 +821,7 @@ function main(argv) {
   const modelPath = path.join(outDir, `${model.repo}.model.json`);
   fs.writeFileSync(modelPath, JSON.stringify(model, null, 2) + '\n');
   fs.writeFileSync(path.join(outDir, `planned-report-${model.repo}.md`), md);
-  const violations = checkModel(model);
+  const violations = [...confirmedViolations, ...checkModel(model)];
   for (const v of violations) console.log(v);
   const status = (s) => model.types.filter((t) => t.status === s).length;
   console.log(

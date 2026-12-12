@@ -359,14 +359,14 @@ test('S2a: a line between two zones carries the flag zx, and the layout draws no
   assert.equal(/id="sums"|class="sum\b|sw-sum/.test(page), false, 'the page still draws a summary line');
 });
 
-test('S2a: the page marks the frame of a zone, so the reader sees where each zone ends', () => {
+test('S2a, S1: the page marks the frame of a zone with a soft fill and no border, so the reader sees where each zone ends', () => {
   const page = readFileSync(path.join(build([writeJson('zoned-frame.model.json', zonedModel())]).out, 'index.html'), 'utf8');
-  // app.js gives the class fr-z to the frame of a zone, and page.css gives that class a fill and a solid border.
+  // app.js gives the class fr-z to the frame of a zone. page.css gives a zone the fill of a view frame, with no stroke.
   assert.match(page, /f\.zone \? ' fr-z' : ''/);
-  const rule = page.match(/\.fr-z \{[^}]*\}/);
-  assert.ok(rule, 'page.css has no rule for a zone frame');
+  const rule = page.match(/\.fr-v \{[^}]*\}/);
+  assert.ok(rule, 'page.css has no rule for a view frame');
   assert.match(rule[0], /fill: (?!none)/);
-  assert.match(rule[0], /stroke-dasharray: none/);
+  assert.equal(/\.fr-[gvz][^{]*\{[^}]*stroke/.test(page), false, 'a frame has a stroke');
 });
 
 test('S2b: the implements lines into one interface end at one point, so they share one trunk', () => {

@@ -327,8 +327,8 @@ test('S5: a scenario has the control too, and its focus draws the types that it 
   assert.deepEqual(Object.values(s.opacity), [1, 1, 1, 1]);
   inWidth(s, 'square-rules');
   const marks = `(() => { const b = (id) => document.querySelector('#boxes [data-id="' + id + '"]'), sw = (id) => parseFloat(getComputedStyle(b(id).querySelector('.bx')).strokeWidth);
-    return { edited: !!b('WebServer').querySelector('.mk'), point: sw('Rules') > sw('WebServer') + 1, added: getComputedStyle(b('SquareRules').querySelector('.bx')).strokeDasharray !== 'none' }; })()`;
-  assert.deepEqual(await page.eval(marks), { edited: true, point: true, added: true });
+    return { edited: !!b('WebServer').querySelector('.mk'), point: sw('Rules') > sw('WebServer') + 1, added: b('SquareRules').querySelector('.mk').textContent }; })()`;
+  assert.deepEqual(await page.eval(marks), { edited: true, point: true, added: 'new' });
   await click('#hl-focus');
   await settle();
   assert.deepEqual(await state(), before);

@@ -286,7 +286,7 @@ test('#7: the scenario selector lists the scenarios of the loaded repository and
   }
 });
 
-test('#7: with a scenario, the groups of the unchanged types dim, the extension points light, each added box is dashed in its group with its line, and the boxes of edited files carry the mark', { skip }, async () => {
+test('#7: with a scenario, the groups of the unchanged types dim, the extension points light, each added box sits in its group with its line and the mark «new», and the boxes of edited files carry the mark «edited»', { skip }, async () => {
   await open();
   const today = await page.eval(SCENARIO_STATE);
   await pick('square-rules');
@@ -299,10 +299,10 @@ test('#7: with a scenario, the groups of the unchanged types dim, the extension 
     assert.equal(s.boxes[id].op, 1, id);
     assert.ok(s.boxes[id].sw > today.boxes[id].sw + 1, `${id} does not light: ${s.boxes[id].sw}`);
   }
-  // SquareRules is new: a dashed box in the group of its file, with its extends line to BaseRules.
+  // SquareRules is new: a solid box in the group of its file, with its extends line to BaseRules.
   const sq = s.boxes.SquareRules;
   assert.ok(sq, 'no box SquareRules');
-  assert.notEqual(sq.dash, 'none');
+  assert.equal(sq.dash, 'none');
   assert.ok(inside(sq.r, s.groups.find((g) => g.title === 'domain/rules').r), `SquareRules ${sq.r} is outside domain/rules`);
   const edges = JSON.parse(readFileSync(MINI, 'utf8')).edges.length;
   const line = s.lines[edges];
@@ -310,8 +310,8 @@ test('#7: with a scenario, the groups of the unchanged types dim, the extension 
   assert.equal(line.op, 1);
   assert.ok(near(line.start, sq.r), `the line starts at ${line.start}`);
   assert.ok(near(line.tip, s.boxes.BaseRules.r), `the line ends at ${line.tip}`);
-  // web-server.ts is the edited file. WebServer sits in it.
-  assert.deepEqual(Object.entries(s.boxes).filter(([, b]) => b.marks.length).map(([id, b]) => [id, b.marks]), [['WebServer', ['edited']]]);
+  // web-server.ts is the edited file. WebServer sits in it. SquareRules is new.
+  assert.deepEqual(Object.entries(s.boxes).filter(([, b]) => b.marks.length).map(([id, b]) => [id, b.marks]), [['WebServer', ['edited']], ['SquareRules', ['new']]]);
   assert.deepEqual(Object.entries(today.boxes).filter(([, b]) => b.marks.length), []);
 });
 
@@ -355,7 +355,7 @@ test('#7: the address names the scenario, so a link opens it', { skip }, async (
   await page.sleep(400);
   const s = await page.eval(SCENARIO_STATE);
   assert.equal(s.value, 'file-store');
-  assert.notEqual(s.boxes.FileStore.dash, 'none');
+  assert.deepEqual(s.boxes.FileStore.marks, ['new']);
   // A link can name a chosen class and a scenario together.
   await page.go('about:blank');
   await page.go(base + '#mini-FileStore~file-store');

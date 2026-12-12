@@ -8,8 +8,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { absBoxes, edgePolyline, labelText, parseXml, readPages } from '../check.mjs';
-import { textWidth } from '../gen.mjs';
+import { softFills, textWidth } from '../gen.mjs';
 import { merge } from '../merge.mjs';
+import { withoutPlanned } from './tiny-model.mjs';
 
 const DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MINI = path.join(DIR, 'fixtures', 'mini.model.json');
@@ -555,6 +556,54 @@ test('api#362: check.mjs fails when the legend omits the aggregate frame', () =>
   const r = run('check.mjs', [broken, modelFile]);
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /draws aggregate boxes but the legend omits them/);
+});
+
+test('S1, S2: no group of the .drawio file has a border, except the long dark dashes of an aggregate, and no view frame has one', () => {
+  // The aggregate model has folder groups, planned groups, reference groups and one aggregate. The large model has view frames.
+  const files = [aggregateModel().out, generateBig().out];
+  const seen = { group: 0, aggregate: 0, frame: 0 };
+  for (const file of files) {
+    for (const page of readPages(parseXml(readFileSync(file, 'utf8')))) {
+      for (const c of page.cells.values()) {
+        const { strokeColor, dashed, dashPattern, strokeWidth, fillColor } = c.styleMap;
+        if (c.data.role === 'group' && c.data.aggregate) {
+          seen.aggregate += 1;
+          assert.deepEqual([strokeColor, strokeWidth, dashed, dashPattern, fillColor], ['#2B2522', '2', '1', '12 6', 'none'], c.id);
+        } else if (c.data.role === 'group' || c.data.role === 'frame') {
+          seen[c.data.role] += 1;
+          assert.deepEqual([strokeColor, dashed], ['none', undefined], c.id);
+          // The soft fill is the one of the layer of its band.
+          const { layer } = page.cells.get(c.parent).data;
+          assert.equal(fillColor, softFills(layer)[c.data.role], c.id);
+        }
+      }
+    }
+  }
+  assert.ok(seen.group && seen.aggregate && seen.frame, JSON.stringify(seen));
+});
+
+test('S3, S4: the type parameter boxes and the implements lines stay dashed, and a reference box has a solid gray border', () => {
+  const { out } = generate();
+  const cells = readPages(parseXml(readFileSync(out, 'utf8'))).flatMap((p) => [...p.cells.values()]);
+  const refs = cells.filter((c) => c.data.role === 'ref');
+  assert.ok(refs.length > 0);
+  for (const c of refs) assert.deepEqual([c.styleMap.strokeColor, c.styleMap.dashed], ['#A99888', undefined], c.id);
+  const tparams = cells.filter((c) => c.data.role === 'tparams');
+  assert.ok(tparams.length > 0);
+  for (const c of tparams) assert.equal(c.styleMap.dashed, '1', c.id);
+  const implement = cells.filter((c) => c.edge === '1' && c.styleMap.endArrow === 'block' && c.styleMap.dashed === '1');
+  assert.ok(implement.length > 0);
+});
+
+test('S5, S6: a model with no planned mark and no aggregate gives a .drawio file with neither word', () => {
+  const clean = tmp('clean.drawio');
+  assert.equal(run('gen.mjs', [writeJson('clean.model.json', withoutPlanned(JSON.parse(readFileSync(MINI, 'utf8')))), clean]).status, 0);
+  // «aggregate root» is a stereotype of a type of the model, not a text of the tool.
+  assert.equal(/planned|aggregate/i.test(readFileSync(clean, 'utf8').replaceAll('«aggregate root»', '')), false);
+  // The mini model has planned marks, and the aggregate model has an aggregate, so their legends keep the rows.
+  const kinds = (file) => new Set(readPages(parseXml(readFileSync(file, 'utf8'))).flatMap((p) => [...p.cells.values()]).filter((c) => /^legend-/.test(c.data.role ?? '')).map((c) => `${c.data.role} ${c.data.kind}`));
+  const kept = kinds(aggregateModel().out);
+  for (const row of ['legend-line planned', 'legend-box planned', 'legend-box aggregate']) assert.ok(kept.has(row), row);
 });
 
 // labelXOf gives the position of the label of one line on its edge: -1 at the source, 0 in the middle, 1 at the target.

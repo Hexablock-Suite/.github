@@ -40,6 +40,15 @@ function mix(a, b, t) {
   const ch = (hex, k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
   return `#${[0, 1, 2].map((k) => Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * t).toString(16).padStart(2, '0')).join('')}`;
 }
+// softFills gives the fill of a folder group and the fill of a view frame in the band of one layer. Neither has a border.
+// In layers 1 to 3 a folder is darker than its band, and a view frame is lighter than its folder.
+// The band of layer 4 is darker. A ghost line of the page has no room for a darker folder there, so both steps go lighter.
+// page/src/page.css has the same mixes (--fg and --fv). test/theme.test.mjs keeps the steps readable.
+export function softFills(layer) {
+  const { fill, stroke } = LAYERS[layer];
+  if (Number(layer) === 4) return { group: mix(fill, WHITE, 0.5), frame: mix(fill, WHITE, 0.9) };
+  return { group: mix(fill, stroke, 0.1), frame: mix(fill, WHITE, 0.7) };
+}
 // A use line recedes: it is thinner and lighter than a structure line, and its label is smaller.
 // Its color comes from INK, lighter, and it stays darker than the stone tone of a planned line.
 const USE_STROKE = mix(INK, WHITE, 0.35);
@@ -61,7 +70,7 @@ const EMPTY = 8;
 const GAP_X = 64;
 const GAP_Y = 80;
 const GROUP_LABEL = 28;
-// A group has a thin border. Its boxes keep this space from the border.
+// A group is a soft fill. Its boxes keep this space from its edge.
 const GROUP_PAD = 16;
 // A group with this many boxes or more is large. A large group takes the width of its band.
 // Inside a large group, the boxes of one view sit in one frame.
@@ -395,8 +404,8 @@ function homeViews(entries) {
 // frameTitle returns the title of the frame of one home view.
 const frameTitle = (view) => (view === NO_VIEW || view === OTHER_VIEWS ? view : `view ${view}`);
 
-// placeGroup places the boxes of one group inside its border. Each box gets gx, gy relative to the group.
-// limit is the width for the boxes, without the border space.
+// placeGroup places the boxes of one group inside its edge. Each box gets gx, gy relative to the group.
+// limit is the width for the boxes, without the space at the edge.
 // A group with homes puts its frames in the order of the first box of each frame in g.items.
 // Each frame keeps the order of its boxes in g.items. So a fixed box order (MODEL.md, «Layout file») also orders the frames.
 function placeGroup(g, limit, gapOf) {
@@ -1138,6 +1147,7 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
   const soft = [];
   for (const band of bands) {
     const layer = LAYERS[band.layer];
+    const fills = softFills(band.layer);
     const bandId = bandCellId(pid, band.layer);
     const bandLabel = band.groups.length ? layer.title : `${layer.title} · no types`;
     soft.push({ x: 0, y: band.y, w: textWidth(bandLabel, 16) + 30, h: BAND_TITLE - 8 });
@@ -1155,23 +1165,23 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
       }),
     );
     for (const g of band.groups) {
-      // The group cell is the border of the group. Its label sits at the top left.
-      // The border of an aggregate has long dark dashes (rules of classes.md of the repository).
-      const border = g.aggregate
-        ? { line: `strokeColor=${INK};strokeWidth=2;dashed=1;dashPattern=12 6;`, data: { role: 'group', aggregate: g.aggregate } }
-        : { line: `strokeColor=${layer.stroke};strokeWidth=1;`, data: { role: 'group' } };
+      // The group cell is a soft fill with no border. Its label sits at the top left.
+      // Only an aggregate has a border: long dark dashes (rules of classes.md of the repository).
+      const look = g.aggregate
+        ? { style: `strokeColor=${INK};strokeWidth=2;dashed=1;dashPattern=12 6;fillColor=none;`, data: { role: 'group', aggregate: g.aggregate } }
+        : { style: `strokeColor=none;fillColor=${fills.group};`, data: { role: 'group' } };
       soft.push({ x: g.ax, y: g.ay, w: textWidth(g.label, FONT) + 20, h: 24 });
       cells.push(
         vertexXml({
           id: groupCellId(pid, g.key),
           label: escHtml(g.label),
-          style: `rounded=0;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontColor=${INK};${FACE}${border.line}fillColor=none;`,
+          style: `rounded=0;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontColor=${INK};${FACE}${look.style}`,
           parent: bandId,
           x: g.ax,
           y: g.ay - band.y,
           w: g.w,
           h: g.h,
-          data: border.data,
+          data: look.data,
         }),
       );
       for (const f of g.frames) {
@@ -1181,7 +1191,7 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
           vertexXml({
             id: `${groupCellId(pid, g.key)}~frame-${enc(f.view)}`,
             label: escHtml(title),
-            style: `rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fontSize=11;fontColor=${INK};${FACE}strokeColor=${mix(layer.stroke, layer.fill, 0.4)};strokeWidth=1;fillColor=${mix(layer.fill, WHITE, 0.6)};`,
+            style: `rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=nowrap;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fontSize=11;fontColor=${INK};${FACE}strokeColor=none;fillColor=${fills.frame};`,
             parent: bandId,
             x: f.ax,
             y: f.ay - band.y,

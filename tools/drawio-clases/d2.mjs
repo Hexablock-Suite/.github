@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { contextOf, edgeLabel, isUndesigned, runCommand } from './gen.mjs';
 import { UNDESIGNED } from './check.mjs';
-import { LAYER_ORDER, LAYER_TITLES, clean, exportCommand, marksOf, planMark, plainIds, plural, typeParamsText, viewContent, viewIdsOf } from './textout.mjs';
+import { LAYER_ORDER, LAYER_TITLES, clean, exportCommand, hasPlanned, marksOf, planMark, plainIds, plural, typeParamsText, viewContent, viewIdsOf } from './textout.mjs';
 
 const USAGE = 'usage: node d2.mjs <model.json> <out-dir> [--check]';
 // The first line of each generated D2 file, and the first line of the index.
@@ -143,7 +143,7 @@ function indexFile(model, views) {
       '- ' + code('A <- B') + ' with ' + code('class: aggregation') + ' or ' + code('class: composition') + ' has its diamond at the holder ' + code('A') + '.',
       '- «abstract» and «static» mark a member, because D2 has no italic row and no underlined row.',
       '- An operation shows ' + code('(…)') + ' for its parameters when its row is longer than ' + MAX_ROW_BYTES + ' bytes, because D2 reads no longer row.',
-      '- «planned» or «Sprint N» marks a type or a member that only a class view draws. A planned line says ' + code('planned') + ' in its label.',
+      ...(hasPlanned(model) ? ['- «planned» or «Sprint N» marks a type or a member that only a class view draws. A planned line says ' + code('planned') + ' in its label.'] : []),
     ].join('\n'),
     '## Views',
     ['| File | Types | Lines |', '|---|---|---|', ...views.map((v) => '| [' + v.name + '](' + v.name + ') | ' + v.types + ' | ' + v.edges + ' |')].join('\n'),
