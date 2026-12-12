@@ -9,7 +9,8 @@ The site has:
 - a docs home, `index.html`, with a card for each repository: what it is, its entries by intent, and its other pages;
 - for each repository, the README as one page with a table of contents, and one page for each `.md` file under `docs/`;
 - a navigation with the groups Overview, Architecture, Diagrams and Project, a switch between the repositories,
-  and links to the class diagram explorer (`../diagram/`), the D2 drawings (`../d2/`) and the landing page (`../`).
+  and links to the class diagram explorer (`../diagram/`), the D2 drawings (`../d2/`) and the landing page (`../`);
+- a search over every page, with no server.
 
 Every link inside the site is relative, so the site works under the base path `/.github/`.
 
@@ -109,6 +110,21 @@ The card of a repository takes its text from the README at build time.
 - «Other pages» holds the README and every other page, so a page that a product adds later shows there with no change of the tool.
   A folder of diagrams shows its `README.md` page, which links to the rest of the folder.
 
+## Search
+
+The button in the top bar, `/`, `Ctrl+K` and `Cmd+K` open the search. The arrow keys move through the results, Enter opens one, and Escape closes the dialog.
+With no script the button does not show.
+
+- `lib/search.mjs` writes `assets/search-index.json`: one entry for each section of each published page, with the page title, the repository, the heading, the address and the plain text.
+  It reads only the pages that the site publishes.
+- Two things stay out of the index: the source of the mermaid drawings, and the table rows of `docs/ai-usage-log.md`.
+  That log holds 60,000 to 80,000 words in each repository. Its title, its headings and its text outside the table are in the index.
+- The index of both products is about 1.8 MB, and 0.5 MB with gzip. The browser reads it when the dialog opens for the first time, never with the page.
+- `src/rank.js` ranks the results. Every word of the query must match. Case and diacritics do not matter.
+  A match in a heading ranks above a match in a page title, and that one above a match in the text.
+  The generated pages of the Diagrams group come after every other page.
+- `src/search.js` shows the first 30 results and the full count. It builds each result from text nodes, so no text of the index or of the query becomes HTML.
+
 ## Diagrams and code
 
 A `mermaid` code block becomes a `<pre class="mermaid">` with its source.
@@ -159,7 +175,7 @@ node --test 'test/*.test.mjs'
 
 The tests build two tiny repositories in a temp folder. They cover the publish filter, the link rewriting,
 the Markdown rendering, the link check, the build and its command line, the docs home, the private repositories,
-the reading face, and the colors of the style files.
+the search index and its ranking, the reading face, and the colors of the style files.
 
 ## Dependencies
 

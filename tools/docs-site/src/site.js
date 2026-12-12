@@ -21,7 +21,7 @@
   button?.addEventListener('click', () => setDrawer(!root.classList.contains('drawer-open')));
   scrim?.addEventListener('click', () => setDrawer(false));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && root.classList.contains('drawer-open')) setDrawer(false);
+    if (e.key === 'Escape' && root.classList.contains('drawer-open') && !document.querySelector('dialog[open]')) setDrawer(false);
   });
   sidebar?.addEventListener('click', (e) => {
     if (narrow.matches && e.target.closest('a')) setDrawer(false, false);

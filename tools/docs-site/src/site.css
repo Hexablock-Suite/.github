@@ -165,6 +165,94 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .drawer-open .menu-button .when-closed { display: none; }
 .menu-button span { display: inline-flex; }
 
+/* Search */
+.search-button {
+  display: none;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 var(--space-md);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease-out);
+}
+.js .search-button { display: inline-flex; }
+.js .site-links { margin-left: 0; }
+.search-button:hover { border-color: var(--wood); }
+.search-button .icon { width: 20px; height: 20px; }
+.search-button kbd {
+  min-width: 1.6em;
+  margin-left: var(--space-sm);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.search {
+  width: min(680px, calc(100vw - 2 * var(--space-lg)));
+  max-width: none;
+  max-height: none;
+  margin: min(12vh, 96px) auto auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 28px var(--shadow-sign);
+  overflow: hidden;
+}
+.search::backdrop { background: var(--scrim); }
+.search-box { display: flex; flex-direction: column; max-height: min(640px, 76dvh); }
+.search-form { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-lg) var(--space-lg) var(--space-sm); }
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-lg);
+  font-family: var(--reading);
+  font-size: 1.125rem;
+  color: var(--ink);
+  caret-color: var(--ribbon-deep);
+  background: var(--page);
+  border: 1px solid var(--stone-side);
+  border-radius: var(--radius-sm);
+}
+.search-form input::placeholder { color: var(--muted); opacity: 1; }
+.search-close {
+  min-height: 48px;
+  padding: 0 var(--space-md);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--wood-dark);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.search-close:hover { background: var(--page); }
+.search-status { margin: 0; padding: 0 calc(var(--space-lg) + var(--space-md)) var(--space-md); font-family: var(--reading); font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
+.search-results { list-style: none; margin: 0; padding: var(--space-sm); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-top: 1px solid var(--rule); }
+.search-results:empty { display: none; }
+.search-results a { display: block; padding: var(--space-md) var(--space-lg); color: var(--ink); text-decoration: none; border-radius: var(--radius-sm); }
+.search-results a:hover, .search-results a:focus-visible { background: var(--page); }
+.search-results a:focus-visible { outline-offset: -3px; border-radius: var(--radius-sm); }
+.search-results span { display: block; }
+.result-title { font-size: 1.0625rem; line-height: 1.35; }
+.result-where { font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
+.result-text { margin-top: 2px; font-family: var(--reading); font-size: 1rem; line-height: 1.45; }
+.search-results mark { background: var(--mark); color: inherit; border-radius: 2px; }
+
 /* Columns */
 .layout {
   display: grid;
@@ -486,7 +574,7 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 @media (max-width: 899px) {
   :root { --topbar: 56px; }
   .topbar { padding: 0 var(--space-lg); gap: var(--space-sm); }
-  .site-links { display: none; }
+  .site-links, .search-button kbd { display: none; }
   .js .menu-button { display: inline-flex; }
   .layout, .layout.has-toc { display: block; }
   main { padding: var(--space-xxl) var(--space-lg) 72px; }
@@ -517,7 +605,15 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
   .diagram { padding: var(--space-md); }
   .repo { padding: var(--space-xl); }
   .intent a, .others a { padding: 10px 0; }
+  .search { width: calc(100vw - 2 * var(--space-sm)); margin-top: var(--space-sm); }
+  .search-box { max-height: calc(100dvh - 2 * var(--space-sm)); }
   .lede { font-size: 1.125rem; }
+}
+
+/* A small phone: the search button keeps only its icon in sight */
+@media (max-width: 419px) {
+  .search-button { width: 44px; padding: 0; justify-content: center; }
+  .search-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

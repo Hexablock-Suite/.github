@@ -12,6 +12,7 @@ import { attrsOf, rewriteHtml } from './lib/links.mjs';
 import { homeHtml, pageHtml } from './lib/layout.mjs';
 import { renderMarkdown, sectionsOf, textOf } from './lib/markdown.mjs';
 import { classify, inside, listPages, outPath } from './lib/publish.mjs';
+import { searchEntries } from './lib/search.mjs';
 import { diagramTheme, readTokens, tokenCss } from './lib/theme.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -120,7 +121,8 @@ function writeFile(out, rel, data) {
 }
 
 // The files that the build writes from its own sources, not from a repository.
-const OWN_FILES = ['index.html', 'assets/site.css', 'assets/site.js', 'assets/mermaid.min.js',
+const SCRIPTS = ['site.js', 'search.js', 'rank.js'];
+const OWN_FILES = ['index.html', 'assets/site.css', ...SCRIPTS.map((f) => 'assets/' + f), 'assets/search-index.json', 'assets/mermaid.min.js',
   ...[...FONT_FILES.keys()].map((f) => 'assets/fonts/' + f), 'assets/game-lines.svg'];
 
 // claimFiles maps each site file to its one source. Two sources of one site file stop the build,
@@ -161,7 +163,8 @@ export async function build({ repos, out, tokensFile, publicRepos = [] }) {
   writeFile(out, 'index.html', homeHtml({ repos: built }));
   const css = tokenCss(tokens) + READING_CSS + readFileSync(path.join(DIR, 'src', 'site.css'), 'utf8');
   writeFile(out, 'assets/site.css', css);
-  writeFile(out, 'assets/site.js', readFileSync(path.join(DIR, 'src', 'site.js')));
+  for (const f of SCRIPTS) writeFile(out, 'assets/' + f, readFileSync(path.join(DIR, 'src', f)));
+  writeFile(out, 'assets/search-index.json', JSON.stringify(searchEntries(built)));
   writeFile(out, 'assets/mermaid.min.js', readFileSync(path.join(packageDir('mermaid'), 'dist', 'mermaid.min.js')));
   for (const [f, source] of FONT_FILES) writeFile(out, 'assets/fonts/' + f, readFileSync(source));
   writeFile(out, 'assets/game-lines.svg', readFileSync(ICON));

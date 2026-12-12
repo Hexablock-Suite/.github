@@ -66,6 +66,7 @@ export function shortName(name) {
 // Small drawn icons, on a 24-unit box with a rounded stroke 2.6 wide, as the icons of the app.
 const ICON_MENU = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const ICON_CLOSE = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ICON_SEARCH = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5L20 20"/></svg>';
 const ICON_OUT = '<svg class="icon icon-small" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></svg>';
 
 // The mark of the site: four flat-top hexagons in the four world tones, one for each game.
@@ -100,6 +101,7 @@ function head({ from, title, description, mermaid, theme }) {
     "<script>document.documentElement.classList.replace('no-js', 'js');</script>",
     mermaid ? `<script src="${assets}mermaid.min.js" defer></script>` : '',
     `<script src="${assets}site.js" defer></script>`,
+    `<script src="${assets}search.js" type="module"></script>`,
     mermaid ? `<script type="application/json" id="diagram-theme">${JSON.stringify(theme).replace(/</g, '\\u003c')}</script>` : '',
     '</head>',
   ].filter(Boolean).join('\n');
@@ -112,6 +114,7 @@ function topbar(from, current) {
   return `<header class="topbar">
 <button class="menu-button" type="button" aria-expanded="false" aria-controls="sidebar"><span class="when-closed">${ICON_MENU}</span><span class="when-open">${ICON_CLOSE}</span><span class="visually-hidden">Menu</span></button>
 <a class="brand" href="${home}">${MARK}<span class="brand-name">HexaBlock</span><span class="brand-part">docs</span></a>
+<button class="search-button" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K">${ICON_SEARCH}<span>Search</span><kbd aria-hidden="true">/</kbd></button>
 <nav class="site-links" aria-label="Site">
 <a href="${s.landing}">Home</a>
 <a href="${home}"${current === 'home' ? ' aria-current="page"' : ''}>Docs</a>
@@ -216,6 +219,19 @@ function toc(page, cls) {
   return `<nav class="toc" aria-labelledby="toc-title"><h2 class="toc-title" id="toc-title">On this page</h2><ul>${items}</ul></nav>`;
 }
 
+// The dialog of the search. src/search.js opens it and fills its list.
+const SEARCH = `<dialog class="search" id="search" aria-label="Search the docs">
+<div class="search-box">
+<form class="search-form" role="search">
+<label class="visually-hidden" for="search-input">Search the docs</label>
+<input id="search-input" type="text" placeholder="Search the docs" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
+<button class="search-close" type="button">Close</button>
+</form>
+<p class="search-status" role="status"></p>
+<ol class="search-results" aria-label="Results"></ol>
+</div>
+</dialog>`;
+
 // shell gives the body around the main content.
 function shell({ from, repos, current, nav, main, aside = '' }) {
   return `<body>
@@ -233,6 +249,7 @@ ${main}
 </main>
 ${aside}
 </div>
+${SEARCH}
 </body>
 </html>
 `;
