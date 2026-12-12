@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { placeFile, readConfig } from './merge.mjs';
+import { existsIn, placeFile, readConfig } from './merge.mjs';
 
 const USAGE = 'usage: node scenarios.mjs <scenarios.json> <model.json> <repo-root> <out-dir>';
 
@@ -27,14 +27,6 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const repoPath = (file) => path.posix.normalize(file);
 // firstLine cuts an error message at its first line break. A JSON parser message can quote several lines of the input.
 const firstLine = (text) => String(text).split('\n')[0];
-
-// A file of edits exists when it is a file inside the repository root.
-function existsIn(root, file) {
-  const base = path.resolve(root);
-  const rel = path.relative(base, path.resolve(base, file));
-  if (rel === '' || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) return false;
-  return fs.statSync(path.join(base, rel), { throwIfNoEntry: false })?.isFile() ?? false;
-}
 
 // Return the violations of a scenario file, one text for each.
 // The shape checks come from the field table of MODEL.md, «Scenario file». The other checks come from README.md, «Scenarios».

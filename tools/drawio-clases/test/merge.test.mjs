@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extract } from '../extract.mjs';
-import { checkModel, merge } from '../merge.mjs';
+import { checkModel, merge, report } from '../merge.mjs';
 import { parseView } from '../views.mjs';
 
 const MERGE = fileURLToPath(new URL('../merge.mjs', import.meta.url));
@@ -987,6 +987,133 @@ test('api#362: an aggregate of the config that names an unknown type, another la
   assert.deepEqual(violationsOf([basket(['Item']), { root: 'Order', title: 'Aggregate · Order', members: ['Item'] }]), [
     'invariant 6: aggregate Order: "Item" is already in the aggregate Basket',
   ]);
+});
+
+// A repository where a view draws the functions of a file as one box. extract.mjs reads no type there, so the box and its lines are planned.
+const confirmedConfig = (confirmed) => ({
+  repo: 'mini',
+  parts: [
+    { id: 'core', title: 'Core', layers: [2] },
+    { id: 'wiring', title: 'Wiring', layers: [4] },
+  ],
+  views: {},
+  folders: [
+    { path: 'src/infrastructure/', layer: 4, part: 'wiring' },
+    { path: 'src/', layer: 2, part: 'core' },
+  ],
+  patterns: {},
+  ...(confirmed ? { confirmed } : {}),
+});
+// The box «gameUseCases» has one operation with a sprint of its own. It sits in the zone of layer 2, and its file sits in layer 4.
+const confirmedViews = () => {
+  const dir = tmp('views');
+  mkdirSync(dir);
+  const file = path.join(dir, 'ad-1-wiring.html');
+  const operation = '<text x="304" y="144" fill="#2b2522">+ build(): string «Sprint 4»</text>';
+  writeFileSync(file, viewHtml('Root', 'gameUseCases', 'use', ['reads']).replace('>gameUseCases</text>', `>gameUseCases</text>\n${operation}`));
+  return [parseView(file), view('ad-2-store', 'Root', 'Store', 'use', ['saves'])];
+};
+const confirmedCode = () => code([codeType('Root'), codeType('Store')], []);
+const GOOD_TYPE = { name: 'gameUseCases', file: 'src/infrastructure/game-use-cases.ts', reason: 'a file of functions' };
+const GOOD_LINE = { from: 'Root', kind: 'use', to: 'gameUseCases', reason: 'the root calls the function' };
+const confirmedRun = (confirmed, fileExists = () => true) => merge(confirmedCode(), confirmedViews(), confirmedConfig(confirmed), fileExists);
+
+test('A1: a confirmed type and a confirmed line of the config are in the code, with the layer and the part of the file', () => {
+  const { model, notes, unresolved, violations } = confirmedRun({ types: [GOOD_TYPE], lines: [GOOD_LINE] });
+  assert.deepEqual(violations, []);
+  assert.deepEqual(checkModel(model), []);
+  const t = model.types.find((x) => x.id === 'gameUseCases');
+  assert.deepEqual([t.status, t.sprint, t.file, t.line, t.layer, t.part], ['code', null, GOOD_TYPE.file, null, 4, 'wiring']);
+  // Its members lose the planned mark too.
+  assert.deepEqual(t.ops.map((o) => [o.name, 'planned' in o, 'sprint' in o]), [['build', false, false]]);
+  assert.deepEqual(edgesOf(model, 'Root', 'gameUseCases').map(pick), [{ kind: 'use', label: 'reads', pattern: null, status: 'code' }]);
+  // The line with no entry stays planned.
+  assert.deepEqual(edgesOf(model, 'Root', 'Store').map(pick), [{ kind: 'use', label: 'saves', pattern: null, status: 'planned' }]);
+  // The report counts no planned type, and it says why the two marks are in the code.
+  const text = report(model, notes, unresolved);
+  assert.match(text, /## Planned types \(0\)/);
+  assert.match(text, /## Planned lines \(1\)/);
+  assert.match(text, /## Confirmed by the config \(2\)/);
+  assert.match(text, /\| gameUseCases \| src\/infrastructure\/game-use-cases\.ts \| a file of functions \|/);
+  assert.match(text, /\| Root -> gameUseCases \(use\) \|  \| the root calls the function \|/);
+  assert.equal(text.includes(':null'), false);
+});
+
+test('A1: a confirmed entry with no file, no reason, no planned mark or a second entry is a violation and changes no mark', () => {
+  const violationsOf = (confirmed, fileExists) => confirmedRun(confirmed, fileExists).violations;
+  const statusOf = (confirmed, fileExists) => confirmedRun(confirmed, fileExists).model.types.find((t) => t.id === 'gameUseCases').status;
+  const missing = { types: [GOOD_TYPE] };
+  assert.deepEqual(violationsOf(missing, () => false), ['confirmed type gameUseCases: the file "src/infrastructure/game-use-cases.ts" does not exist in the repository']);
+  assert.equal(statusOf(missing, () => false), 'planned');
+  assert.deepEqual(violationsOf({ types: [{ ...GOOD_TYPE, file: 'lib/x.ts' }] }), ['confirmed type gameUseCases: no folder of the config holds the file "lib/x.ts"']);
+  for (const reason of ['', '  ', undefined]) {
+    assert.deepEqual(violationsOf({ types: [{ ...GOOD_TYPE, reason }], lines: [{ ...GOOD_LINE, reason }] }), [
+      'confirmed type gameUseCases: the reason is empty',
+      'confirmed line Root -> gameUseCases (use): the reason is empty',
+    ]);
+  }
+  assert.deepEqual(violationsOf({ types: [GOOD_TYPE, GOOD_TYPE], lines: [GOOD_LINE, GOOD_LINE] }), [
+    'confirmed type gameUseCases: the config lists it twice',
+    'confirmed line Root -> gameUseCases (use): the config lists it twice',
+  ]);
+  // Store is a type of the code, Ghost is in no view, and the view draws a use and no extends.
+  assert.deepEqual(violationsOf({ types: [{ ...GOOD_TYPE, name: 'Store' }, { ...GOOD_TYPE, name: 'Ghost' }], lines: [{ ...GOOD_LINE, kind: 'extends' }] }), [
+    'confirmed type Store: no view draws this planned type',
+    'confirmed type Ghost: no view draws this planned type',
+    'confirmed line Root -> gameUseCases (extends): no view draws this planned line',
+  ]);
+});
+
+test('A1: a config with no key confirmed gives the planned marks of before', () => {
+  const { model, notes, unresolved, violations } = confirmedRun(undefined);
+  assert.deepEqual(violations, []);
+  const t = model.types.find((x) => x.id === 'gameUseCases');
+  assert.deepEqual([t.status, t.file, t.layer, t.part], ['planned', null, 2, 'core']);
+  assert.deepEqual(t.ops.map((o) => [o.name, o.planned, o.sprint]), [['build', true, 'Sprint 4']]);
+  assert.deepEqual(edgesOf(model, 'Root', 'gameUseCases').map((e) => e.status), ['planned']);
+  assert.equal(report(model, notes, unresolved).includes('Confirmed by the config'), false);
+});
+
+test('A1: merge.mjs reads the key confirmed, prints each violation and exits 1, and the other scripts accept a confirmed type and line', needsTypeScript, () => {
+  const repo = miniRepo({
+    'src/root.ts': 'export class Root {\n  run(): void {}\n}\n',
+    'src/infrastructure/game-use-cases.ts': 'export function build(): string {\n  return "game";\n}\n',
+  });
+  const views = path.join(repo, 'docs', 'architecture', 'classes', 'views');
+  mkdirSync(views, { recursive: true });
+  writeFileSync(path.join(views, 'ad-1-wiring.html'), viewHtml('Root', 'gameUseCases', 'use', ['reads']));
+  const configFile = path.join(repo, 'docs', 'architecture', 'classes.config.json');
+  const runMerge = (confirmed) => {
+    writeFileSync(configFile, JSON.stringify(confirmedConfig(confirmed)));
+    const out = tmp('out');
+    return { out, r: spawnSync(process.execPath, [MERGE, repo, out], { encoding: 'utf8' }) };
+  };
+  const bad = runMerge({ types: [{ ...GOOD_TYPE, file: 'src/infrastructure/gone.ts' }] });
+  assert.equal(bad.r.status, 1, bad.r.stderr);
+  assert.match(bad.r.stdout, /^confirmed type gameUseCases: the file "src\/infrastructure\/gone\.ts" does not exist in the repository$/m);
+  assert.match(bad.r.stdout, /1 violation\(s\)/);
+  const { out, r } = runMerge({ types: [GOOD_TYPE], lines: [GOOD_LINE] });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /planned 0\), 1 lines/);
+  const model = path.join(out, 'mini.model.json');
+  const script = (name, ...args) => {
+    const done = spawnSync(process.execPath, [path.join(path.dirname(MERGE), name), ...args], { encoding: 'utf8' });
+    assert.equal(done.status, 0, `${name}: ${done.stdout}${done.stderr}`);
+  };
+  const drawio = path.join(out, 'classes.drawio');
+  script('gen.mjs', model, drawio);
+  script('check.mjs', drawio, model, configFile);
+  script('pin.mjs', drawio, model, path.join(out, 'layout.json'));
+  script('mermaid.mjs', model, path.join(out, 'text'));
+  script('d2.mjs', model, path.join(out, 'd2'));
+  const scenarios = path.join(out, 'scenarios.json');
+  writeFileSync(scenarios, JSON.stringify({ scenarios: [{ id: 'more', title: 'More', source: 'README.md', extensionPoints: ['gameUseCases'], adds: [], edits: [{ file: GOOD_TYPE.file, change: 'one function' }], unchanged: ['Root'] }] }));
+  script('scenarios.mjs', scenarios, model, repo, out);
+  const drawn = readFileSync(drawio, 'utf8');
+  assert.match(drawn, /Wiring · src\/infrastructure/);
+  for (const file of [drawio, ...['text', 'd2'].flatMap((d) => readdirSync(path.join(out, d)).map((n) => path.join(out, d, n)))]) {
+    assert.equal(/planned/i.test(readFileSync(file, 'utf8')), false, file);
+  }
 });
 
 test('api#377: a use line that comes only from a type alias gets the label uses', needsTypeScript, () => {

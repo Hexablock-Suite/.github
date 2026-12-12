@@ -39,12 +39,12 @@ These two groups then get one cell id, and check (g) of `check.mjs` fails.
 | `name` | The name in the code or in the view. |
 | `kind` | `class`, `interface`, `union`, `type`, `enum`, `const` (an `export const` object that a view draws as a class) or `component` (a function component that a view draws: a function with a PascalCase name in a `.tsx` file of `src/` that the file exports with `export`, `export default Name;` or `export { Name }`, or the default export of a route file of `app/`). |
 | `abstract` | `true` for an abstract class. |
-| `status` | `code` when the type exists in `src/` or `app/` at `head`. `planned` when only a view draws it. A declaration of `app/` that no folder of the config holds is no code type: a view box of its name stays `planned`, and `merge.mjs` prints one `warning:` line for it when it is exported or a view draws it. |
+| `status` | `code` when the type exists in `src/` or `app/` at `head`. `planned` when only a view draws it. A type that the config confirms is `code` too («Confirmed marks»). A declaration of `app/` that no folder of the config holds is no code type: a view box of its name stays `planned`, and `merge.mjs` prints one `warning:` line for it when it is exported or a view draws it. |
 | `sprint` | `"Sprint N"` when a view marks a planned type with that stereotype, else `null`. A type with `status: code` always has `null`. |
 | `stereotypes` | Stereotype names without guillemets, for example `["Strategy"]`, `["port"]`, `["aggregate root"]`. `merge.mjs` adds `enumeration` to a `union`, `component` to a `component`, `interface` to an interface with no other stereotype, and `dataType` (or the `stereotypeFor` name of the config) to a code class with no operation. An interface never gets `dataType`. The generator adds `planned` for a planned type. |
 | `layer` | Clean layer, `1` (entities) to `4` (frameworks and drivers). |
 | `part` | One part id of the top level. |
-| `file`, `line` | Repository-relative source path and line. `null` for a planned type. |
+| `file`, `line` | Repository-relative source path and line. `null` for a planned type. A confirmed type has the `file` of its entry, and its `line` is `null`. |
 | `typeParams` | `[{ "name", "constraint", "default" }]`, the UML template parameters. |
 | `attrs` | `[{ "vis", "name", "type", "static", "readonly", "optional" }]`. `vis` is `+`, `-` or `#`. The attributes of a `component` are its props: each property or method signature that the source declares for its first parameter. A method signature gives a function type, for example `(at: Coord) => void`. |
 | `ops` | `[{ "vis", "name", "typeParams", "params", "ret", "abstract", "static" }]`. `typeParams` holds the operation's own type parameters in the shape of the type's `typeParams`, and is `[]` when it has none. `params` is a list of `"name: Type"`. `ret` is `null` only for a constructor. |
@@ -67,12 +67,43 @@ The generator prints it with its «Sprint N», or with «planned» when the view
 | `kind` | `use`, `implements`, `extends`, `aggregation` or `composition`. |
 | `label` | Text next to the line. An attribute use carries its name and multiplicity (`games 1`, `history 0..1`, `cells 0..*`). A collection is `0..*`, never a bare `*`. When a view draws the same line with `1..*`, the model takes `1..*`. A view never widens `0..1` or `1`. A `new` carries `«create»`. Any other use carries the operation that uses the type, for example `execute()`. A use inside a top-level function of the same file counts for the operation that names that function in a call, a JSX tag, or a reference to the function as a value. A `typeof` type query reads no function. An object literal with a method is a receiver object: it counts as a use of the model types of its contextual type, the interface that it implements. A top-level function of another file gives only its receiver objects, and those of the functions that it calls; its other uses stay unread. A value use of a top-level `const` that holds no function, in the same file or imported, counts as a use of the model types of its value type. A type argument of a heritage clause carries `«bind»`. An `aggregation` with the pattern `Decorator` carries the role `decorate` and the multiplicity instead of the attribute name, for example `decorate 1`. The code gives that multiplicity for an edge with `status: code`, and the view gives it for a planned edge. A class with the decorator `@Module` of `@nestjs/common` uses each class that its `providers` provide, and that use line carries the verb `provides`. A provider provides the class that it names bare, or that `provide`, `useClass` or `useExisting` names. A `useFactory` function provides each class that it creates with `new`, also inside a top-level function of the same file, and the class that its return type names. An injection token, an interface and a type alias name no class, so they give no line. No other decorator gives a line. A use that comes only from a type alias, or that a view draws with no text, carries the verb `uses`, as the hand-drawn views write it. `null` for `implements`, `extends` and a use of a `component` that no prop holds. |
 | `pattern` | The GoF pattern that a diamond makes visible, for example `Strategy`. Required for `aggregation` and `composition`, else `null`. |
-| `status` | `code` when the code has the dependency at `head`. `planned` when only a view draws it. |
+| `status` | `code` when the code has the dependency at `head`. `planned` when only a view draws it. A line that the config confirms is `code` too («Confirmed marks»). |
 | `views` | The view files that draw the edge. Empty for an edge that only the code has. |
 
 A use line that only a view draws has the status `code` when a member of `from` calls an operation that `to` declares. Its `label` names that member.
 A realization that only a view draws to a type alias has the status `code` when the alias is one binding of an interface and `from` realizes that interface with its own type parameters only.
 A `use` from a decorator to a type argument of the type that it wraps carries no name of that attribute.
+
+## Confirmed marks
+
+`extract.mjs` does not read every part of the code. It reads no plain function, so a view that draws a file of functions as one box gives a planned type.
+The optional key `confirmed` of `classes.config.json` names the boxes and the lines that a view draws, that the code has and that the generator does not read.
+
+```json
+{
+  "confirmed": {
+    "types": [{ "name": "gameUseCases", "file": "src/infrastructure/game-use-cases.ts", "reason": "a file of functions" }],
+    "lines": [{ "from": "CompositionRoot", "kind": "use", "to": "gameUseCases", "reason": "the root calls buildGameUseCases()" }]
+  }
+}
+```
+
+| Field | Value |
+|---|---|
+| `types` | One entry for each confirmed type. `name` is the name in the view, and `file` is the repository-relative path of the code. |
+| `lines` | One entry for each confirmed line. `from` and `to` are type names or type ids. `kind` is the kind of the line in the model: `use`, `implements`, `extends`, `composition` or `aggregation`. |
+| `reason` | One text that says why the generator does not read the mark. The planned report prints it. |
+
+Rules:
+
+1. A confirmed type has the status `code`, its `file`, and the layer and the part that the `folders` of the config give to that file. So its box sits in the group of that folder.
+   It has no sprint, and its members lose their planned mark too. A confirmed type with no operation gets `dataType`, or its `stereotypeFor` name, as any code class does.
+2. A confirmed line has the status `code`. Its label and its kind stay. A line of a confirmed type stays planned until an entry names the line.
+3. These entries are violations, and `merge.mjs` exits 1: a `file` that does not exist in the repository or that no folder of the config holds, an empty `reason`, a second entry for one mark, and an entry that matches no planned type or planned line of the views.
+   A violation changes no mark. So when the code gives a type that the config confirms, its entry must go.
+4. Without the key, each mark that only a view draws stays planned.
+
+The key has no entry for one member of a code type. Remove such a member from the view, or name its code equivalent in `staleMembers`.
 
 ## Layout file
 
