@@ -72,6 +72,7 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
 .badge[hidden] { display: none; }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; padding: 2px; background: var(--bg); }
 .seg button { border: 0; background: none; border-radius: 4px; padding: 5px 11px; min-height: 30px; cursor: pointer; color: var(--muted); }
+.seg button:disabled { opacity: .5; cursor: default; }
 .seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px var(--shadow); }
 .gl { width: 26px; height: 10px; flex: none; fill: none; stroke: var(--wire); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .gl.s { stroke: var(--wire-s); stroke-width: 1.8; }
@@ -226,7 +227,7 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
 /* A model with many structure lines draws them thinner at the middle level, so one line can be followed. */
 #cv.lod1.dense .e.s .ln { stroke-width: 1.2; }
 #others.many .e { opacity: .55; }
-#cv.hide-s .e.s, #cv.hide-a .e.a, #cv.hide-o #others { display: none; }
+#cv.hide-s .e.s, #cv.hide-a .e.a, #cv.hide-o .e.o { display: none; }
 /* Middle: a ghost line joins two zones or two folders. It is thin and lighter than the other lines.
    It takes full ink again for a chosen, hovered or highlighted end. The «Lines» menu still hides its kind. */
 #cv.lod1 .e.gh:not(.on):not(.hv):not(.hle):not(.lit) .ln, #cv.lod1 .e.gh:not(.on):not(.hv):not(.hle):not(.lit) .hd {
@@ -279,7 +280,7 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
 .mk text { font-size: 8px; letter-spacing: .08em; text-anchor: middle; fill: var(--focal-fg); }
 /* export.mjs adds the class export before it takes the image of a scenario.
    The image keeps the diagram, the side panel and the whole legend. It hides the controls and the legend lines about a choice or a highlight. */
-.export .bar, .export .zoom, .export #p-close, .export .legend .lg-act { display: none; }
+.export .bar, .export .zoom, .export #p-close, .export .legend .lg-act, .export .hl-chip { display: none; }
 .export .legend ul { max-height: none; }
 /* The image keeps the legend of the earlier look: the zoom buttons are hidden, so the legend has no row height to match. */
 .export .legend summary { min-height: 36px; }
@@ -298,7 +299,13 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
 .hl-chip span { color: var(--muted); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .hl-chip .btn { min-height: 30px; padding: 4px 8px; border-color: transparent; }
 .hl-chip .btn:hover { border-color: var(--rule); }
+.hl-chip .btn[hidden] { display: none; }
+/* The focus control is the main action of the chip, so it keeps its border. «Clear» stays quiet beside it. */
+.hl-chip #hl-focus { border-color: var(--rule); }
+.hl-chip #hl-focus:hover { border-color: var(--muted); }
+.hl-chip .btn span { color: inherit; }
 .has-sheet .hl-chip, .has-sheet .hint { left: calc((100% - min(400px, 42vw)) / 2); }
+.has-sheet .hl-chip { max-width: calc(100% - min(400px, 42vw) - 32px); }
 /* The hint of a first visit sits where the highlight chip sits. A highlight ends the hint, so the two never show together. */
 .hint { position: absolute; top: 12px; left: 50%; translate: -50% 0; z-index: 4; width: max-content; max-width: calc(100% - 32px); margin: 0; text-align: center; text-wrap: balance;
   background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 22px -14px var(--shadow); padding: 7px 12px; font-size: 13px; color: var(--muted); pointer-events: none; }
@@ -442,8 +449,11 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
   .p-head { padding: 0 16px 10px; }
   .p-body { padding: 0 16px 20px; }
   .has-sheet .dock { display: none; }
-  .has-sheet .hl-chip { left: 50%; }
-  .hl-chip { top: 8px; }
+  .has-sheet .hl-chip { left: 50%; max-width: calc(100% - 32px); }
+  /* The name of the set takes the first line of the chip, and the buttons take the second one. */
+  .hl-chip { top: 8px; width: max-content; flex-wrap: wrap; gap: 4px 8px; padding: 6px 6px 6px 12px; }
+  .hl-chip b { flex: 1 1 0; min-width: 40%; }
+  .hl-chip #hl-focus { flex: 1 1 auto; }
 }
-@media (pointer: coarse) { .legend summary { min-height: 52px; } .zoom .btn { min-height: 44px; } .rel, .rel.step, .btn, .opt { min-height: 44px; } .btn.icon { width: 44px; } .seg button { min-height: 38px; } .kinds label { min-height: 44px; } }
+@media (pointer: coarse) { .legend summary { min-height: 52px; } .zoom .btn { min-height: 44px; } .rel, .rel.step, .btn, .opt { min-height: 44px; } .btn.icon { width: 44px; } .hl-chip .btn { min-height: 44px; } .seg button { min-height: 38px; } .kinds label { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
