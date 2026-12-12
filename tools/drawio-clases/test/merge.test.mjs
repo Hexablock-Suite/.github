@@ -1056,6 +1056,11 @@ test('A1: a confirmed entry with no file, no reason, no planned mark or a second
     'confirmed type gameUseCases: the config lists it twice',
     'confirmed line Root -> gameUseCases (use): the config lists it twice',
   ]);
+  assert.equal(statusOf({ types: [GOOD_TYPE, GOOD_TYPE] }), 'planned');
+  assert.deepEqual(edgesOf(confirmedRun({ types: [GOOD_TYPE], lines: [GOOD_LINE, GOOD_LINE] }).model, 'Root', 'gameUseCases').map((e) => e.status), ['planned']);
+  // This path starts in the folder of layer 2 and names a file of layer 4, so its text gives the wrong layer.
+  const detour = 'src/domain/../infrastructure/game-use-cases.ts';
+  assert.deepEqual(violationsOf({ types: [{ ...GOOD_TYPE, file: detour }] }), [`confirmed type gameUseCases: write the file "${detour}" as "src/infrastructure/game-use-cases.ts"`]);
   // Store is a type of the code, Ghost is in no view, and the view draws a use and no extends.
   assert.deepEqual(violationsOf({ types: [{ ...GOOD_TYPE, name: 'Store' }, { ...GOOD_TYPE, name: 'Ghost' }], lines: [{ ...GOOD_LINE, kind: 'extends' }] }), [
     'confirmed type Store: no view draws this planned type',

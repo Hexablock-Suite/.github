@@ -99,7 +99,7 @@ Rules:
 1. A confirmed type has the status `code`, its `file`, and the layer and the part that the `folders` of the config give to that file. So its box sits in the group of that folder.
    It has no sprint, and its members lose their planned mark too. A confirmed type with no operation gets `dataType`, or its `stereotypeFor` name, as any code class does.
 2. A confirmed line has the status `code`. Its label and its kind stay. A line of a confirmed type stays planned until an entry names the line.
-3. These entries are violations, and `merge.mjs` exits 1: a `file` that does not exist in the repository or that no folder of the config holds, an empty `reason`, a second entry for one mark, and an entry that matches no planned type or planned line of the views.
+3. These entries are violations, and `merge.mjs` exits 1: a `file` that does not exist in the repository, that is not in its normalized form (`src/x.ts`, never `./src/x.ts`) or that no folder of the config holds, an empty `reason`, a second entry for one mark, and an entry that matches no planned type or planned line of the views.
    A violation changes no mark. So when the code gives a type that the config confirms, its entry must go.
 4. Without the key, each mark that only a view draws stays planned.
 

@@ -11,7 +11,7 @@
 // The default config is <repo-root>/docs/architecture/classes.config.json. It maps folders and views to layers and parts.
 // The first form prints one `warning:` line on stderr for each exported or drawn declaration of app/ that no folder
 // of the config holds. A view box of its name stays a planned type, and the warning does not change the exit code.
-// A wrong entry of the config key «confirmed» is a violation (README.md, «Commands»).
+// A wrong entry of the config key «confirmed» is a violation (MODEL.md, «Confirmed marks»).
 // The second form checks one model against the six invariants of MODEL.md.
 // Both forms print each violation on one line and exit 1 when they find one.
 
@@ -266,6 +266,7 @@ export function merge(code, views, cfg, fileExists = () => true) {
       const say = (text) => violations.push(`confirmed ${word} ${key}: ${text}`);
       if (entries.has(key)) {
         say('the config lists it twice');
+        entries.get(key).good = false;
         continue;
       }
       const problems = [problemOf(item), typeof item.reason === 'string' && item.reason.trim() ? null : 'the reason is empty'].filter(Boolean);
@@ -276,6 +277,8 @@ export function merge(code, views, cfg, fileExists = () => true) {
   };
   const fileProblem = ({ file }) => {
     if (typeof file !== 'string' || !fileExists(file)) return `the file "${file}" does not exist in the repository`;
+    const normal = path.posix.normalize(file);
+    if (normal !== file) return `write the file "${file}" as "${normal}"`;
     return placeFile(cfg.folders, file) ? null : `no folder of the config holds the file "${file}"`;
   };
   const lineKey = (from, to, kind) => `${from} -> ${to} (${kind})`;
