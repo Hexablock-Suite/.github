@@ -14,7 +14,7 @@ const DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // The files that give the page, the .drawio file and the PNG files their look.
 const STYLE_FILES = [
   'page/src/page.css', 'page/src/head.html', 'page/src/body.html', 'page/src/app.js', 'page/src/box-text.js', 'page/src/view.js',
-  'page/src/scenario.js', 'page/src/use-cases.js', 'page/build.mjs', 'page/export.mjs', 'page/layout.mjs',
+  'page/src/scenario.js', 'page/src/use-cases.js', 'page/src/focus.js', 'page/build.mjs', 'page/export.mjs', 'page/layout.mjs',
   'gen.mjs', 'render.mjs', 'check.mjs', 'd2.mjs', 'd2-site.mjs',
 ];
 
