@@ -126,8 +126,10 @@ const LEGEND_BOXES = {
   undesigned: ['∅', 'members not designed yet: a planned class that no view details'],
   dataType: ['«»', '«dataType»: a type in the code that only carries data'],
   module: ['«»', '«module»: a framework module that only holds decorator metadata'],
+  functions: ['«»', '«module»: a file of functions'],
 };
 // A code type with no operation carries one of these stereotypes (merge.mjs). Each has a legend row.
+// A box «module» with operations is a file of functions that a view draws, so it has the row «functions».
 const DATA_STEREOTYPES = ['dataType', 'module'];
 
 // A planned class or interface that no view details shows this line instead of operations.
@@ -1113,7 +1115,7 @@ function pageXml(pid, name, title, entries, ctx, allLayers, stats) {
     if (e.role === 'class' && e.type.typeParams?.length) boxKinds.add('template');
     if (e.role === 'class' && (e.type.abstract || (e.type.ops ?? []).some((o) => o.abstract))) boxKinds.add('abstract');
     if (e.role === 'class' && isUndesigned(e.type)) boxKinds.add('undesigned');
-    for (const m of DATA_STEREOTYPES) if (e.role === 'class' && (e.type.stereotypes ?? []).includes(m)) boxKinds.add(m);
+    for (const m of DATA_STEREOTYPES) if (e.role === 'class' && (e.type.stereotypes ?? []).includes(m)) boxKinds.add(m === 'module' && e.type.ops?.length ? 'functions' : m);
     if (e.role === 'class' && ctx.aggregateOf.has(e.type.id)) boxKinds.add('aggregate');
   }
 

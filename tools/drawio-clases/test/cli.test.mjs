@@ -186,6 +186,21 @@ test('#28: the legend row of a reference box names the stone tone, not grey', ()
   for (const c of rows) assert.equal(labelText(c.label), '▒  stone box: a type that another page details');
 });
 
+test('the legend row of «module» tells a file of functions from a framework module', () => {
+  const rowsOf = (ops) => {
+    const model = JSON.parse(readFileSync(MINI, 'utf8'));
+    Object.assign(model.types.find((t) => t.id === 'WebServer'), { ops, stereotypes: ['module'] });
+    const out = tmp('module-row.drawio');
+    assert.equal(run('gen.mjs', [writeJson('module-row.model.json', model), out]).status, 0);
+    const [page] = readPages(parseXml(readFileSync(out, 'utf8')));
+    return [...page.cells.values()].filter((c) => c.data.role === 'legend-box' && labelText(c.label).includes('«module»')).map((c) => labelText(c.label));
+  };
+  const build = { vis: '+', name: 'build', typeParams: [], params: [], ret: 'void', abstract: false, static: false };
+  assert.deepEqual(rowsOf([build]), ['«»  «module»: a file of functions']);
+  // Previous behavior: a module with no operation is a framework module.
+  assert.deepEqual(rowsOf([]), ['«»  «module»: a framework module that only holds decorator metadata']);
+});
+
 test('previous behavior: merge.mjs --check and check.mjs keep their exit codes and the explicit config', () => {
   const m = run('merge.mjs', ['--check', 'fixtures/model-bad.json']);
   assert.equal(m.status, 1);
