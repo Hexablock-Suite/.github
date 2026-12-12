@@ -5,18 +5,19 @@
    The canvas has three zoom levels. Far shows folder zones, middle shows names,
    near shows members and the labels of the chosen class. */
 :root {
-  /* Every color is a token of theme.ts of hexablock-app (theme-tokens.json, README.md «Look»).
+  /* Every color is a token of theme.ts of hexablock-app (theme-tokens.json, README.md «Look»), except the layer colors.
      The app has one light look, so the page has no dark set. */
   --bg: #F6F2EE; --surface: #FFFFFF; --ink: #2B2522; --muted: #6A5D57; --rule: #DCCBBE;
   --box-line: var(--ink); --box-rule: #D8CCBF; --wire: var(--muted); --wire-s: var(--ink); --other: #7E5649;
   --focal: #B03A24; --focal-fg: var(--surface); --focal-tint: color-mix(in srgb, var(--focal) 12%, var(--surface)); --halo: var(--surface);
-  /* Each layer takes one world tone of the app. The tone (-a) draws borders and lines. Its wash fills the band.
-     A tone never colors text: on its wash it has less than 3:1. Text in a band takes the ink. */
-  --l1: #FFD9BC; --l1-a: #F57A2A; --l2: #C9EEDD; --l2-a: #36B587;
-  --l3: #F7C3C7; --l3-a: #E8708A; --l4: #CBE4F8; --l4-a: #4C9BE0;
+  /* The layer colors follow the convention of the course: the domain is yellow, the application is purple,
+     and the two infrastructure layers are blue in two tones. The line color (-a) draws borders. The other one fills the band.
+     Text in a band takes the ink. */
+  --l1: #F9F4DC; --l1-a: #B45309; --l2: #EFE7F8; --l2-a: #7E22CE;
+  --l3: #E2EBF8; --l3-a: #1D4ED8; --l4: #CFDCF3; --l4-a: #1E3A8A;
   --shadow: rgba(0, 0, 0, 0.22);
-  /* Ghost lines: 1.55:1 on the pink wash (--l3) and 1.92:1 on the green wash (--l2). */
-  --ghost: #A9A6AD;
+  /* Ghost lines: from 3.26:1 on the fill of layer 4 to 4.08:1 on the fill of layer 1. The floor is 3:1. */
+  --ghost: #5C7A93;
   /* The one face of the app. It has one weight and no italic, so no rule asks for bold, and an abstract name takes the oblique of the browser.
      Its default figures rise and drop from the line, so every text takes lining figures. */
   --font: 'Young Serif', Georgia, serif;
@@ -217,15 +218,16 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
    A chosen class shows its lines at every level, and so does a pattern highlight. */
 #cv.lod0:not(.hl-e) .e.a:not(.on), #cv.lod0:not(.hl-e) .e.zx:not(.on), #cv.lod0.hl-e .e.a:not(.on):not(.lit), #cv.lod0.hl-e .e.zx:not(.on):not(.lit) {
   opacity: 0; visibility: hidden; transition: opacity .2s ease-out, visibility 0s .2s; }
-#cv.lod0 .e.s .ln { stroke-width: 1.1; opacity: .55; }
-#cv.lod0 .e.s .hd { stroke-width: 1; opacity: .55; }
+/* The fade sits on the line group, like each fade below. So two fades never multiply, and the floor of each one holds. */
+#cv.lod0 .e.s { opacity: .7; }
+#cv.lod0 .e.s .ln { stroke-width: 1.1; }
+#cv.lod0 .e.s .hd { stroke-width: 1; }
 #cv.lod0 .e.impl .ln { stroke-dasharray: 2 3; }
-/* A model with many structure lines keeps them quieter, so the far map stays calm and one line can be followed in the middle. */
-#cv.lod0.dense .e.s .ln, #cv.lod0.dense .e.s .hd { opacity: .34; }
+/* A model with many structure lines draws them thinner at the middle level, so one line can be followed. */
 #cv.lod1.dense .e.s .ln { stroke-width: 1.2; }
 #others.many .e { opacity: .55; }
 #cv.hide-s .e.s, #cv.hide-a .e.a, #cv.hide-o #others { display: none; }
-/* Middle: a ghost line joins two zones or two folders. It is thin and pale, so it reads as texture.
+/* Middle: a ghost line joins two zones or two folders. It is thin and lighter than the other lines.
    It takes full ink again for a chosen, hovered or highlighted end. The «Lines» menu still hides its kind. */
 #cv.lod1 .e.gh:not(.on):not(.hv):not(.hle):not(.lit) .ln, #cv.lod1 .e.gh:not(.on):not(.hv):not(.hle):not(.lit) .hd {
   stroke: var(--ghost); stroke-width: .8; opacity: 1; }
@@ -239,10 +241,12 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
 #labels { transition: opacity .25s ease-out, visibility 0s; }
 #cv:not(.lod2) #labels { opacity: 0; visibility: hidden; transition: opacity .2s ease-out, visibility 0s .2s; }
 
-/* A choice fades everything that is not the chosen box, its lines and its neighbors. */
-#cv.has-sel .box:not(.on) { opacity: .2; }
-#cv.has-sel .e:not(.on) { opacity: .07; }
-#cv.has-sel .e.on .ln, #cv.has-sel .e.on .hd { stroke: var(--ink); opacity: 1; }
+/* A choice fades everything that is not the chosen box, its lines and its neighbors.
+   A faded box keeps .35 or more and a faded line keeps .2 or more, so the diagram still reads on a projector. */
+#cv.has-sel .box:not(.on) { opacity: .35; }
+#cv.has-sel .e:not(.on) { opacity: .2; }
+#cv.has-sel .e.on { opacity: 1; }
+#cv.has-sel .e.on .ln, #cv.has-sel .e.on .hd { stroke: var(--ink); }
 #cv.has-sel .e.o.on .ln, #cv.has-sel .e.o.on .hd { stroke: var(--other); }
 #cv.has-sel .e.on.s .hd { fill: var(--surface); }
 #cv.has-sel .e.on.comp .hd { fill: var(--ink); }
@@ -255,20 +259,22 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
    With a chosen class, the choice shows its relations and the outline still marks the set. */
 #cv.has-hl .box.lit .bx, #cv.has-sc .box.sc-ext .bx { stroke: var(--ink); stroke-width: 2.4; }
 #cv.has-hl.lod0 .box.lit .bx, #cv.has-sc.lod0 .box.sc-ext .bx { fill: color-mix(in srgb, var(--la) 62%, var(--surface)); stroke: var(--ink); }
-#cv.has-hl:not(.has-sel) .box:not(.lit), #cv.has-sc:not(.has-sel) .box.sc-dim { opacity: .16; }
-#cv.has-hl:not(.has-sel) .e:not(.lit) { opacity: .06; }
+#cv.has-hl:not(.has-sel) .box:not(.lit), #cv.has-sc:not(.has-sel) .box.sc-dim { opacity: .35; }
+#cv.has-hl:not(.has-sel) .e:not(.lit) { opacity: .2; }
 #cv.has-hl.has-sel .box.lit:not(.on) { opacity: .5; }
-#cv.has-hl.has-sel .box:not(.lit):not(.on) { opacity: .12; }
+#cv.has-hl.has-sel .box:not(.lit):not(.on) { opacity: .35; }
 #cv.has-hl .box.sel .bx { stroke: var(--focal); }
 /* A pattern lights its edges as well: they take the ink and a thicker stroke. */
-#cv.hl-e:not(.has-sel) .e.lit .ln, #cv.hl-e:not(.has-sel) .e.lit .hd { stroke: var(--ink); stroke-width: 2.2; opacity: 1; }
+#cv.hl-e:not(.has-sel) .e.lit { opacity: 1; }
+#cv.hl-e:not(.has-sel) .e.lit .ln, #cv.hl-e:not(.has-sel) .e.lit .hd { stroke: var(--ink); stroke-width: 2.2; }
 #cv.hl-e:not(.has-sel) .e.lit.comp .hd { fill: var(--ink); }
 /* A scenario builds on the highlight: its extension points take the lit border, and the groups of its unchanged types fade.
    Each added box is dashed in the focal color, and so is its line. Each box of an edited file carries the mark «edited». */
-#cv.has-sc:not(.has-sel) .e.sc-dim { opacity: .06; }
+#cv.has-sc:not(.has-sel) .e.sc-dim { opacity: .2; }
 #cv.has-sc .fr-g.sc-dim, #cv.has-sc .fold.sc-dim { opacity: .3; }
 .box.added .bx, #cv.lod0 .box.added .bx { stroke: var(--focal); stroke-width: 1.6; stroke-dasharray: 5 3; }
-#cv.has-sc .e.sc-add .ln, #cv.has-sc .e.sc-add .hd { stroke: var(--focal); stroke-width: 1.9; opacity: 1; }
+#cv.has-sc .e.sc-add { opacity: 1; }
+#cv.has-sc .e.sc-add .ln, #cv.has-sc .e.sc-add .hd { stroke: var(--focal); stroke-width: 1.9; }
 .mk rect { fill: var(--focal); stroke: var(--focal); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .mk text { font-size: 8px; letter-spacing: .08em; text-anchor: middle; fill: var(--focal-fg); }
 /* export.mjs adds the class export before it takes the image of a scenario.
@@ -333,7 +339,7 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
 .legend .sw-lit { fill: var(--surface); stroke: var(--ink); stroke-width: 2.4; }
 .legend .sw-add { fill: var(--surface); stroke: var(--focal); stroke-width: 1.6; stroke-dasharray: 3 2; }
 .legend .sw-mk { fill: var(--focal); }
-.legend .sw-dim { fill: var(--surface); stroke: var(--box-line); opacity: .3; }
+.legend .sw-dim { fill: var(--surface); stroke: var(--box-line); opacity: .35; }
 .legend .sw-zone { fill: var(--l2); stroke: var(--l2-a); stroke-dasharray: 3 2; }
 .legend .sw-block { fill: color-mix(in srgb, var(--l2-a) 16%, var(--surface)); stroke: color-mix(in srgb, var(--l2-a) 42%, var(--surface)); }
 .legend .sw-sel { fill: var(--focal-tint); stroke: var(--focal); }

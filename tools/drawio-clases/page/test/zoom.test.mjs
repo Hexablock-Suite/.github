@@ -681,3 +681,54 @@ test('S3: opening the legend or a menu ends the hint of a first visit, so nothin
   await page.eval("document.getElementById('ln-btn').click()");
   assert.equal(await hint(), false, 'the hint stays under an open menu');
 });
+
+// FADES reads the opacity that a reader sees: the product of the element and its parents. A hidden line gives no value.
+// It sets each zoom level on the canvas by its class, with and without the class of a model with many lines.
+// So one small model covers each rule. It puts the classes of the canvas back at the end.
+const FADES = `(() => {
+  const cv = document.getElementById('cv'), was = cv.getAttribute('class');
+  const still = document.createElement('style');
+  still.textContent = '* { transition: none !important; }';
+  document.head.append(still);
+  const op = (el) => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return Math.round(o * 1000) / 1000; };
+  const low = (els) => Math.min(...[...els].filter((el) => getComputedStyle(el).visibility !== 'hidden').map(op));
+  const out = {};
+  for (const lod of ['lod0', 'lod1', 'lod2']) for (const dense of [false, true]) {
+    cv.classList.remove('lod0', 'lod1', 'lod2', 'dense');
+    cv.classList.add(lod);
+    cv.classList.toggle('dense', dense);
+    out[lod + (dense ? ' dense' : '')] = { box: low(document.querySelectorAll('#boxes .box')), line: low(document.querySelectorAll('#lines .e .ln, #lines .e .hd')),
+      structure: low(document.querySelectorAll('#lines .e.s .ln, #lines .e.s .hd')) };
+  }
+  cv.setAttribute('class', was);
+  still.remove();
+  return out;
+})()`;
+
+test('#28: what a choice, a highlight or a scenario fades keeps a floor of .35 for a box and .2 for a line, at every zoom level', { skip }, async () => {
+  const lightLayer = async () => {
+    await page.eval("document.getElementById('hl-btn').click()");
+    await page.eval("document.querySelector('.hl-tabs button[data-tab=\"l\"]').click()");
+    await page.eval("document.querySelector('#hl-opts [data-hl=\"l:3\"]').click()");
+    await page.wait("document.querySelectorAll('#cv .box.lit').length > 0");
+  };
+  const states = {
+    choice: () => openMini('#mini-Engine'),
+    highlight: async () => { await openMini(); await lightLayer(); },
+    'highlight and choice': async () => { await openMini('#mini-Engine'); await lightLayer(); },
+    scenario: () => openMini('#mini~square-rules'),
+  };
+  for (const [name, go] of Object.entries(states)) {
+    await go();
+    for (const [level, { box, line }] of Object.entries(await page.eval(FADES))) {
+      assert.ok(box >= 0.35 && box < 1, `${name}, ${level}: a box at ${box}`);
+      assert.ok(line >= 0.2 && line < 1, `${name}, ${level}: a line at ${line}`);
+    }
+  }
+});
+
+test('#28: at the far level a structure line keeps an opacity of .7 or more, also in a model with many lines', { skip }, async () => {
+  await openMini();
+  const fades = await page.eval(FADES);
+  for (const level of ['lod0', 'lod0 dense']) assert.ok(fades[level].structure >= 0.7, `${level}: ${fades[level].structure}`);
+});

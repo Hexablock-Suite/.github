@@ -261,7 +261,7 @@ The light ink of a use line is darker than the stone tone of a planned line.
 ## Look
 
 The look of the app governs the page, the `.drawio` file and the PNG files (Hexablock-Suite/.github#28).
-Its source is `src/infrastructure/ui/theme.ts` of hexablock-app: every color and the face come from that file, and the tool adds no color.
+Its source is `src/infrastructure/ui/theme.ts` of hexablock-app: the face and every color come from that file, except the colors of the four layers (section «Colors»).
 
 ### Tokens
 
@@ -269,6 +269,7 @@ Its source is `src/infrastructure/ui/theme.ts` of hexablock-app: every color and
 `test/theme.test.mjs` reads the style files of the tool and fails when one holds a color literal that is not a token: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, or `rgb()` and `rgba()` with numbers.
 Upper and lower case, and the short and the long form, count as one color. `color-mix()` of tokens is allowed.
 The style files are `page/src/*`, `page/build.mjs`, `page/export.mjs`, `page/layout.mjs`, `gen.mjs`, `render.mjs`, `check.mjs`, `d2.mjs` and `d2-site.mjs`.
+Only `gen.mjs` and `page/src/page.css` can also hold the layer colors, because they define them. Another test pins each layer color in both files.
 A test, a fixture and `views.mjs` are no style files: `views.mjs` reads the colors of the product views.
 
 To take a new `theme.ts`:
@@ -279,19 +280,30 @@ To take a new `theme.ts`:
 
 ### Colors
 
-| Layer | World tone | Border and lines (tone) | Band fill (wash) |
+| Layer | Color | Border | Band fill |
 |---|---|---|---|
-| 1 Entities / Domain | orange | `#F57A2A` | `#FFD9BC` |
-| 2 Use cases / Application | green | `#36B587` | `#C9EEDD` |
-| 3 Interface adapters / Adapters | pink | `#E8708A` | `#F7C3C7` |
-| 4 Frameworks and drivers / Infrastructure | blue | `#4C9BE0` | `#CBE4F8` |
+| 1 Entities / Domain | yellow | `#B45309` | `#F9F4DC` |
+| 2 Use cases / Application | purple | `#7E22CE` | `#EFE7F8` |
+| 3 Interface adapters / Adapters | blue | `#1D4ED8` | `#E2EBF8` |
+| 4 Frameworks and drivers / Infrastructure | dark blue | `#1E3A8A` | `#CFDCF3` |
 
-The layers take the world tones in the order of the registry of the app.
-A tone colors no text: on its wash it has about 2:1. The text takes the ink `#2B2522` (9.7:1 or more on a wash) on the panel `#F6F2EE` or on white.
-Quiet text takes `inkMuted` `#6A5D57` (5.7:1 on the panel). On a wash the page mixes it from the ink and the wash, 78 to 22, so it keeps 4.5:1 also on the pink wash.
+The layer colors follow the convention of the course: the domain is yellow, the application is purple and the infrastructure is blue. Layers 3 and 4 are both infrastructure, so they take two tones of blue.
+They are no tokens of `theme.ts`. They replaced the four world tones of the app on 2026-12-11 (Hexablock-Suite/.github#28).
+A layer color draws no text. The text takes the ink `#2B2522` (10.9:1 or more on a band fill) on the panel `#F6F2EE` or on white.
+Quiet text takes `inkMuted` `#6A5D57` (5.7:1 on the panel). On a band fill the page mixes it from the ink and the fill, 78 to 22, so it keeps 6:1 or more.
 The chosen class, the links and the marks of a scenario take `ribbonDeep` `#B03A24`, with white text on it (6:1).
 The rules take `panelTan` and `stoneTop`. A planned line and a reference box take `stoneSide`; the reference box has the face and the ink of a locked tile of the app.
-Ghost lines take `starOff` `#A9A6AD`: 1.55:1 on the pink wash and 1.92:1 on the green wash, so they read as texture.
+Ghost lines take `hill` `#5C7A93`: from 3.26:1 on the fill of layer 4 to 4.08:1 on the fill of layer 1. A test keeps them at 3:1 or more on each fill.
+
+What the page fades keeps a floor, so the diagram still reads on a projector:
+
+| What fades | Opacity |
+|---|---|
+| a box outside the choice, the highlight or the scenario | `.35` or more |
+| a line outside the choice, the highlight or the scenario | `.2` or more |
+| a structure line at the far zoom level | `.7` or more |
+
+The fade of a line sits on its group and not on its path, so two fades never multiply.
 
 The app has one light look, so the page has no dark set.
 
@@ -312,7 +324,7 @@ The default figures of the face rise and drop from the line, so the page and `re
 ### Product views
 
 `views.mjs` reads the zone fill and the muted ink of the class views of each product.
-Until every product view takes the washes and `inkMuted`, it also accepts the fills and the muted ink of the earlier look. Remove them when the product views change.
+It knows the layer colors of the section «Colors» and the washes of the app look, because the product views still have the washes. It also accepts the muted ink of the earlier look. Remove each one when no product view has it.
 
 ## Cell data
 
@@ -554,7 +566,7 @@ A scenario of `scenarios.json` (section «Scenarios» above) shows on the same m
 - The frame of a zone is a plate with a solid border, so the reader sees where the zone ends. A plain view frame stays a faint dashed hint.
 - At the far zoom level, the lines between two zones of one zoned folder hide. The zone labels say what each zone holds.
   Those lines show at the middle and near levels, for the chosen class, and for a pattern highlight.
-- At the middle level, a line between two zones or two folders is a ghost line: thin and pale, as background texture.
+- At the middle level, a line between two zones or two folders is a ghost line: thin, and lighter than the other lines.
   A ghost line takes full ink when one of its ends is chosen, hovered or highlighted. At the near level every line has full ink.
 - Each folder frame and each zone frame keeps a label room at the top. The far label of the zone lives in that room, so it covers no box and no other label.
   The room is as high as a label of one line at 0.8 of its size, at the fit zoom of a 1440 by 900 window. The packer runs three times, because the fit zoom depends on the size of the canvas.
