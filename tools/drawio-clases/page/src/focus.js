@@ -286,7 +286,7 @@ function placeLabels(lines, boxes) {
 
 // focusLayout gives the rectangles of the bands and the boxes, and the path of each line.
 // boxes holds the lit types in drawing order, each with its id, its layer and its size.
-// over and under give the width of a plate at the right end of the top and of the bottom: the template box and the mark «edited».
+// over and under give the width of a plate at the right end of the top and of the bottom: the template box and the mark of a scenario.
 // edges holds the lit edges. i is the edge index, style separates the kinds that look different, and lw is the width of the label plate.
 // width is the width of the stage in units of the layout. tag is the height of the room for a band label.
 function focusLayout({ boxes, edges, width, tag = 28 }) {

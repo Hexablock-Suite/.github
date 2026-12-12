@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LAYERS } from '../gen.mjs';
+import { LAYERS, softFills } from '../gen.mjs';
 
 const DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -130,5 +130,17 @@ test('#28: a ghost line has a contrast of 3:1 or more on the fill of each layer'
   for (const [layer, { fill }] of Object.entries(LAYER_COLORS)) {
     const ratio = contrast(cssVar('--ghost'), fill);
     assert.ok(ratio >= 3, `layer ${layer}: ${ratio.toFixed(2)}:1`);
+  }
+});
+
+// A folder frame and a view frame have no border, so the step between two fills is what a reader sees.
+// The floor is for a projector: 1.12:1 between a band and a folder, and between a folder and a view frame.
+test('S1: each soft fill reads on the fill under it, and a ghost line keeps 3:1 or more on it', () => {
+  for (const [layer, { fill }] of Object.entries(LAYER_COLORS)) {
+    const { group, frame } = softFills(layer);
+    for (const [name, step] of Object.entries({ 'folder on band': contrast(group, fill), 'view on folder': contrast(frame, group) })) {
+      assert.ok(step >= 1.12, `layer ${layer}, ${name}: ${step.toFixed(3)}:1`);
+    }
+    for (const soft of [group, frame]) assert.ok(contrast(cssVar('--ghost'), soft) >= 3, `layer ${layer}: ${contrast(cssVar('--ghost'), soft).toFixed(2)}:1 on ${soft}`);
   }
 });

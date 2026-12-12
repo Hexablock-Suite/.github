@@ -86,7 +86,8 @@ function vertexHtml(cell, box) {
   const css = [`left:${box.x}px`, `top:${box.y}px`, `width:${box.w}px`, `height:${box.h}px`];
   if (!st.text) {
     css.push(`background:${st.fillColor ?? '#ffffff'}`);
-    css.push(`border:${st.strokeWidth ?? 1}px ${st.dashed === '1' ? 'dashed' : 'solid'} ${st.strokeColor ?? INK}`);
+    // A folder group and a view frame have no border.
+    if (st.strokeColor !== 'none') css.push(`border:${st.strokeWidth ?? 1}px ${st.dashed === '1' ? 'dashed' : 'solid'} ${st.strokeColor ?? INK}`);
     if (st.rounded === '1') css.push(`border-radius:${st.absoluteArcSize === '1' ? num(st.arcSize, 10) / 2 : 8}px`);
   }
   const fontStyle = num(st.fontStyle);

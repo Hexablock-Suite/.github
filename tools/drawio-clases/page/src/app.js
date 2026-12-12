@@ -710,7 +710,7 @@
     if (t.added) {
       h += '<p class="p-note">Added by the scenario. Its file ' + esc(t.file) + ' does not exist yet.</p>';
     } else if (t.file) {
-      h += '<a class="src" href="' + esc(ghUrl(t.file, t.line)) + '" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5H3.5v9h9V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/></svg>View ' + esc(t.file.split('/').pop()) + ' on GitHub, line ' + t.line + '</a>';
+      h += '<a class="src" href="' + esc(ghUrl(t.file, t.line)) + '" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5H3.5v9h9V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/></svg>View ' + esc(t.file.split('/').pop()) + ' on GitHub' + (t.line ? ', line ' + t.line : '') + '</a>';
     } else {
       h += '<p class="p-note">Planned class. Only a view draws it, and it has no file.</p>';
     }
@@ -973,11 +973,10 @@
   function drawFocus(keep) {
     const set = litSet(), v = view(), full = positions.full.boxes;
     const y = keep ? rectOf(keep).y * k + ty : 0, zoomed = !!keep && k !== focused.k;
-    // over is the part of the template box that lies on the box, and under the mark «edited» of the scenario with its distance to the corner.
-    const files = new Set(scen ? scen.edits.map((e) => e.file) : []);
+    // over is the part of the template box that lies on the box, and under the mark of the scenario with its distance to the corner.
     const boxes = focusOrder(model.types.filter((t) => set.ids.has(t.id)), set.flow && set.flow.steps).map((t) => ({
       id: t.id, layer: t.layer, w: full[t.id][2], h: full[t.id][3],
-      over: t.typeParams.length ? boxModel(t, 'full', 0, fontW).tpW - 8 : 0, under: files.has(t.file) ? markW() + 10 : 0,
+      over: t.typeParams.length ? boxModel(t, 'full', 0, fontW).tpW - 8 : 0, under: markOf(t) ? markW(markOf(t)) + 10 : 0,
     }));
     // Lines that look different get a trunk of their own: each kind, and the line of a box that the scenario adds.
     const edges = model.edges.flatMap((e, i) => (isLit(set, e, i)
@@ -1023,13 +1022,15 @@
 
   // ---------- scenario ----------
   // A scenario builds on the highlight: its extension points light as a lit set does, and the groups of its unchanged types fade.
-  // Each added box shows dashed in the group of its file, with its line. Each box of an edited file carries the mark «edited».
+  // Each added box shows in the focal color in the group of its file, with its line and the mark «new». Each box of an edited file carries the mark «edited».
   // scenarioModel comes from scenario.js. The build lays out the same copy of the model, so the line indexes agree.
   const groupKey = (t) => t.layer + '|' + zoneOf(t);
-  // markSVG draws the mark «edited» on the bottom edge of a box, at the right. The tabs of a choice sit at the top left.
-  const markW = () => fontW('edited', 8) + 'edited'.length * 8 * 0.08 + 12;
-  function markSVG(r) {
-    const text = 'edited', tw = markW();
+  // markOf gives the mark that the shown scenario puts on a box, or null. A new box has no earlier content, so it is never «edited».
+  const markOf = (t) => (!scen ? null : t.added ? 'new' : scen.edits.some((e) => e.file === t.file) ? 'edited' : null);
+  // markSVG draws a mark on the bottom edge of a box, at the right. The tabs of a choice sit at the top left.
+  const markW = (text) => fontW(text, 8) + text.length * 8 * 0.08 + 12;
+  function markSVG(r, text) {
+    const tw = markW(text);
     return '<g class="mk" aria-hidden="true"><rect x="' + (r.w - 10 - tw).toFixed(1) + '" y="' + (r.h - 8) + '" width="' + tw.toFixed(1) + '" height="15" rx="3"/><text x="' + (r.w - 10 - tw / 2).toFixed(1) + '" y="' + (r.h + 2.6) + '">' + text + '</text></g>';
   }
   // namedIn tells if a scenario names a type: an extension point, an added box or a type of an edited file.
@@ -1051,7 +1052,7 @@
       const role = [points.has(id) && 'extension point', files.has(t.file) && 'edited file'].filter(Boolean);
       if (!focused && !named(t) && dim.has(groupKey(t))) { g.classList.add('sc-dim'); faded.add(id); }
       if (points.has(id)) g.classList.add('sc-ext');
-      if (files.has(t.file)) g.insertAdjacentHTML('beforeend', markSVG(rectOf(id)));
+      if (markOf(t)) g.insertAdjacentHTML('beforeend', markSVG(rectOf(id), markOf(t)));
       if (role.length) g.setAttribute('aria-label', g.getAttribute('aria-label') + ', ' + role.join(', '));
     }
     P.frames.forEach((f, fi) => {
@@ -1447,21 +1448,22 @@
     impl: '<svg viewBox="0 0 30 14" aria-hidden="true" class="gl s"><path class="dash" d="M1 7h19"/><path class="tri" d="M20 2.5 28.5 7 20 11.5Z"/></svg>',
     comp: '<svg viewBox="0 0 30 14" aria-hidden="true" class="gl s"><path d="M12 7h17"/><path class="dia" d="M1 7 6.5 3.5 12 7 6.5 10.5Z"/></svg>',
     agg: '<svg viewBox="0 0 30 14" aria-hidden="true" class="gl s"><path d="M12 7h17"/><path class="dia hol" d="M1 7 6.5 3.5 12 7 6.5 10.5Z"/></svg>',
-    view: '<svg viewBox="0 0 30 14" aria-hidden="true" class="L2"><rect class="sw-view" x="1" y="2" width="28" height="10" rx="2"/></svg>',
+    view: '<svg viewBox="0 0 30 14" aria-hidden="true" class="L2"><rect class="sw-zone" x="1" y="1" width="28" height="12" rx="2"/><rect class="sw-view" x="4" y="3.5" width="10" height="7" rx="1"/><rect class="sw-view" x="16" y="3.5" width="10" height="7" rx="1"/></svg>',
     attr: '<svg viewBox="0 0 30 14" aria-hidden="true" class="gl"><path d="M1 7h27M22 3l6 4-6 4"/></svg>',
     other: '<svg viewBox="0 0 30 14" aria-hidden="true" class="gl o"><path d="M1 11C9 2 19 2 28 6"/></svg>',
     box: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-box" x="1" y="2" width="28" height="10" rx="2"/></svg>',
     planned: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-box dash" x="1" y="2" width="28" height="10" rx="2"/></svg>',
+    mem: '<svg viewBox="0 0 30 14" aria-hidden="true"><text class="sw-t" x="1" y="10">+ x()</text></svg>',
     tp: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-box" x="1" y="5" width="22" height="8" rx="2"/><rect class="sw-box dash" x="14" y="1" width="15" height="7"/></svg>',
     stat: '<svg viewBox="0 0 30 14" aria-hidden="true"><text class="sw-u" x="1" y="10">+ of()</text></svg>',
     abs: '<svg viewBox="0 0 30 14" aria-hidden="true"><text class="sw-i" x="1" y="10.5">Base</text></svg>',
-    zone: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-zone" x="1" y="1" width="28" height="12" rx="2"/><rect class="sw-block" x="5" y="5" width="9" height="5" rx="1"/><rect class="sw-block" x="16" y="5" width="9" height="5" rx="1"/></svg>',
+    zone: '<svg viewBox="0 0 30 14" aria-hidden="true" class="L2"><rect class="sw-zone" x="1" y="1" width="28" height="12" rx="2"/><rect class="sw-block" x="5" y="5" width="9" height="5" rx="1"/><rect class="sw-block" x="16" y="5" width="9" height="5" rx="1"/></svg>',
     ghost: '<svg viewBox="0 0 30 14" aria-hidden="true" class="gl gh"><path d="M1 7h27"/></svg>',
     sel: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-sel" x="1" y="2" width="28" height="10" rx="2"/></svg>',
     dpt: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-tab-dpt" x="1" y="3" width="28" height="8" rx="2"/></svg>',
     dep: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-tab-dep" x="1.5" y="3" width="27" height="8" rx="2"/></svg>',
     lit: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-lit" x="2" y="2.5" width="26" height="9" rx="2"/></svg>',
-    add: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-add" x="1" y="2" width="28" height="10" rx="2"/></svg>',
+    add: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-add" x="1" y="1" width="28" height="9" rx="2"/><rect class="sw-mk" x="15" y="8" width="11" height="5" rx="1.5"/></svg>',
     mk: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-mk" x="1" y="3" width="28" height="8" rx="2"/></svg>',
     dim: '<svg viewBox="0 0 30 14" aria-hidden="true"><rect class="sw-dim" x="1" y="2" width="28" height="10" rx="2"/></svg>',
   };
@@ -1469,9 +1471,10 @@
     const kinds = new Set(model.edges.map((e) => e.kind));
     const members = model.types.flatMap((t) => [...t.attrs, ...t.ops]);
     const labels = model.edges.map((e) => e.label || '');
-    // The marks of planned types and planned members, as the boxes print them.
+    // The marks of planned types and planned members, as the boxes print them. A model with no such mark gets no row about them.
+    const planned = model.types.filter((t) => t.status === 'planned');
     const marks = [...new Set([
-      ...model.types.filter((t) => t.status === 'planned').map((t) => t.sprint || 'planned'),
+      ...planned.map((t) => t.sprint || 'planned'),
       ...members.filter((m) => m.planned).map((m) => m.sprint || 'planned'),
     ])].sort().map((x) => '«' + x + '»');
     const li = (svg, text, cls) => '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + svg + esc(text) + '</li>';
@@ -1482,19 +1485,21 @@
       const deco = model.edges.some((e) => e.kind === 'aggregation' && e.pattern === 'Decorator');
       h += li(LG.agg, 'Aggregation. Hollow diamond at the holder. The label near the other end gives the role and the multiplicity.' + (deco ? ' A decorator reads decorate 1.' : ''));
     }
-    if (kinds.has('composition')) h += li(LG.comp, 'Composition. Filled diamond at the root of the aggregate. The label gives the role and the multiplicity.');
+    // Only a model with aggregates has the word for the whole.
+    if (kinds.has('composition')) h += li(LG.comp, 'Composition. Filled diamond at the ' + (model.aggregates?.length ? 'root of the aggregate' : 'whole') + '. The label gives the role and the multiplicity.');
     if (model.edges.some(isAttr)) h += li(LG.attr, 'Use by an attribute. The label gives the role and the multiplicity.');
     if (model.edges.some((e) => edgeKind(e) === 'o')) {
       const words = [labels.some((l) => l.includes('«bind»')) && '«bind» binds a template parameter.', labels.some((l) => l.includes('«create»')) && '«create» creates the other class.'].filter(Boolean);
       h += li(LG.other, ['Other use of the chosen class: a parameter, a return or a local variable. The label names the operation.', ...words].join(' '));
     }
     h += li(LG.box, 'Class in the code.');
-    if (marks.length) h += li(LG.planned, 'Planned class. Dashed border and the mark ' + marks.join(' or ') + '. A planned member has the same mark.');
+    if (planned.length) h += li(LG.planned, 'Planned class. Dashed border and the mark ' + marks.join(' or ') + '. A planned member has the same mark.');
+    else if (marks.length) h += li(LG.mem, 'Planned member. It has the mark ' + marks.join(' or ') + '.');
     if (model.types.some((t) => t.typeParams.length)) h += li(LG.tp, 'Template parameters, at the top right.');
     if (members.some((m) => m.static)) h += li(LG.stat, 'Static member, underlined.');
     if (model.types.some((t) => t.abstract) || members.some((m) => m.abstract)) h += li(LG.abs, 'Abstract class or operation, in italics.');
     h += li(LG.zone, 'Folder. From far away, each class is a block. A click on the folder zooms to it.', 'sep');
-    if (marks.length) h += li(LG.zone, 'The «planned» zone of a part. It holds the planned classes that have no file yet.');
+    if (planned.length) h += li(LG.zone, 'The «planned» zone of a part. It holds the planned classes that have no file yet.');
     if (['compact', 'full'].some((d) => positions[d].frames.some((f) => f.zone))) {
       h += li(LG.view, 'A large folder shows each view as a zone. From far away, a zone shows no line to another zone. Zoom in to see those lines.');
     }
@@ -1507,7 +1512,7 @@
     h += '<li class="lg-act">With a chosen class, its relations show. The thick border still marks the highlighted set.</li>';
     if (scen) {
       h += li(LG.lit, 'Extension point of the scenario. It has a thick border.', 'sep');
-      h += li(LG.add, 'Box that the scenario adds. Dashed border, with its line to the type that it implements or extends.');
+      h += li(LG.add, 'Box that the scenario adds. Solid border in the accent color and the mark new, with its line to the type that it implements or extends.');
       h += li(LG.mk, 'Box of a file that the scenario edits. The side panel gives the change.');
       h += li(LG.dim, 'Group of a type that the scenario leaves unchanged. It fades.');
     }

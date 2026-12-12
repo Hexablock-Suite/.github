@@ -105,6 +105,31 @@ test('each line kind has its arrow, and a planned line says planned', () => {
   }
 });
 
+// PLANNED_NOTE is the line of the index that explains the planned marks.
+const PLANNED_NOTE = '- «planned» or «Sprint N» marks a type or a member that only a class view draws. A planned line says `planned` in its label.';
+
+test('S5: the index explains «planned» only when the model has a planned mark', () => {
+  const noted = (types, edges) => trimmed(read(exported(modelFile(types, edges)), 'README.md')).includes(PLANNED_NOTE);
+  const op = { vis: '+', name: 'run', typeParams: [], params: [], ret: 'void', abstract: false, static: false };
+  assert.equal(noted([type('A'), type('B')], [edge('A', 'B', 'use', 'run()')]), false);
+  assert.equal(noted([type('A', { status: 'planned', file: null })]), true);
+  assert.equal(noted([type('A', { ops: [{ ...op, planned: true, sprint: null }] })]), true);
+  assert.equal(noted([type('A'), type('B')], [edge('A', 'B', 'use', 'run()', { status: 'planned' })]), true);
+  // No other text of an output with no planned mark has the word.
+  const out = exported(modelFile([type('A', { views: ['v'], ops: [op] })]));
+  for (const name of readdirSync(out)) assert.equal(/planned/i.test(read(out, name)), false, name);
+});
+
+test('S6: a part file speaks of an aggregate only when the model has one', () => {
+  const types = [type('A'), type('B')];
+  const plain = read(exported(modelFile(types)), 'part-core.md');
+  assert.match(plain, /One diagram holds the types of one group: a source folder\. A group with more than 24 types has more than one diagram\./);
+  assert.equal(/aggregate/i.test(plain), false);
+  const file = tmp('aggregate.model.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(modelFile(types), 'utf8')), aggregates: [{ root: 'A', title: 'Aggregate · A', members: [] }] }));
+  assert.match(read(exported(file), 'part-core.md'), /One diagram holds the types of one group: an aggregate, or a source folder\./);
+});
+
 test('a line between two groups goes to the list under the diagram of its holder', () => {
   const out = exported(MINI);
   const lines = trimmed(read(out, 'part-core.md'));

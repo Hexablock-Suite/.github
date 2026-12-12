@@ -36,6 +36,11 @@ export const typeParamsText = (t) =>
 // A planned member starts with its «Sprint N» or «planned», as in gen.mjs.
 export const planMark = (m) => (m.planned ? '«' + (m.sprint ?? 'planned') + '» ' : '');
 
+// hasPlanned tells if the model has a planned type, a planned member or a planned line.
+// An index explains the planned marks only then.
+export const hasPlanned = (model) =>
+  model.types.some((t) => t.status === 'planned' || [...(t.attrs ?? []), ...(t.ops ?? [])].some((m) => m.planned)) || model.edges.some((e) => e.status === 'planned');
+
 // marksOf gives the stereotypes of gen.mjs. A text output has no italic class name, so an abstract class also gets «abstract».
 export function marksOf(t) {
   const marks = stereotypeMarks(t);
