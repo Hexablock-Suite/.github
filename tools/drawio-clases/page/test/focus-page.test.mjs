@@ -463,6 +463,43 @@ test('S10: the control works with the keyboard, keeps the focus ring, and says w
   assert.equal(await page.eval("document.getElementById('status').textContent"), 'Full diagram shown.');
 });
 
+test('S10: the Tab key reaches the control before the boxes of the diagram', { skip }, async () => {
+  await open();
+  await light('uc:Checkout');
+  await page.eval("document.getElementById('hl-btn').focus()");
+  let presses = 0;
+  while (presses < 10 && await page.eval('document.activeElement.id') !== 'hl-focus') { await page.key('Tab', 'Tab', 9); presses++; }
+  assert.equal(await page.eval('document.activeElement.id'), 'hl-focus', `not reached after ${presses} presses`);
+});
+
+test('S2: on the way back, a type chosen in the focus and a set lit in the focus come into view', { skip }, async () => {
+  const onScreen = (s, id) => { const r = s.boxes[id]; return r.r > s.stage.l && r.l < s.right && r.b > s.stage.t && r.t < s.stage.b; };
+  // The view before the focus shows Server in layer 4 at a near zoom, so layer 1 lies off the screen.
+  const nearServer = async () => {
+    await open('#shop-Server');
+    await page.eval("document.getElementById('p-close').click()");
+    await settle();
+  };
+  await nearServer();
+  await focusOn('uc:Checkout');
+  await click('#p-body [data-go="Amount"]');
+  await settle();
+  assert.equal((await state()).sel, 'Amount');
+  await click('#hl-focus');
+  await settle();
+  const chosen = await state();
+  assert.equal(chosen.control, 'Focus');
+  assert.equal(chosen.sel, 'Amount');
+  assert.ok(onScreen(chosen, 'Amount'), JSON.stringify(chosen.boxes.Amount));
+  await nearServer();
+  await focusOn('l:4');
+  await light('v:classes-shop');
+  await click('#hl-focus');
+  await settle();
+  const lit = await state();
+  assert.ok(['Extra', 'Zone', 'Amount', 'Lonely'].some((id) => onScreen(lit, id)), 'no lit box is on the screen');
+});
+
 test('S4, S10 phone: the control has a target of 44 pixels and lies on the screen, and the focus fits the width', { skip }, async () => {
   const targets = "[...document.querySelectorAll('#hl-chip .btn')].map((b) => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, h: r.height, cut: b.scrollWidth > b.clientWidth }; })";
   const check = async (what) => {

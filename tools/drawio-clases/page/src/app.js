@@ -964,7 +964,7 @@
     if (!set) return;
     endHint();
     if (sel && !set.ids.has(sel)) clearChoice();
-    focused = { P: null, k: 0, ty: 0, w: 0, back: { k, tx, ty, kMin, w: stage.clientWidth, h: stage.clientHeight } };
+    focused = { P: null, k: 0, ty: 0, w: 0, back: { k, tx, ty, kMin, w: stage.clientWidth, h: stage.clientHeight, key: hl && hl.key } };
     drawFocus();
     $('#status').textContent = 'Focus on ' + typesText(set.ids.size) + ': ' + set.label + '.';
   }
@@ -1013,7 +1013,11 @@
   }
   $('#hl-focus').addEventListener('click', () => {
     if (!focused) { startFocus(); return; }
+    const { key } = focused.back;
     endFocus();
+    // A type chosen in the focus, or a set lit in it, can lie outside the view from before the focus.
+    if (sel) showSet([sel]);
+    else if (hl && hl.key !== key) showSet(hl.ids);
     $('#status').textContent = 'Full diagram shown.';
   });
 

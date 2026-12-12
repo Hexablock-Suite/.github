@@ -68,18 +68,19 @@
   </header>
 
   <main class="stage" id="stage">
-    <svg id="cv" class="lod0" tabindex="-1" role="application" aria-label="Class diagram. Drag to move. Use the wheel or the buttons to zoom. Click a folder to zoom to it.">
-      <g id="vp">
-        <g id="bands"></g><g id="frames"></g><g id="lines"></g><g id="others"></g><g id="boxes"></g><g id="labels"></g><g id="titles"></g>
-      </g>
-    </svg>
-    <div class="tags" id="tags" aria-hidden="true"></div>
+    <!-- The chip comes before the canvas, so the Tab key reaches its buttons before the hundreds of boxes. -->
     <div class="hl-chip" id="hl-chip" hidden>
       <b id="hl-what"></b><span id="hl-n"></span>
       <!-- The script writes the icon and the text: «Focus», or «Back to the full diagram» while the focus is on. -->
       <button class="btn" id="hl-focus" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path/></svg><span></span></button>
       <button class="btn" id="hl-clear" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>Clear</button>
     </div>
+    <svg id="cv" class="lod0" tabindex="-1" role="application" aria-label="Class diagram. Drag to move. Use the wheel or the buttons to zoom. Click a folder to zoom to it.">
+      <g id="vp">
+        <g id="bands"></g><g id="frames"></g><g id="lines"></g><g id="others"></g><g id="boxes"></g><g id="labels"></g><g id="titles"></g>
+      </g>
+    </svg>
+    <div class="tags" id="tags" aria-hidden="true"></div>
     <p class="loading" id="loading">Loading the model.</p>
     <!-- The script writes the hint for the pointer of the device, and hides it at the first use of the map. -->
     <p class="hint" id="hint" aria-hidden="true" hidden></p>

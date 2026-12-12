@@ -562,6 +562,8 @@ A highlight on the full diagram can light boxes that are far apart. «Focus» dr
   A choice of a type that is not in the focus goes back to the full diagram, with the highlight still on.
 - Another highlight draws the focus of the new set. «Clear», another scenario, «No scenario» and another repository end the focus.
 - «Back to the full diagram» gives back the view from before the focus, and keeps the highlight. A window of another size gives the fit.
+  The view moves when it would show no box of a choice or of a highlight made in the focus.
+- The chip comes before the canvas in the page, so the Tab key reaches its buttons before the boxes.
 - The address does not tell the focus, and the image of a scenario never shows it.
 
 `page/src/focus.js` computes the layout in the browser, from the box sizes of the positions file. The build writes nothing for it, and it needs no library.
