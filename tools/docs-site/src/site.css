@@ -457,21 +457,17 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 .repo h2 a:hover { color: var(--ribbon-deep); }
 .repo-name { margin: var(--space-xs) 0 var(--space-lg); color: var(--muted); font-size: 0.9375rem; }
 .repo-name code { font-size: 0.875rem; }
-.repo-tagline { margin: 0 0 var(--space-xl); }
-.repo h3 { font-size: 1rem; color: var(--muted); margin: var(--space-xl) 0 var(--space-sm); padding-top: var(--space-md); border-top: 1px solid var(--rule); }
-.topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
-.topics a {
-  display: inline-block;
-  padding: 5px var(--space-md);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  transition: background-color var(--fast) var(--ease-out);
-}
-.topics a:hover { background: var(--code-bg); }
+.repo-tagline { margin: 0; font-size: 1.125rem; line-height: 1.6; }
+.repo h3 { font-size: 1.1875rem; margin: var(--space-xl) 0 var(--space-xs); }
+.intent, .others { list-style: none; margin: 0; padding: 0; }
+.intent a, .others a { display: inline-block; padding: 4px 0; line-height: 1.4; }
+.intent a:not(:hover), .others a:not(:hover) { text-decoration-line: none; }
+/* The other pages are quieter: a rule above them, muted links and two columns. */
+.repo h3:has(+ .others) { margin-top: var(--space-xxl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-size: 1rem; color: var(--muted); }
+.others { columns: 2 180px; column-gap: var(--space-xl); font-size: 0.9375rem; line-height: 1.4; }
+.others li { break-inside: avoid; }
+.others a { color: var(--muted); }
+.others a:hover { color: var(--ink); }
 .more { margin-top: var(--space-xxxl); }
 .more h2 { font-size: 1.75rem; margin: 0 0 var(--space-lg); }
 .more-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-md); max-width: var(--measure); }
@@ -520,6 +516,7 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
   .prose pre { padding: var(--space-md) var(--space-lg); font-size: 0.8125rem; }
   .diagram { padding: var(--space-md); }
   .repo { padding: var(--space-xl); }
+  .intent a, .others a { padding: 10px 0; }
   .lede { font-size: 1.125rem; }
 }
 

@@ -6,7 +6,7 @@ No page copies product text by hand: every page comes from the Markdown of `main
 
 The site has:
 
-- a docs home, `index.html`, with each repository, the sections of its README and its pages by group;
+- a docs home, `index.html`, with a card for each repository: what it is, its entries by intent, and its other pages;
 - for each repository, the README as one page with a table of contents, and one page for each `.md` file under `docs/`;
 - a navigation with the groups Overview, Architecture, Diagrams and Project, a switch between the repositories,
   and links to the class diagram explorer (`../diagram/`), the D2 drawings (`../d2/`) and the landing page (`../`).
@@ -98,6 +98,17 @@ So `lib/private.mjs` changes the pages for each repository with no `--public`:
 
 Links to `Hexablock-Suite/.github` and to other sites do not change. When a product becomes public, add `--public <name>` to the command.
 
+## Docs home
+
+The card of a repository takes its text from the README at build time.
+
+- The description is the first paragraph of the section «Description», in whole sentences and at most about 300 characters.
+  A README with no such section gives its first paragraph.
+- Three entries by intent come first: «Understand the architecture», «Run it» and «Extend it». `INTENTS` in `lib/layout.mjs` names their pages and README sections.
+  The home skips each one that the repository does not have.
+- «Other pages» holds the README and every other page, so a page that a product adds later shows there with no change of the tool.
+  A folder of diagrams shows its `README.md` page, which links to the rest of the folder.
+
 ## Diagrams and code
 
 A `mermaid` code block becomes a `<pre class="mermaid">` with its source.
@@ -147,7 +158,7 @@ node --test 'test/*.test.mjs'
 ```
 
 The tests build two tiny repositories in a temp folder. They cover the publish filter, the link rewriting,
-the Markdown rendering, the link check, the build and its command line, the private repositories,
+the Markdown rendering, the link check, the build and its command line, the docs home, the private repositories,
 the reading face, and the colors of the style files.
 
 ## Dependencies

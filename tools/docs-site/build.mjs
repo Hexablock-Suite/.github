@@ -10,7 +10,7 @@ import { TAG, tagName } from './check-links.mjs';
 import { FONT_FILES, READING_CSS, packageDir } from './lib/fonts.mjs';
 import { attrsOf, rewriteHtml } from './lib/links.mjs';
 import { homeHtml, pageHtml } from './lib/layout.mjs';
-import { renderMarkdown, textOf } from './lib/markdown.mjs';
+import { renderMarkdown, sectionsOf, textOf } from './lib/markdown.mjs';
 import { classify, inside, listPages, outPath } from './lib/publish.mjs';
 import { diagramTheme, readTokens, tokenCss } from './lib/theme.mjs';
 
@@ -67,6 +67,23 @@ function taglineOf(html) {
   return '';
 }
 
+// The most characters of the description of a card, before the cut at a sentence end.
+const DESCRIPTION = 300;
+
+// descriptionOf gives the first paragraph of the section "Description" of a README, in whole sentences.
+// A README with no such section gives its first paragraph.
+function descriptionOf(html) {
+  const section = sectionsOf(html).find((s) => s.text?.toLowerCase() === 'description');
+  const text = section ? taglineOf(section.html) : '';
+  if (!text) return taglineOf(html);
+  let cut = '';
+  for (const { segment } of new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)) {
+    if (cut && (cut + segment).trim().length > DESCRIPTION) break;
+    cut += segment;
+  }
+  return cut.trim();
+}
+
 // renderRepo renders every page of one checkout and collects the files that the pages link to.
 function renderRepo(name, checkout) {
   const pages = [];
@@ -92,7 +109,7 @@ function renderRepo(name, checkout) {
   }
   const readme = pages.find((p) => p.rel === 'README.md');
   if (!readme) throw new Error(`${name}: no README.md in ${checkout}`);
-  return { name, pages, assets, github, mermaid, tagline: taglineOf(readme.html) };
+  return { name, pages, assets, github, mermaid, tagline: descriptionOf(readme.html) };
 }
 
 // writeFile writes one file of the site and makes its folder.

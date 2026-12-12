@@ -13,6 +13,14 @@ const ORDER = [
   'level-format', 'web', 'DEPENDENCIES', 'ASSETS', 'ai-usage-log',
 ];
 
+// The entries by intent of a repository on the docs home. Each one names pages, or sections of the README.
+// The home skips an entry that the repository does not have.
+const INTENTS = [
+  ['Understand the architecture', ['docs/architecture/layers.md', 'docs/architecture/classes.md', 'docs/architecture/flows.md']],
+  ['Run it', ['README.md#getting-started', 'README.md#running-tests', 'docs/DEPLOY.md']],
+  ['Extend it', ['docs/EXTENSIBILITY.md', 'docs/architecture/extensibility.md']],
+];
+
 // groupOf gives the navigation group of one page.
 export function groupOf(rel) {
   const parts = rel.split('/');
@@ -250,7 +258,16 @@ ${foot.html}${foot.marked && !body.marked ? PRIVATE_NOTE : ''}
     + '\n' + shell({ from, repos, current: repo.name, nav: sidebar(from, repos, repo), main, aside: toc(page) });
 }
 
-// homeHtml gives the docs home: both repositories with their topics, and the diagrams.
+// intentLink gives the link of one entry by intent, or nothing when the repository has no such page or section.
+function intentLink(from, repo, target) {
+  const [rel, id] = target.split('#');
+  const page = repo.pages.find((p) => p.rel === rel);
+  if (!page || !id) return page ? navItem(from, page) : '';
+  const heading = page.headings.find((h) => h.id === id);
+  return heading ? `<a href="${link(from, page.out)}#${escapeAttr(id)}">${escapeHtml(heading.text)}</a>` : '';
+}
+
+// homeHtml gives the docs home: each repository with its entries by intent and its other pages, and the diagrams.
 export function homeHtml({ repos }) {
   const from = 'index.html';
   const s = siteLinks(from);
@@ -258,22 +275,20 @@ export function homeHtml({ repos }) {
     const groups = groupPages(repo);
     const readme = repo.pages.find((p) => p.rel === 'README.md');
     const id = 'repo-' + repo.name;
-    const lists = [];
-    if (readme) {
-      const subs = readme.headings.filter((h) => h.depth === 2)
-        .map((h) => `<li><a href="${link(from, readme.out)}#${escapeAttr(h.id)}">${escapeHtml(h.text)}</a></li>`).join('');
-      if (subs) lists.push(`<h3>README</h3><ul class="topics">${subs}</ul>`);
-    }
-    for (const [name, pages] of groups) {
-      const shown = pages.filter((p) => p.rel !== 'README.md' && (name !== 'Diagrams' || p.rel.endsWith('/README.md')));
-      if (shown.length) lists.push(`<h3>${name}</h3><ul class="topics">${shown.map((p) => `<li>${navItem(from, p)}</li>`).join('')}</ul>`);
-    }
+    const list = (title, cls, links) => (links.length ? `<h3>${title}</h3><ul class="${cls}">${links.map((l) => `<li>${l}</li>`).join('')}</ul>` : '');
+    const lists = INTENTS.map(([title, targets]) => list(title, 'intent', targets.map((x) => intentLink(from, repo, x)).filter(Boolean)));
+    // Every other page has a link here, so a page that the repository adds later shows with no change of this tool.
+    // A folder of diagrams shows its README page, which links to the rest of the folder.
+    const taken = INTENTS.flatMap(([, targets]) => targets);
+    const others = [...groups].flatMap(([name, pages]) => (name === 'Diagrams' ? diagramTree(pages).flatMap((f) => f.index ?? f.pages) : pages))
+      .filter((p) => p !== readme && !taken.includes(p.rel));
+    lists.push(list('Other pages', 'others', [...(readme ? [navItem(from, readme, 'README')] : []), ...others.map((p) => navItem(from, p))]));
     const title = readme ? readme.title : repo.name;
     return `<section class="repo" aria-labelledby="${escapeAttr(id)}">
 <h2 id="${escapeAttr(id)}"><a href="${link(from, repo.name + '/index.html')}">${escapeHtml(title)}</a></h2>
 <p class="repo-name"><code>${escapeHtml(repo.name)}</code> · ${repo.pages.length} pages</p>
 ${repo.tagline ? `<p class="repo-tagline">${escapeHtml(repo.tagline)}</p>` : ''}
-${lists.join('\n')}
+${lists.filter(Boolean).join('\n')}
 </section>`;
   }).join('\n');
   const nav = [
