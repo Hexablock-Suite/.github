@@ -6,10 +6,11 @@ No page copies product text by hand: every page comes from the Markdown of `main
 
 The site has:
 
-- a docs home, `index.html`, with each repository, the sections of its README and its pages by group;
+- a docs home, `index.html`, with a card for each repository: what it is, its entries by intent, and its other pages;
 - for each repository, the README as one page with a table of contents, and one page for each `.md` file under `docs/`;
 - a navigation with the groups Overview, Architecture, Diagrams and Project, a switch between the repositories,
-  and links to the class diagram explorer (`../diagram/`), the D2 drawings (`../d2/`) and the landing page (`../`).
+  and links to the class diagram explorer (`../diagram/`), the D2 drawings (`../d2/`) and the landing page (`../`);
+- a search over every page, with no server.
 
 Every link inside the site is relative, so the site works under the base path `/.github/`.
 
@@ -27,6 +28,8 @@ node check-links.mjs <site>
 - `--repo <name>=<checkout>` names one repository and its checkout. Give it once for each repository, in the order of the docs home.
   The name is the name of the repository on GitHub, because the links to its other files go to `https://github.com/Hexablock-Suite/<name>`.
 - `--out <dir>` is the docs folder of the site. It must be absent or empty.
+- `--public <name>` says that every visitor can open this repository on GitHub. Give it once for each public repository.
+  The name must be the name of a `--repo`, or the call is a bad call. A repository with no `--public` is private, see «Private repositories».
 - The build prints one line, for example `docs-site: 2 repositories, 90 pages, 111 files, 709 GitHub links, 128 mermaid blocks`.
 - Exit 0 means the site is written. Exit 1 means an error, such as a checkout with no `README.md`, an output folder that is not empty,
   or two sources that write one site file. Exit 2 means a bad call.
@@ -83,6 +86,45 @@ and the `data` of an `<object>`. A quoted attribute value can hold `>`; the tag 
 
 The heading ids follow the rule of GitHub (`Project Title & Badges` gives `project-title--badges`, a repeated heading takes `-1`), so the anchors of the Markdown keep working.
 
+## Private repositories
+
+The site is public, and the product repositories are private. GitHub answers 404 to a visitor for each of their files, issues and badges.
+So `lib/private.mjs` changes the pages for each repository with no `--public`:
+
+- An image that GitHub serves from the repository, such as the CI badge, goes away. So does a shields.io badge that reads the repository from GitHub.
+  Their link goes with them when it would stay empty. The other badges stay.
+- A link to `https://github.com/Hexablock-Suite/<name>` stays a link. It takes a dotted underline, a title, and a hidden text that says the repository is private.
+  This covers the links of the Markdown, the rewritten ones and the «Built from» link, in the pages of every repository.
+- A page with such a link shows one note that explains the dotted line: under its title, or in its foot when only the foot has such a link.
+
+Links to `Hexablock-Suite/.github` and to other sites do not change. When a product becomes public, add `--public <name>` to the command.
+
+## Docs home
+
+The card of a repository takes its text from the README at build time.
+
+- The description is the first paragraph of the section «Description», in whole sentences and at most about 300 characters.
+  A README with no such section gives its first paragraph.
+- Three entries by intent come first: «Understand the architecture», «Run it» and «Extend it». `INTENTS` in `lib/layout.mjs` names their pages and README sections.
+  The home skips each one that the repository does not have.
+- «Other pages» holds the README and every other page, so a page that a product adds later shows there with no change of the tool.
+  A folder of diagrams shows its `README.md` page, which links to the rest of the folder.
+
+## Search
+
+The button in the top bar, `/`, `Ctrl+K` and `Cmd+K` open the search. The arrow keys move through the results, Enter opens one, and Escape closes the dialog.
+With no script the button does not show.
+
+- `lib/search.mjs` writes `assets/search-index.json`: one entry for each section of each published page, with the page title, the repository, the heading, the address and the plain text.
+  It reads only the pages that the site publishes.
+- Two things stay out of the index: the source of the mermaid drawings, and the table rows of `docs/ai-usage-log.md`.
+  That log holds 60,000 to 80,000 words in each repository. Its title, its headings and its text outside the table are in the index.
+- The index of both products is about 1.8 MB, and 0.5 MB with gzip. The browser reads it when the dialog opens for the first time, never with the page.
+- `src/rank.js` ranks the results. Every word of the query must match. Case and diacritics do not matter.
+  A match in a heading ranks above a match in a page title, and that one above a match in the text.
+  The generated pages of the Diagrams group come after every other page.
+- `src/search.js` shows the first 30 results and the full count. It builds each result from text nodes, so no text of the index or of the query becomes HTML.
+
 ## Diagrams and code
 
 A `mermaid` code block becomes a `<pre class="mermaid">` with its source.
@@ -93,13 +135,16 @@ Other code blocks are plain text with no highlighter.
 
 ## Look
 
-The look follows `brand/DESIGN.md`: one light look on the warm panel, and Young Serif for every text. Code takes the mono face of the system.
+The look follows `brand/DESIGN.md`: one light look on the warm panel, and Young Serif for the headings, the navigation, the table headers, the buttons and the diagrams.
+The long text takes Source Sans 3, the one exception of the guide, because Young Serif has no bold and no italic. Code takes the mono face of the system.
 
 - The colors come from `tools/drawio-clases/theme-tokens.json`, the tokens of hexablock-app `theme.ts`.
   `lib/theme.mjs` writes them as custom properties at the top of `assets/site.css`, and gives mermaid its theme.
   `src/site.css` holds no color literal, only those properties and `color-mix()` of two of them. A test checks this.
 - The four world tones show only in the mark of the site, one hexagon for each game.
 - The build copies `tools/drawio-clases/fonts/YoungSerif-Regular.ttf` and its `OFL.txt` into `assets/fonts/`.
+- `lib/fonts.mjs` copies the latin and latin-ext files of Source Sans 3, upright and italic, and their license from the npm package into `assets/fonts/`.
+  This repository holds no file of that face.
 - The build copies `profile/assets/game-lines.svg`, the icon of the landing page, into `assets/`, and each page names it as its icon.
 - A phone gets the navigation in a drawer. Each page has a skip link and a visible keyboard focus.
 
@@ -129,12 +174,14 @@ node --test 'test/*.test.mjs'
 ```
 
 The tests build two tiny repositories in a temp folder. They cover the publish filter, the link rewriting,
-the Markdown rendering, the link check, the build and its command line, and the colors of the style files.
+the Markdown rendering, the link check, the build and its command line, the docs home, the private repositories,
+the search index and its ranking, the reading face, and the colors of the style files.
 
 ## Dependencies
 
 | Package | Version | Why |
 |---|---|---|
+| `@fontsource-variable/source-sans-3` | 5.3.2 | Holds the reading face, Source Sans 3 variable, under the SIL Open Font License 1.1. A web font gives the same reading on every machine; a system font does not. |
 | `marked` | 18.4.1 | Renders GitHub Markdown: tables, task lists, raw HTML. Node has no Markdown parser, and a parser of our own would miss cases of GitHub Markdown. |
 | `mermaid` | 12.4.1 | Draws the 128 mermaid blocks of both repositories in the browser. The site serves its `dist/mermaid.min.js`. |
 

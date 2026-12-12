@@ -33,6 +33,18 @@ export function textOf(html) {
   return decodeEntities(html.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
 }
 
+// sectionsOf cuts the HTML of one page at each heading that has an id. Each section holds the HTML up to the next heading.
+// The HTML before the first heading is a section with no id and no text.
+export function sectionsOf(html) {
+  const marks = [...html.matchAll(/<h([1-6]) id="([^"]*)">([\s\S]*?)<\/h\1>/g)];
+  return [
+    { depth: 0, id: null, text: null, html: html.slice(0, marks[0]?.index) },
+    ...marks.map((m, i) => ({
+      depth: Number(m[1]), id: decodeEntities(m[2]), text: textOf(m[3]), html: html.slice(m.index + m[0].length, marks[i + 1]?.index),
+    })),
+  ];
+}
+
 // renderMarkdown gives the HTML of one page, its title (the text of the first H1, or null),
 // its headings with their ids, and the count of its mermaid blocks.
 export function renderMarkdown(md) {

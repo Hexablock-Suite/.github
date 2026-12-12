@@ -1,4 +1,5 @@
-/* The look of the docs: one light look, the warm panel of the app, Young Serif for every text and a mono face for code.
+/* The look of the docs: one light look and the warm panel of the app. Young Serif sets the headings, the navigation and the buttons.
+   Source Sans 3 sets the long text, the one exception of brand/DESIGN.md (Typography). Code takes a mono face.
    Every color is a token of hexablock-app theme.ts, as a custom property from the rule above, or a mix of two tokens.
    A world tone shows only in the mark of the site, where the four hexagons are the four games. */
 
@@ -13,6 +14,7 @@
 :root {
   color-scheme: light;
   --font: "Young Serif", Georgia, "Times New Roman", serif;
+  --reading: "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Liberation Mono", Menlo, Consolas, monospace;
   --text: var(--ink);
   --muted: var(--ink-muted);
@@ -35,7 +37,7 @@
   --topbar: 60px;
   --sidebar: 288px;
   --toc: 232px;
-  --measure: 70ch;
+  --measure: 36rem;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 160ms;
   --base: 280ms;
@@ -162,6 +164,94 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .drawer-open .menu-button .when-open { display: inline-flex; }
 .drawer-open .menu-button .when-closed { display: none; }
 .menu-button span { display: inline-flex; }
+
+/* Search */
+.search-button {
+  display: none;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 var(--space-md);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease-out);
+}
+.js .search-button { display: inline-flex; }
+.js .site-links { margin-left: 0; }
+.search-button:hover { border-color: var(--wood); }
+.search-button .icon { width: 20px; height: 20px; }
+.search-button kbd {
+  min-width: 1.6em;
+  margin-left: var(--space-sm);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.search {
+  width: min(680px, calc(100vw - 2 * var(--space-lg)));
+  max-width: none;
+  max-height: none;
+  margin: min(12vh, 96px) auto auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 28px var(--shadow-sign);
+  overflow: hidden;
+}
+.search::backdrop { background: var(--scrim); }
+.search-box { display: flex; flex-direction: column; max-height: min(640px, 76dvh); }
+.search-form { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-lg) var(--space-lg) var(--space-sm); }
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-lg);
+  font-family: var(--reading);
+  font-size: 1.125rem;
+  color: var(--ink);
+  caret-color: var(--ribbon-deep);
+  background: var(--page);
+  border: 1px solid var(--stone-side);
+  border-radius: var(--radius-sm);
+}
+.search-form input::placeholder { color: var(--muted); opacity: 1; }
+.search-close {
+  min-height: 48px;
+  padding: 0 var(--space-md);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--wood-dark);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.search-close:hover { background: var(--page); }
+.search-status { margin: 0; padding: 0 calc(var(--space-lg) + var(--space-md)) var(--space-md); font-family: var(--reading); font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
+.search-results { list-style: none; margin: 0; padding: var(--space-sm); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-top: 1px solid var(--rule); }
+.search-results:empty { display: none; }
+.search-results a { display: block; padding: var(--space-md) var(--space-lg); color: var(--ink); text-decoration: none; border-radius: var(--radius-sm); }
+.search-results a:hover, .search-results a:focus-visible { background: var(--page); }
+.search-results a:focus-visible { outline-offset: -3px; border-radius: var(--radius-sm); }
+.search-results span { display: block; }
+.result-title { font-size: 1.0625rem; line-height: 1.35; }
+.result-where { font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
+.result-text { margin-top: 2px; font-family: var(--reading); font-size: 1rem; line-height: 1.45; }
+.search-results mark { background: var(--mark); color: inherit; border-radius: 2px; }
 
 /* Columns */
 .layout {
@@ -294,8 +384,14 @@ main:focus { outline: none; }
 .toc-inline .toc-3 { padding-left: var(--space-lg); font-size: 0.9375rem; }
 
 /* Reading column */
+.prose, .page-foot { font-family: var(--reading); font-size: 1.125rem; line-height: 1.6; }
 .prose { max-width: 1040px; }
-.prose > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6, .toc-inline) { max-width: var(--measure); }
+.prose :is(h1, h2, h3, h4, h5, h6, th, button, summary), .prose .toc-inline, .prose .diagram { font-family: var(--font); }
+/* Young Serif has one weight and no italic, so an emphasis inside a heading keeps the face of the heading. */
+.prose :is(h1, h2, h3, h4, h5, h6, th) :is(strong, b, em, i) { font-weight: inherit; font-style: inherit; }
+.prose > :is(p, ul, ol, dl, blockquote, h2, h3, h4, h5, h6, .toc-inline) { max-width: var(--measure); }
+/* A title, and a picture alone in its paragraph, can be wider than the text. */
+.prose > h1, .prose > p:has(> img:only-child, > a:only-child > img) { max-width: 44.75rem; }
 .prose > :first-child { margin-top: 0; }
 
 .prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6, .home h1, .home h2, .home h3 {
@@ -309,7 +405,7 @@ main:focus { outline: none; }
 .prose h3 { font-size: 1.3125rem; margin: var(--space-xxl) 0 var(--space-md); }
 .prose h4 { font-size: 1.125rem; margin: var(--space-xl) 0 var(--space-sm); }
 .prose h5, .prose h6 { font-size: 1rem; margin: var(--space-xl) 0 var(--space-sm); color: var(--muted); }
-.prose h1 + h2 { border-top: 0; padding-top: 0; margin-top: var(--space-xl); }
+.prose :is(h1, .private-note) + h2 { border-top: 0; padding-top: 0; margin-top: var(--space-xl); }
 
 .prose p, .prose ul, .prose ol, .prose dl { margin: 0 0 var(--space-lg); }
 .prose ul, .prose ol { padding-left: 1.4em; }
@@ -318,13 +414,6 @@ main:focus { outline: none; }
 .prose li::marker { color: var(--muted); }
 .prose input[type="checkbox"] { accent-color: var(--grass-shade); margin-right: 0.4em; }
 
-.prose strong, .prose b {
-  font-weight: 400;
-  background: linear-gradient(transparent 62%, var(--mark) 0);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-.prose em, .prose i { font-style: normal; color: var(--wood-dark); }
 .prose del { color: var(--muted); }
 
 .prose hr { border: 0; border-top: 1px solid var(--rule); margin: var(--space-xxxl) 0; max-width: var(--measure); }
@@ -344,6 +433,11 @@ main:focus { outline: none; }
 .prose img[src$=".png"] { background: var(--surface); border: 1px solid var(--rule); }
 .prose a:has(> img) { text-decoration: none; }
 .prose > img { display: block; margin: 0 0 var(--space-xl); }
+
+/* A link to a private repository. The link holds its hidden text, so a table that scrolls keeps that text inside. */
+.private-link { position: relative; text-decoration-style: dotted; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--ribbon-deep) 75%, transparent); }
+.private-note { max-width: var(--measure); color: var(--muted); font-size: 1rem; }
+.prose h1:has(+ .private-note) { margin-bottom: var(--space-sm); }
 
 /* Code */
 code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-nums; }
@@ -388,7 +482,7 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
   border-radius: var(--radius-sm);
   scrollbar-width: thin;
 }
-.prose table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
 .prose th, .prose td { padding: var(--space-sm) var(--space-md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
 .prose th { font-weight: 400; background: color-mix(in srgb, var(--panel-tan) 40%, var(--panel)); white-space: nowrap; }
 .prose tr:last-child td { border-bottom: 0; }
@@ -430,12 +524,14 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 .diagram-note { margin: 0 0 var(--space-md); text-align: left; color: var(--ribbon-deep); font-size: 0.9375rem; }
 
 /* Foot of a page */
-.page-foot { max-width: var(--measure); margin-top: var(--space-xxxl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-size: 0.875rem; color: var(--muted); }
+.page-foot { max-width: var(--measure); margin-top: var(--space-xxxl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-size: 1rem; color: var(--muted); }
+.page-foot p { margin: 0 0 var(--space-sm); }
 .page-foot a { color: var(--muted); }
 
 /* Docs home */
 .home { max-width: 1120px; }
 .home h1 { font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); margin: 0 0 var(--space-md); letter-spacing: -0.015em; }
+.lede, .repo-tagline, .more-links span { font-family: var(--reading); }
 .lede { max-width: 52ch; margin: 0 0 var(--space-xxxl); font-size: 1.25rem; line-height: 1.5; color: var(--muted); }
 .repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-xl); }
 .repo {
@@ -449,21 +545,17 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 .repo h2 a:hover { color: var(--ribbon-deep); }
 .repo-name { margin: var(--space-xs) 0 var(--space-lg); color: var(--muted); font-size: 0.9375rem; }
 .repo-name code { font-size: 0.875rem; }
-.repo-tagline { margin: 0 0 var(--space-xl); }
-.repo h3 { font-size: 1rem; color: var(--muted); margin: var(--space-xl) 0 var(--space-sm); padding-top: var(--space-md); border-top: 1px solid var(--rule); }
-.topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
-.topics a {
-  display: inline-block;
-  padding: 5px var(--space-md);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  transition: background-color var(--fast) var(--ease-out);
-}
-.topics a:hover { background: var(--code-bg); }
+.repo-tagline { margin: 0; font-size: 1.125rem; line-height: 1.6; }
+.repo h3 { font-size: 1.1875rem; margin: var(--space-xl) 0 var(--space-xs); }
+.intent, .others { list-style: none; margin: 0; padding: 0; }
+.intent a, .others a { display: inline-block; padding: 4px 0; line-height: 1.4; }
+.intent a:not(:hover), .others a:not(:hover) { text-decoration-line: none; }
+/* The other pages are quieter: a rule above them, muted links and two columns. */
+.repo h3:has(+ .others) { margin-top: var(--space-xxl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-size: 1rem; color: var(--muted); }
+.others { columns: 2 180px; column-gap: var(--space-xl); font-size: 0.9375rem; line-height: 1.4; }
+.others li { break-inside: avoid; }
+.others a { color: var(--muted); }
+.others a:hover { color: var(--ink); }
 .more { margin-top: var(--space-xxxl); }
 .more h2 { font-size: 1.75rem; margin: 0 0 var(--space-lg); }
 .more-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-md); max-width: var(--measure); }
@@ -482,7 +574,7 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 @media (max-width: 899px) {
   :root { --topbar: 56px; }
   .topbar { padding: 0 var(--space-lg); gap: var(--space-sm); }
-  .site-links { display: none; }
+  .site-links, .search-button kbd { display: none; }
   .js .menu-button { display: inline-flex; }
   .layout, .layout.has-toc { display: block; }
   main { padding: var(--space-xxl) var(--space-lg) 72px; }
@@ -512,7 +604,16 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
   .prose pre { padding: var(--space-md) var(--space-lg); font-size: 0.8125rem; }
   .diagram { padding: var(--space-md); }
   .repo { padding: var(--space-xl); }
+  .intent a, .others a { padding: 10px 0; }
+  .search { width: calc(100vw - 2 * var(--space-sm)); margin-top: var(--space-sm); }
+  .search-box { max-height: calc(100dvh - 2 * var(--space-sm)); }
   .lede { font-size: 1.125rem; }
+}
+
+/* A small phone: the search button keeps only its icon in sight */
+@media (max-width: 419px) {
+  .search-button { width: 44px; padding: 0; justify-content: center; }
+  .search-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -520,6 +621,6 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 }
 
 @media print {
-  .topbar, .sidebar, .toc, .toc-inline, .skip, .scrim { display: none !important; }
+  .topbar, .sidebar, .toc, .toc-inline, .skip, .scrim, .private-note { display: none !important; }
   .layout, .layout.has-toc { display: block; }
 }

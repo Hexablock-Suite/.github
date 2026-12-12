@@ -4,12 +4,21 @@
 import path from 'node:path';
 import { escapeAttr } from './links.mjs';
 import { escapeHtml } from './markdown.mjs';
+import { PRIVATE_NOTE, markPrivate } from './private.mjs';
 
 // The order of the groups of the navigation, and the order of known pages and folders inside a group.
 export const GROUPS = ['Overview', 'Architecture', 'Diagrams', 'Project'];
 const ORDER = [
   'README', 'layers', 'classes', 'flows', 'extensibility', 'EXTENSIBILITY', 'REQUIREMENTS', 'ROADMAP', 'DEPLOY', 'REVIEW-DEMO',
   'level-format', 'web', 'DEPENDENCIES', 'ASSETS', 'ai-usage-log',
+];
+
+// The entries by intent of a repository on the docs home. Each one names pages, or sections of the README.
+// The home skips an entry that the repository does not have.
+const INTENTS = [
+  ['Understand the architecture', ['docs/architecture/layers.md', 'docs/architecture/classes.md', 'docs/architecture/flows.md']],
+  ['Run it', ['README.md#getting-started', 'README.md#running-tests', 'docs/DEPLOY.md']],
+  ['Extend it', ['docs/EXTENSIBILITY.md', 'docs/architecture/extensibility.md']],
 ];
 
 // groupOf gives the navigation group of one page.
@@ -57,6 +66,7 @@ export function shortName(name) {
 // Small drawn icons, on a 24-unit box with a rounded stroke 2.6 wide, as the icons of the app.
 const ICON_MENU = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const ICON_CLOSE = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ICON_SEARCH = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5L20 20"/></svg>';
 const ICON_OUT = '<svg class="icon icon-small" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></svg>';
 
 // The mark of the site: four flat-top hexagons in the four world tones, one for each game.
@@ -86,10 +96,12 @@ function head({ from, title, description, mermaid, theme }) {
     description ? `<meta name="description" content="${escapeAttr(description)}">` : '',
     `<link rel="icon" href="${assets}game-lines.svg" type="image/svg+xml">`,
     `<link rel="preload" href="${assets}fonts/YoungSerif-Regular.ttf" as="font" type="font/ttf" crossorigin>`,
+    `<link rel="preload" href="${assets}fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>`,
     `<link rel="stylesheet" href="${assets}site.css">`,
     "<script>document.documentElement.classList.replace('no-js', 'js');</script>",
     mermaid ? `<script src="${assets}mermaid.min.js" defer></script>` : '',
     `<script src="${assets}site.js" defer></script>`,
+    `<script src="${assets}search.js" type="module"></script>`,
     mermaid ? `<script type="application/json" id="diagram-theme">${JSON.stringify(theme).replace(/</g, '\\u003c')}</script>` : '',
     '</head>',
   ].filter(Boolean).join('\n');
@@ -102,6 +114,7 @@ function topbar(from, current) {
   return `<header class="topbar">
 <button class="menu-button" type="button" aria-expanded="false" aria-controls="sidebar"><span class="when-closed">${ICON_MENU}</span><span class="when-open">${ICON_CLOSE}</span><span class="visually-hidden">Menu</span></button>
 <a class="brand" href="${home}">${MARK}<span class="brand-name">HexaBlock</span><span class="brand-part">docs</span></a>
+<button class="search-button" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K">${ICON_SEARCH}<span>Search</span><kbd aria-hidden="true">/</kbd></button>
 <nav class="site-links" aria-label="Site">
 <a href="${s.landing}">Home</a>
 <a href="${home}"${current === 'home' ? ' aria-current="page"' : ''}>Docs</a>
@@ -206,6 +219,19 @@ function toc(page, cls) {
   return `<nav class="toc" aria-labelledby="toc-title"><h2 class="toc-title" id="toc-title">On this page</h2><ul>${items}</ul></nav>`;
 }
 
+// The dialog of the search. src/search.js opens it and fills its list.
+const SEARCH = `<dialog class="search" id="search" aria-label="Search the docs">
+<div class="search-box">
+<form class="search-form" role="search">
+<label class="visually-hidden" for="search-input">Search the docs</label>
+<input id="search-input" type="text" placeholder="Search the docs" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
+<button class="search-close" type="button">Close</button>
+</form>
+<p class="search-status" role="status"></p>
+<ol class="search-results" aria-label="Results"></ol>
+</div>
+</dialog>`;
+
 // shell gives the body around the main content.
 function shell({ from, repos, current, nav, main, aside = '' }) {
   return `<body>
@@ -223,27 +249,42 @@ ${main}
 </main>
 ${aside}
 </div>
+${SEARCH}
 </body>
 </html>
 `;
 }
 
-// pageHtml gives one docs page.
-export function pageHtml({ repos, repo, page, theme }) {
+// pageHtml gives one docs page. privateRepos names the repositories that a visitor cannot open.
+export function pageHtml({ repos, repo, page, theme, privateRepos }) {
   const from = page.out;
   const source = `https://github.com/Hexablock-Suite/${repo.name}/blob/main/${encodeURI(page.rel)}`;
+  const body = markPrivate(page.html, privateRepos);
+  const foot = markPrivate(`<p>Built from <a href="${escapeAttr(source)}">${escapeHtml(repo.name + '/' + page.rel)}${ICON_OUT}</a> on main.</p>`, privateRepos);
+  // The note sits under the title, before the first dotted line. A page with a mark only in its foot has the note there.
+  const at = body.html.indexOf('</h1>') + 1 && body.html.indexOf('</h1>') + '</h1>'.length;
+  const text = body.marked ? body.html.slice(0, at) + PRIVATE_NOTE + body.html.slice(at) : body.html;
   const main = `<article class="prose">
 ${toc(page, 'inline')}
-${page.html}
+${text}
 </article>
 <footer class="page-foot">
-<p>Built from <a href="${escapeAttr(source)}">${escapeHtml(repo.name + '/' + page.rel)}${ICON_OUT}</a> on main.</p>
+${foot.html}${foot.marked && !body.marked ? PRIVATE_NOTE : ''}
 </footer>`;
   return head({ from, title: `${page.title} · ${repo.name} · HexaBlock docs`, mermaid: page.mermaid > 0, theme })
     + '\n' + shell({ from, repos, current: repo.name, nav: sidebar(from, repos, repo), main, aside: toc(page) });
 }
 
-// homeHtml gives the docs home: both repositories with their topics, and the diagrams.
+// intentLink gives the link of one entry by intent, or nothing when the repository has no such page or section.
+function intentLink(from, repo, target) {
+  const [rel, id] = target.split('#');
+  const page = repo.pages.find((p) => p.rel === rel);
+  if (!page || !id) return page ? navItem(from, page) : '';
+  const heading = page.headings.find((h) => h.id === id);
+  return heading ? `<a href="${link(from, page.out)}#${escapeAttr(id)}">${escapeHtml(heading.text)}</a>` : '';
+}
+
+// homeHtml gives the docs home: each repository with its entries by intent and its other pages, and the diagrams.
 export function homeHtml({ repos }) {
   const from = 'index.html';
   const s = siteLinks(from);
@@ -251,22 +292,20 @@ export function homeHtml({ repos }) {
     const groups = groupPages(repo);
     const readme = repo.pages.find((p) => p.rel === 'README.md');
     const id = 'repo-' + repo.name;
-    const lists = [];
-    if (readme) {
-      const subs = readme.headings.filter((h) => h.depth === 2)
-        .map((h) => `<li><a href="${link(from, readme.out)}#${escapeAttr(h.id)}">${escapeHtml(h.text)}</a></li>`).join('');
-      if (subs) lists.push(`<h3>README</h3><ul class="topics">${subs}</ul>`);
-    }
-    for (const [name, pages] of groups) {
-      const shown = pages.filter((p) => p.rel !== 'README.md' && (name !== 'Diagrams' || p.rel.endsWith('/README.md')));
-      if (shown.length) lists.push(`<h3>${name}</h3><ul class="topics">${shown.map((p) => `<li>${navItem(from, p)}</li>`).join('')}</ul>`);
-    }
+    const list = (title, cls, links) => (links.length ? `<h3>${title}</h3><ul class="${cls}">${links.map((l) => `<li>${l}</li>`).join('')}</ul>` : '');
+    const lists = INTENTS.map(([title, targets]) => list(title, 'intent', targets.map((x) => intentLink(from, repo, x)).filter(Boolean)));
+    // Every other page has a link here, so a page that the repository adds later shows with no change of this tool.
+    // A folder of diagrams shows its README page, which links to the rest of the folder.
+    const taken = INTENTS.flatMap(([, targets]) => targets);
+    const others = [...groups].flatMap(([name, pages]) => (name === 'Diagrams' ? diagramTree(pages).flatMap((f) => f.index ?? f.pages) : pages))
+      .filter((p) => p !== readme && !taken.includes(p.rel));
+    lists.push(list('Other pages', 'others', [...(readme ? [navItem(from, readme, 'README')] : []), ...others.map((p) => navItem(from, p))]));
     const title = readme ? readme.title : repo.name;
     return `<section class="repo" aria-labelledby="${escapeAttr(id)}">
 <h2 id="${escapeAttr(id)}"><a href="${link(from, repo.name + '/index.html')}">${escapeHtml(title)}</a></h2>
 <p class="repo-name"><code>${escapeHtml(repo.name)}</code> · ${repo.pages.length} pages</p>
 ${repo.tagline ? `<p class="repo-tagline">${escapeHtml(repo.tagline)}</p>` : ''}
-${lists.join('\n')}
+${lists.filter(Boolean).join('\n')}
 </section>`;
   }).join('\n');
   const nav = [

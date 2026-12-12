@@ -1,8 +1,9 @@
 // Helpers that write tiny repositories and sites into a fresh temp directory.
 // Each test removes its own temp directory in teardown.
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { build } from '../build.mjs';
 
 // A valid PNG of 1 x 1 pixel. Its header gives the size.
 export const PNG = Buffer.from(
@@ -26,6 +27,16 @@ export function writeTree(root, files) {
     else writeFileSync(file, body);
   }
   return root;
+}
+
+// buildDocs writes each repository of a map { name: files } and builds their docs site.
+// It gives the output folder, the counts of the build and a function that reads one output file.
+export async function buildDocs(t, trees, options = {}) {
+  const dir = scratch(t);
+  const out = path.join(dir, 'site', 'docs');
+  const repos = Object.entries(trees).map(([name, files]) => ({ name, dir: writeTree(path.join(dir, name), files) }));
+  const stats = await build({ repos, out, ...options });
+  return { out, stats, read: (rel) => readFileSync(path.join(out, rel), 'utf8') };
 }
 
 // The secret values that no output file may hold.
