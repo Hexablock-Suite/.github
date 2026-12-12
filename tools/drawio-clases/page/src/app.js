@@ -163,7 +163,7 @@
       titles.push(ttl);
       // A tinted plate behind the title keeps lines from striking through it.
       const plate = '<g class="ttl ttl-' + f.kind + '"' + (f.kind === 'v' ? ' aria-hidden="true"' : '') + '><rect x="-5" y="-3" width="' + (ttl.tw + 10).toFixed(1) + '" height="' + (fs + 6) + '" rx="2"/><text y="' + (fs * 0.78).toFixed(1) + '">' + esc(f.title) + '</text></g>';
-      if (f.kind === 'v' && !f.zone) { tl += '<g class="L' + f.layer + '">' + plate + '</g>'; return; }
+      if (f.kind === 'v' && !f.zone) { tl += '<g class="L' + f.layer + '" data-v="' + fi + '">' + plate + '</g>'; return; }
       // A zone of a large folder shows its view name far away. A click on it zooms like a click on its frame.
       const types = f.kind === 'v' ? f.ids.map((id) => byId.get(id)).filter(Boolean) : typesOf.get(f.layer + '|' + f.title) || [];
       const z = { f, fi, types, name: zoneName(f.title), n: types.length, summary: zoneSummary(types) };
@@ -1056,8 +1056,10 @@
       if (role.length) g.setAttribute('aria-label', g.getAttribute('aria-label') + ', ' + role.join(', '));
     }
     P.frames.forEach((f, fi) => {
-      if (f.kind !== 'g' || !dim.has(f.layer + '|' + f.title)) return;
-      document.querySelectorAll('#frames [data-f="' + fi + '"], #titles .fold[data-f="' + fi + '"]').forEach((el) => el.classList.add('sc-dim'));
+      // A view frame fades with its folder, because its own fill covers the folder.
+      const g = P.frames[folderOfFrame(fi)];
+      if (!g || !dim.has(g.layer + '|' + g.title)) return;
+      document.querySelectorAll('#frames [data-f="' + fi + '"], #titles [data-f="' + fi + '"], #titles [data-v="' + fi + '"]').forEach((el) => el.classList.add('sc-dim'));
     });
     for (const [i, g] of lineEl) {
       const e = model.edges[i];

@@ -49,10 +49,13 @@ before(async () => {
     wholeModel('rooted', { aggregates: [{ root: 'Order', title: 'Aggregate · Order', members: ['Line'] }] }),
     model('member', [type('Order', { ops: [later] })]),
   ].map((m) => {
-    const file = path.join(models, `${m.repo}.json`);
+    const file = path.join(models, `${m.repo}.model.json`);
     writeFileSync(file, JSON.stringify(m));
     return file;
   });
+  // The scenario of the nested model leaves a folder with two zones and a folder with two plain view frames unchanged.
+  const still = { id: 'still', title: 'Still', source: 'docs/still.md', edits: [], adds: [], extensionPoints: ['L2T0'], unchanged: ['L1T0', 'L3T0'] };
+  writeFileSync(path.join(models, 'nested.scenarios.json'), JSON.stringify({ scenarios: [still] }));
   const r = spawnSync(process.execPath, [path.join(DIR, 'build.mjs'), mini, ...more, '--out', scratch], { cwd: DIR, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   // The page reads its data files with fetch, and Chromium allows no fetch from a file URL.
@@ -134,6 +137,16 @@ test('previous behavior: a click on a folder zooms to it, the keyboard focus sho
   const dim = (await page.eval(FRAMES)).filter((f) => f.cls.includes('sc-dim'));
   assert.ok(dim.length > 0);
   for (const f of dim) assert.ok(f.opacity < 1, JSON.stringify(f));
+});
+
+test('a scenario fades each view frame of an unchanged folder with the folder, and no frame of another folder', { skip }, async () => {
+  await open('nested', 'still');
+  const frames = (await page.eval(FRAMES)).filter((f) => f.opacity !== null);
+  for (const f of frames) {
+    const unchanged = f.layer === 1 || f.layer === 3;
+    assert.equal(f.opacity < 1, unchanged, JSON.stringify(f));
+  }
+  for (const layer of [1, 3]) assert.ok(frames.some((f) => f.layer === layer && f.cls.includes('fr-v')), `a view frame in layer ${layer}`);
 });
 
 test('S1: the quiet text of each far label keeps 6:1 or more on its plate', { skip }, async () => {

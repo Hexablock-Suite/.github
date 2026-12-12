@@ -278,7 +278,7 @@ h1 { font-size: 1.4rem; line-height: 1; margin: 0; letter-spacing: -.01em; white
 /* A scenario builds on the highlight: its extension points take the lit border, and the groups of its unchanged types fade.
    Each added box has a solid border in the focal color and the mark «new», and its line has that color. Each box of an edited file carries the mark «edited». */
 #cv.has-sc:not(.has-sel) .e.sc-dim { opacity: .2; }
-#cv.has-sc .fr-g.sc-dim, #cv.has-sc .fold.sc-dim { opacity: .3; }
+#cv.has-sc #frames .sc-dim, #cv.has-sc #titles .sc-dim { opacity: .3; }
 .box.added .bx, #cv.lod0 .box.added .bx { stroke: var(--focal); stroke-width: 1.6; }
 #cv.has-sc .e.sc-add { opacity: 1; }
 #cv.has-sc .e.sc-add .ln, #cv.has-sc .e.sc-add .hd { stroke: var(--focal); stroke-width: 1.9; }
