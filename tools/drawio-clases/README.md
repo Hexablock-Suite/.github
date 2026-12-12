@@ -523,6 +523,7 @@ Each type is a button that chooses it. Clearing the choice shows the flow again,
 An `aggregation` draws a hollow diamond at its `from` type, and a `composition` a filled one. The label sits near the other end.
 The legend lists a line kind only when the loaded model has an edge of that kind.
 Each class with a file links to its line on GitHub, at the commit of the model.
+«Focus» draws only the lit types, in rows, at a size that shows their members (see «Focus» below).
 
 The builder lives in `page/`. It has its own `package.json`, so the scripts above keep zero dependencies.
 Its one dependency is `elkjs`: ELK places the boxes inside each frame with a layered layout.
@@ -540,6 +541,31 @@ The builder packs the frames, the groups and the bands itself, and routes the st
 - The zoom buttons and the legend share one row at the bottom left, the zoom buttons first, so the Tab key follows the order that the eye reads. An open legend that the row does not hold wraps above the zoom buttons.
 - «Fit» shows the whole canvas. The smallest zoom is 0.03, or the fit zoom when the canvas needs less, as the App model does on a phone. A zoom out from the fit never zooms in.
 - On a phone the side panel is a bottom sheet. Its handle is a button: it grows the sheet to the height of the stage, and shrinks it again.
+
+#### Focus
+
+A highlight on the full diagram can light boxes that are far apart. «Focus» draws only the lit types and the lit lines, and leaves out the rest.
+
+- The button «Focus» sits in the chip at the top of the stage, beside the name of the lit set. While the focus is on, «Back to the full diagram» takes its place.
+  It works for each set of the highlight menu. A scenario with no highlight shows the same chip, with the types that it names: its extension points, its added boxes and the types of its edited files.
+  With a highlight and a scenario, the highlight is the set. The marks of the scenario (added, edited, extension point) still show.
+- The focus has one band per layer, from layer 4 down to layer 1. A layer with no lit type has no band.
+  In a band, the types of a use case keep the order of the flow, as in the side panel. The types of any other set come by name.
+- A band wraps its boxes into as many rows as it needs, so the reader pans down and never to the side. Only a box that is wider than the stage makes its band wider.
+  The rows wrap again when the width of the stage changes: for a new window size, and when the side panel opens or closes.
+- Each box shows its members. The zoom starts at 1.2. It goes down to 0.9 for a wide box on a phone, the lowest zoom that shows the members.
+  The density does not apply, so its switch is disabled.
+- The lines run between the rows and between the boxes, never over a box that they do not join. Each line keeps its kind, and its label shows for a chosen class.
+  The lines of one kind into one type share a trunk. Two other lines keep separate tracks, and the room between two rows grows with the tracks.
+  An other use is a line too, and «Lines» hides it with its kind.
+- A choice works as on the full diagram, and it fades the other boxes of the focus. Only a relation with a lit line keeps its neighbor.
+  A choice of a type that is not in the focus goes back to the full diagram, with the highlight still on.
+- Another highlight draws the focus of the new set. «Clear», another scenario, «No scenario» and another repository end the focus.
+- «Back to the full diagram» gives back the view from before the focus, and keeps the highlight. A window of another size gives the fit.
+- The address does not tell the focus, and the image of a scenario never shows it.
+
+`page/src/focus.js` computes the layout in the browser, from the box sizes of the positions file. The build writes nothing for it, and it needs no library.
+It gives the shape of one density of the positions file, so the code of the full diagram draws it.
 
 #### Scenarios
 

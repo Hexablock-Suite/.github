@@ -34,6 +34,8 @@
   let sel = null, hl = null;
   // data holds the loaded repository: its model, its positions and its scenarios. scen is the shown scenario, or null.
   let data = null, scen = null;
+  // focused holds the focus view while it is on, or null. The section «focus» says what it holds.
+  let focused = null;
   // keepSc is the id of a linked scenario that did not load. The address keeps it, so a reload tries it again.
   let keepSc = null;
   let boxEl = new Map(), lineEl = new Map(), titles = [], zones = [], bandTags = [], stLines = [];
@@ -96,7 +98,7 @@
 
   // ---------- render ----------
   function boxSVG(t, r) {
-    const m = boxModel(t, density, 0, fontW);
+    const m = boxModel(t, focused ? 'full' : density, 0, fontW);
     const cls = 'box L' + t.layer + (t.status === 'planned' ? ' planned' : '') + (t.abstract ? ' abs' : '') + (t.added ? ' added' : '');
     const label = t.name + (m.st ? ', ' + m.st : '') + ', layer ' + t.layer + (t.added ? ', added by the scenario' : '');
     // The caps limit how much a name or a stereotype may grow at the middle level.
@@ -137,7 +139,7 @@
   }
 
   function render() {
-    P = positions[density];
+    P = focused ? focused.P : positions[density];
     boxEl = new Map(); lineEl = new Map(); titles = []; zones = [];
     let bands = '', frames = '', tl = '', tags = '';
     for (const b of P.bands) {
@@ -189,9 +191,10 @@
         h = headOf(pts[pts.length - 2], pts[pts.length - 1], kk === 's');
         pts[pts.length - 1] = [+h.end[0].toFixed(1), +h.end[1].toFixed(1)];
       }
-      // A dashed line starts its dashes at the target, so lines that share a trunk keep one dash rhythm.
-      const d = e.kind === 'implements' ? roundPath(pts.slice().reverse()) : roundPath(pts);
-      const ghost = !!ln.zx || folderKey(e.from) !== folderKey(e.to);
+      // A dashed line starts its dashes at the target, so lines that share a trunk keep one dash rhythm. Only the focus has a line of an other use here.
+      const d = e.kind === 'implements' || kk === 'o' ? roundPath(pts.slice().reverse()) : roundPath(pts);
+      // The focus has no folder, and each of its lines is lit, so it has no ghost line.
+      const ghost = !focused && (!!ln.zx || folderKey(e.from) !== folderKey(e.to));
       if (ghost) ghostCount++;
       const extra = (e.kind === 'implements' ? ' impl' : e.kind === 'composition' ? ' comp' : e.kind === 'aggregation' ? ' agg' : '') + (ln.zx ? ' zx' : '') + (ghost ? ' gh' : '');
       lines += '<g class="e ' + kk + extra + '" data-i="' + ln.i + '"><path class="ln" d="' + d + '"/><path class="hd" d="' + h.d + '"/></g>';
@@ -458,7 +461,10 @@
   function centerOn(id, minK = 0.9, animate = true) {
     const r = rectOf(id), v = view();
     const nk = clampK(Math.max(k, minK));
-    moveTo(nk, v.w / 2 - (r.x + r.w / 2) * nk, v.h / 2 - (r.y + r.h / 2) * nk, animate, 320);
+    // The focus view moves up and down only, unless a box needs more. A box that is higher than the stage shows its name.
+    const x = focused && (r.x + r.w) * nk <= v.w ? 0 : v.w / 2 - (r.x + r.w / 2) * nk;
+    const y = focused && r.h * nk > v.h - 2 * focusTop() ? focusTop() - r.y * nk : v.h / 2 - (r.y + r.h / 2) * nk;
+    moveTo(nk, x, y, animate, 320);
   }
   function ensureVisible(id) {
     const r = rectOf(id), v = view();
@@ -559,7 +565,16 @@
   }
 
   function choose(id, opts = {}) {
-    if (!byId.has(id) || !P.boxes[id]) return;
+    if (!byId.has(id)) return;
+    // A type that is not in the focus shows on the full diagram.
+    if (focused && !P.boxes[id]) { sel = null; endFocus(); }
+    if (!P.boxes[id]) return;
+    // The panel takes a part of the stage. The rows of the focus wrap for it before the marks of the choice.
+    if (focused && panel.hidden) {
+      panel.hidden = false;
+      app.classList.add('has-sheet');
+      rewrapFocus(id);
+    }
     endHint();
     sel = id;
     clearMarks();
@@ -574,19 +589,21 @@
     const routed = new Map(P.lines.map((l) => [l.i, l]));
     const others = [...deps.map((d) => ({ ...d, dir: 'dep' })), ...dpts.map((d) => ({ ...d, dir: 'dpt' }))];
     const otherCount = others.filter((d) => edgeKind(d.e) === 'o').length;
-    const isO = (d) => edgeKind(d.e) === 'o' && d.other !== id;
+    const isO = (d) => edgeKind(d.e) === 'o' && d.other !== id && !focused;
     const anchors = new Map([...spreadAnchors(id, dpts.filter(isO).map((d) => d.other), true)].map(([o, a]) => ['dpt|' + o, a]));
     for (const [o, a] of spreadAnchors(id, deps.filter(isO).map((d) => d.other), false)) anchors.set('dep|' + o, a);
     for (const d of others) {
       const kk = edgeKind(d.e);
       if (!visibleKind(kk)) continue;
-      if (kk !== 'o') {
-        const g = lineEl.get(d.i);
+      const g = lineEl.get(d.i);
+      // The focus draws the lit lines only, so a relation with no lit line marks nothing. It draws an other use as a line too.
+      if (focused && !g) continue;
+      if (kk !== 'o' || g) {
         if (g) {
           g.classList.add('on');
           shownLines++;
           const l = routed.get(d.i);
-          if (d.e.label && l.lb) labels += labelSVG(l.lb[0], l.lb[1], d.e.label);
+          if (d.e.label && l.lb) labels += labelSVG(l.lb[0], l.lb[1], d.e.label, kk === 'o' ? 'o' : '');
         }
       } else if (d.other !== id) {
         // Other uses get a curve that leaves each box at a right angle, so the ends read apart.
@@ -637,6 +654,7 @@
     clearMarks();
     cv.classList.remove('has-sel');
     restPanel();
+    rewrapFocus();
     $('#status').textContent = 'No class chosen.';
     setHash(null);
   }
@@ -734,7 +752,7 @@
   });
   $('#p-close').addEventListener('click', () => {
     // With a scenario and no chosen class, the button closes the scenario panel.
-    if (!sel) { panel.hidden = true; app.classList.remove('has-sheet'); return; }
+    if (!sel) { panel.hidden = true; app.classList.remove('has-sheet'); rewrapFocus(); return; }
     const id = sel;
     clearChoice();
     if (id && boxEl.get(id)) boxEl.get(id).focus({ preventScroll: true });
@@ -833,25 +851,41 @@
   function drawOptions() {
     $('#hl-opts').innerHTML = options[tab].map((o) => '<li><button class="opt" type="button" data-hl="' + esc(o.key) + '" aria-pressed="' + (hl && hl.key === o.key) + '"><span>' + esc(o.label) + '</span><span class="c">' + o.n + '</span></button></li>').join('');
   }
+  // isLit tells if a set lights an edge: an edge of the set, or any edge between two lit types when the set has no edges.
+  const isLit = (set, e, i) => (set.edges ? set.edges.has(i) : set.ids.has(e.from) && set.ids.has(e.to));
   // applyHighlight marks the lit boxes and the lines between two lit boxes.
+  // In the focus each box is lit, so a thick border would say nothing. Then the boxes and the lines keep their plain look.
   function applyHighlight() {
-    cv.classList.toggle('has-hl', !!hl);
-    cv.classList.toggle('hl-e', !!hl && !!hl.edges);
+    cv.classList.toggle('has-hl', !!hl && !focused);
+    cv.classList.toggle('hl-e', !!hl && !!hl.edges && !focused);
     for (const [id, g] of boxEl) g.classList.toggle('lit', !!hl && hl.ids.has(id));
     for (const [i, g] of lineEl) {
       const e = model.edges[i];
-      g.classList.toggle('lit', !!hl && (hl.edges ? hl.edges.has(i) : hl.ids.has(e.from) && hl.ids.has(e.to)));
+      g.classList.toggle('lit', !!hl && isLit(hl, e, i));
       // A ghost line with one lit end shows at full ink, so the highlight shows where its set connects.
       g.classList.toggle('hle', !!hl && !hl.edges && g.classList.contains('gh') && (hl.ids.has(e.from) || hl.ids.has(e.to)));
     }
     if (zones.length && zones[0].el) fillZones();
-    $('#hl-chip').hidden = !hl;
     $('#hl-badge').hidden = !hl;
-    if (hl) {
-      $('#hl-what').textContent = hl.label;
-      $('#hl-n').textContent = hl.ids.size + ' of ' + model.types.length + ' types' + (hl.edges ? ' · ' + hl.edges.size + (hl.edges.size === 1 ? ' line' : ' lines') : '');
-      $('#hl-badge').textContent = hl.ids.size;
-    }
+    if (hl) $('#hl-badge').textContent = hl.ids.size;
+    drawChip();
+  }
+  // drawChip fills the chip of the lit set. A scenario with no highlight has the chip too, because the chip holds the focus control.
+  // The highlight menu has nothing to clear then, so the chip has no «Clear».
+  function drawChip() {
+    const set = litSet();
+    $('#hl-chip').hidden = !hl && !set;
+    $('#hl-clear').hidden = !hl;
+    $('#hl-focus').hidden = !set;
+    $('#hl-focus span').textContent = focused ? 'Back to the full diagram' : 'Focus';
+    $('#hl-focus path').setAttribute('d', focused ? 'M13.5 8h-11M6.5 4l-4 4 4 4' : 'M2.5 2.5h11V7h-11zM2.5 9h11v4.5h-11z');
+    $('#hl-focus').title = focused ? '' : 'Draw only these types, in one band per layer';
+    // The focus always shows the members, so the density waits for the full diagram.
+    document.querySelectorAll('#dens button').forEach((b) => { b.disabled = !!focused; });
+    const shown = hl || set;
+    if (!shown) return;
+    $('#hl-what').textContent = shown.label;
+    $('#hl-n').textContent = shown.ids.size + ' of ' + model.types.length + ' types' + (shown.edges ? ' · ' + shown.edges.size + (shown.edges.size === 1 ? ' line' : ' lines') : '');
   }
   function setHighlight(key) {
     if (!key || (hl && hl.key === key)) { clearHighlight(); return; }
@@ -863,7 +897,11 @@
     drawOptions();
     // The panel opens before showSet, so showSet measures the room that the panel leaves.
     if (!sel && (hadFlow || hl.flow)) restPanel();
-    if (!sel) showSet(hl.ids);
+    if (focused && litSet()) {
+      if (sel && !hl.ids.has(sel)) clearChoice();
+      drawFocus();
+    } else if (focused) endFocus();
+    else if (!sel) showSet(hl.ids);
     $('#status').textContent = hl.ids.size + ' types highlighted: ' + hl.label + '.';
   }
   // showSet moves to a lit set when none of its boxes is on screen, so the reader never sees only faded boxes.
@@ -886,6 +924,7 @@
     if (!hl) return;
     const hadFlow = !!hl.flow;
     hl = null;
+    endFocus();
     applyHighlight();
     drawOptions();
     if (!sel && hadFlow) restPanel();
@@ -906,15 +945,93 @@
   });
   $('#hl-clear').addEventListener('click', clearHighlight);
 
+  // ---------- focus ----------
+  // The focus view draws only the lit types, with their members, and the lit lines. focus.js lays them out: one band per layer, in rows that fit the stage.
+  // Its layout P has the shape of one density of the positions file, so the code of the full diagram draws it, chooses in it and moves over it.
+  // focused also holds the default zoom k and the first offset ty of the view, the stage width w of the rows,
+  // and back: the view of the full diagram, for the way back. The address does not tell the focus.
+
+  // litSet gives the set that the focus draws: the highlight, or the types that the scenario names. It gives null when there is no such type.
+  function litSet() {
+    if (hl) return hl.ids.size ? hl : null;
+    const ids = scen ? new Set(model.types.filter(namedIn(scen)).map((t) => t.id)) : new Set();
+    return ids.size ? { label: scen.title, ids, edges: null, flow: null } : null;
+  }
+  // focusTop gives the room that the chip takes at the top of the stage.
+  const focusTop = () => $('#hl-chip').getBoundingClientRect().bottom - stage.getBoundingClientRect().top + 10;
+  function startFocus() {
+    const set = litSet();
+    if (!set) return;
+    endHint();
+    if (sel && !set.ids.has(sel)) clearChoice();
+    focused = { P: null, k: 0, ty: 0, w: 0, back: { k, tx, ty, kMin, w: stage.clientWidth, h: stage.clientHeight } };
+    drawFocus();
+    $('#status').textContent = 'Focus on ' + typesText(set.ids.size) + ': ' + set.label + '.';
+  }
+  // drawFocus lays out the lit set for the free width of the stage and draws it, from its top.
+  // keep names a box that stays at its height on the screen instead.
+  function drawFocus(keep) {
+    const set = litSet(), v = view(), full = positions.full.boxes;
+    const y = keep ? rectOf(keep).y * k + ty : 0, zoomed = !!keep && k !== focused.k;
+    // over is the part of the template box that lies on the box, and under the mark «edited» of the scenario with its distance to the corner.
+    const files = new Set(scen ? scen.edits.map((e) => e.file) : []);
+    const boxes = focusOrder(model.types.filter((t) => set.ids.has(t.id)), set.flow && set.flow.steps).map((t) => ({
+      id: t.id, layer: t.layer, w: full[t.id][2], h: full[t.id][3],
+      over: t.typeParams.length ? boxModel(t, 'full', 0, fontW).tpW - 8 : 0, under: files.has(t.file) ? markW() + 10 : 0,
+    }));
+    // Lines that look different get a trunk of their own: each kind, and the line of a box that the scenario adds.
+    const edges = model.edges.flatMap((e, i) => (isLit(set, e, i)
+      ? [{ i, from: e.from, to: e.to, style: edgeKind(e) + e.kind + (byId.get(e.from).added ? '+' : ''), lw: e.label ? fontW(e.label, 9) + 8 : 0 }] : []));
+    const nk = focusZoom(v.w, Math.max(...boxes.map((b) => b.w)));
+    // A band label is 22 pixels high, and its room keeps 4 pixels on both sides.
+    Object.assign(focused, { P: focusLayout({ boxes, edges, width: v.w / nk, tag: 30 / nk }), k: nk, w: v.w });
+    hoverOff();
+    render();
+    focused.ty = focusTop() - P.bands[0].y * nk;
+    const r = keep && P.boxes[keep] ? rectOf(keep) : null;
+    if (!r) moveTo(nk, 0, focused.ty, false);
+    else if (zoomed) moveTo(k, v.w / 2 - (r.x + r.w / 2) * k, y - r.y * k, false);
+    else moveTo(nk, 0, Math.min(focused.ty, y - r.y * nk), false);
+    // The new boxes have no mark yet.
+    if (sel) choose(sel);
+  }
+  // rewrapFocus wraps the rows again when the free width of the stage changed. The chosen box or the first box on the screen keeps its height.
+  function rewrapFocus(keep = sel) {
+    if (!focused || Math.abs(view().w - focused.w) < 1) return;
+    drawFocus(keep || (ty === focused.ty ? null : [...boxEl.keys()].find((id) => rectOf(id).y * k + ty >= 0)));
+  }
+  // endFocus draws the full diagram again, with the view from before the focus. A new window size gives the fit instead.
+  function endFocus() {
+    if (!focused) return;
+    const { back } = focused;
+    focused = null;
+    hoverOff();
+    render();
+    kMin = back.kMin;
+    if (back.w === stage.clientWidth && back.h === stage.clientHeight) moveTo(back.k, back.tx, back.ty, false); else fit(false);
+    if (sel) choose(sel);
+  }
+  $('#hl-focus').addEventListener('click', () => {
+    if (!focused) { startFocus(); return; }
+    endFocus();
+    $('#status').textContent = 'Full diagram shown.';
+  });
+
   // ---------- scenario ----------
   // A scenario builds on the highlight: its extension points light as a lit set does, and the groups of its unchanged types fade.
   // Each added box shows dashed in the group of its file, with its line. Each box of an edited file carries the mark «edited».
   // scenarioModel comes from scenario.js. The build lays out the same copy of the model, so the line indexes agree.
   const groupKey = (t) => t.layer + '|' + zoneOf(t);
   // markSVG draws the mark «edited» on the bottom edge of a box, at the right. The tabs of a choice sit at the top left.
+  const markW = () => fontW('edited', 8) + 'edited'.length * 8 * 0.08 + 12;
   function markSVG(r) {
-    const text = 'edited', tw = fontW(text, 8) + text.length * 8 * 0.08 + 12;
+    const text = 'edited', tw = markW();
     return '<g class="mk" aria-hidden="true"><rect x="' + (r.w - 10 - tw).toFixed(1) + '" y="' + (r.h - 8) + '" width="' + tw.toFixed(1) + '" height="15" rx="3"/><text x="' + (r.w - 10 - tw / 2).toFixed(1) + '" y="' + (r.h + 2.6) + '">' + text + '</text></g>';
+  }
+  // namedIn tells if a scenario names a type: an extension point, an added box or a type of an edited file.
+  function namedIn(s) {
+    const points = new Set(s.extensionPoints), files = new Set(s.edits.map((e) => e.file));
+    return (t) => points.has(t.id) || !!t.added || files.has(t.file);
   }
   function applyScenario() {
     cv.classList.toggle('has-sc', !!scen);
@@ -922,13 +1039,13 @@
     const points = new Set(scen.extensionPoints);
     const files = new Set(scen.edits.map((e) => e.file));
     const dim = new Set(scen.unchanged.map((id) => byId.get(id)).filter(Boolean).map(groupKey));
-    // A box that the scenario names keeps its ink, also in a group that fades.
-    const named = (t) => points.has(t.id) || t.added || files.has(t.file);
+    // A box that the scenario names keeps its ink, also in a group that fades. No box of the focus fades: each one is in the lit set.
+    const named = namedIn(scen);
     const faded = new Set();
     for (const [id, g] of boxEl) {
       const t = byId.get(id);
       const role = [points.has(id) && 'extension point', files.has(t.file) && 'edited file'].filter(Boolean);
-      if (!named(t) && dim.has(groupKey(t))) { g.classList.add('sc-dim'); faded.add(id); }
+      if (!focused && !named(t) && dim.has(groupKey(t))) { g.classList.add('sc-dim'); faded.add(id); }
       if (points.has(id)) g.classList.add('sc-ext');
       if (files.has(t.file)) g.insertAdjacentHTML('beforeend', markSVG(rectOf(id)));
       if (role.length) g.setAttribute('aria-label', g.getAttribute('aria-label') + ', ' + role.join(', '));
@@ -984,8 +1101,10 @@
   // A resize keeps that view. export.mjs calls exportScenario again after it changes the window size.
   // exportScenario gives the title of the shown scenario and the fit zoom, or null with no scenario.
   // A map that no window reads in one picture gets a sheet instead: exportRegions, exportView, exportUi and exportNames serve it.
+  // The image is a picture of the full diagram, so an export ends the focus.
   function exportScenario() {
     if (!scen) return null;
+    endFocus();
     app.classList.add('export');
     $('#legend').open = true;
     const points = new Set(scen.extensionPoints), kept = new Set(scen.unchanged), files = new Set(scen.edits.map((e) => e.file));
@@ -1011,6 +1130,7 @@
   // inView tells whether the box lies in the stage. export.mjs asks it before it takes each picture of a sheet.
   function exportNames() {
     if (!scen) return null;
+    endFocus();
     const points = new Set(scen.extensionPoints), files = new Set(scen.edits.map((e) => e.file));
     const st = stage.getBoundingClientRect();
     return model.types.filter((t) => points.has(t.id) || t.added || files.has(t.file)).map((t) => {
@@ -1029,6 +1149,7 @@
   // export.mjs draws each rectangle at a zoom where the names read, because the whole map never reads in one window.
   function exportRegions() {
     if (!scen) return null;
+    endFocus();
     app.classList.add('export');
     const points = new Set(scen.extensionPoints), files = new Set(scen.edits.map((e) => e.file));
     const margin = 24, titleRoom = 72, groups = new Map();
@@ -1457,7 +1578,7 @@
     closeMenus();
     closeHits();
     q.value = ''; found = []; go.disabled = true;
-    sel = null; hl = null;
+    sel = null; hl = null; focused = null;
     cv.classList.remove('has-sel');
     panel.hidden = true;
     app.classList.remove('has-sheet');
@@ -1566,7 +1687,7 @@
 
   // ---------- start ----------
   let resizeTimer = 0;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!sel && model && !app.classList.contains('export')) fit(false); }, 120); });
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (focused) { rewrapFocus(); draw(); } else if (!sel && model && !app.classList.contains('export')) fit(false); }, 120); });
   window.addEventListener('hashchange', () => {
     const h = readHash();
     if (!h) return;
