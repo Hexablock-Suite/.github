@@ -27,6 +27,8 @@ node check-links.mjs <site>
 - `--repo <name>=<checkout>` names one repository and its checkout. Give it once for each repository, in the order of the docs home.
   The name is the name of the repository on GitHub, because the links to its other files go to `https://github.com/Hexablock-Suite/<name>`.
 - `--out <dir>` is the docs folder of the site. It must be absent or empty.
+- `--public <name>` says that every visitor can open this repository on GitHub. Give it once for each public repository.
+  The name must be the name of a `--repo`, or the call is a bad call. A repository with no `--public` is private, see «Private repositories».
 - The build prints one line, for example `docs-site: 2 repositories, 90 pages, 111 files, 709 GitHub links, 128 mermaid blocks`.
 - Exit 0 means the site is written. Exit 1 means an error, such as a checkout with no `README.md`, an output folder that is not empty,
   or two sources that write one site file. Exit 2 means a bad call.
@@ -83,6 +85,19 @@ and the `data` of an `<object>`. A quoted attribute value can hold `>`; the tag 
 
 The heading ids follow the rule of GitHub (`Project Title & Badges` gives `project-title--badges`, a repeated heading takes `-1`), so the anchors of the Markdown keep working.
 
+## Private repositories
+
+The site is public, and the product repositories are private. GitHub answers 404 to a visitor for each of their files, issues and badges.
+So `lib/private.mjs` changes the pages for each repository with no `--public`:
+
+- An image that GitHub serves from the repository, such as the CI badge, goes away. So does a shields.io badge that reads the repository from GitHub.
+  Their link goes with them when it would stay empty. The other badges stay.
+- A link to `https://github.com/Hexablock-Suite/<name>` stays a link. It takes a dotted underline, a title, and a hidden text that says the repository is private.
+  This covers the links of the Markdown, the rewritten ones and the «Built from» link, in the pages of every repository.
+- A page with such a link shows one note that explains the dotted line: under its title, or in its foot when only the foot has such a link.
+
+Links to `Hexablock-Suite/.github` and to other sites do not change. When a product becomes public, add `--public <name>` to the command.
+
 ## Diagrams and code
 
 A `mermaid` code block becomes a `<pre class="mermaid">` with its source.
@@ -132,7 +147,8 @@ node --test 'test/*.test.mjs'
 ```
 
 The tests build two tiny repositories in a temp folder. They cover the publish filter, the link rewriting,
-the Markdown rendering, the link check, the build and its command line, the reading face, and the colors of the style files.
+the Markdown rendering, the link check, the build and its command line, the private repositories,
+the reading face, and the colors of the style files.
 
 ## Dependencies
 

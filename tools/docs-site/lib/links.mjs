@@ -12,6 +12,11 @@ export function escapeAttr(s) {
   return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// attrsOf gives the attributes of one start tag by lowercase name, with their decoded values.
+export function attrsOf(tag) {
+  return new Map([...tag.matchAll(ATTR)].map((a) => [a[1].toLowerCase(), decodeEntities(a[2] ?? a[3] ?? a[4] ?? '')]));
+}
+
 // relative gives the link from the site file "from" to the site file "to".
 function relative(from, to) {
   const r = path.posix.relative(path.posix.dirname(from), to);

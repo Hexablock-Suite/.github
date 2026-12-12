@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { escapeAttr } from './links.mjs';
 import { escapeHtml } from './markdown.mjs';
+import { PRIVATE_NOTE, markPrivate } from './private.mjs';
 
 // The order of the groups of the navigation, and the order of known pages and folders inside a group.
 export const GROUPS = ['Overview', 'Architecture', 'Diagrams', 'Project'];
@@ -229,16 +230,21 @@ ${aside}
 `;
 }
 
-// pageHtml gives one docs page.
-export function pageHtml({ repos, repo, page, theme }) {
+// pageHtml gives one docs page. privateRepos names the repositories that a visitor cannot open.
+export function pageHtml({ repos, repo, page, theme, privateRepos }) {
   const from = page.out;
   const source = `https://github.com/Hexablock-Suite/${repo.name}/blob/main/${encodeURI(page.rel)}`;
+  const body = markPrivate(page.html, privateRepos);
+  const foot = markPrivate(`<p>Built from <a href="${escapeAttr(source)}">${escapeHtml(repo.name + '/' + page.rel)}${ICON_OUT}</a> on main.</p>`, privateRepos);
+  // The note sits under the title, before the first dotted line. A page with a mark only in its foot has the note there.
+  const at = body.html.indexOf('</h1>') + 1 && body.html.indexOf('</h1>') + '</h1>'.length;
+  const text = body.marked ? body.html.slice(0, at) + PRIVATE_NOTE + body.html.slice(at) : body.html;
   const main = `<article class="prose">
 ${toc(page, 'inline')}
-${page.html}
+${text}
 </article>
 <footer class="page-foot">
-<p>Built from <a href="${escapeAttr(source)}">${escapeHtml(repo.name + '/' + page.rel)}${ICON_OUT}</a> on main.</p>
+${foot.html}${foot.marked && !body.marked ? PRIVATE_NOTE : ''}
 </footer>`;
   return head({ from, title: `${page.title} · ${repo.name} · HexaBlock docs`, mermaid: page.mermaid > 0, theme })
     + '\n' + shell({ from, repos, current: repo.name, nav: sidebar(from, repos, repo), main, aside: toc(page) });

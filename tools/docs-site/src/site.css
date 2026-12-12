@@ -317,7 +317,7 @@ main:focus { outline: none; }
 .prose h3 { font-size: 1.3125rem; margin: var(--space-xxl) 0 var(--space-md); }
 .prose h4 { font-size: 1.125rem; margin: var(--space-xl) 0 var(--space-sm); }
 .prose h5, .prose h6 { font-size: 1rem; margin: var(--space-xl) 0 var(--space-sm); color: var(--muted); }
-.prose h1 + h2 { border-top: 0; padding-top: 0; margin-top: var(--space-xl); }
+.prose :is(h1, .private-note) + h2 { border-top: 0; padding-top: 0; margin-top: var(--space-xl); }
 
 .prose p, .prose ul, .prose ol, .prose dl { margin: 0 0 var(--space-lg); }
 .prose ul, .prose ol { padding-left: 1.4em; }
@@ -345,6 +345,11 @@ main:focus { outline: none; }
 .prose img[src$=".png"] { background: var(--surface); border: 1px solid var(--rule); }
 .prose a:has(> img) { text-decoration: none; }
 .prose > img { display: block; margin: 0 0 var(--space-xl); }
+
+/* A link to a private repository. The link holds its hidden text, so a table that scrolls keeps that text inside. */
+.private-link { position: relative; text-decoration-style: dotted; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--ribbon-deep) 75%, transparent); }
+.private-note { max-width: var(--measure); color: var(--muted); font-size: 1rem; }
+.prose h1:has(+ .private-note) { margin-bottom: var(--space-sm); }
 
 /* Code */
 code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-nums; }
@@ -523,6 +528,6 @@ code, kbd, samp, pre { font-family: var(--mono); font-variant-numeric: tabular-n
 }
 
 @media print {
-  .topbar, .sidebar, .toc, .toc-inline, .skip, .scrim { display: none !important; }
+  .topbar, .sidebar, .toc, .toc-inline, .skip, .scrim, .private-note { display: none !important; }
   .layout, .layout.has-toc { display: block; }
 }
