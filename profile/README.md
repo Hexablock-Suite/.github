@@ -10,20 +10,10 @@ HexaBlock Suite is one mobile app with four puzzle games on hexagonal boards, an
 
 <table>
   <tr>
-    <td width="72" align="center"><img src="assets/game-lines.svg" width="56" alt=""></td>
-    <td><b>Hexa Lines</b><br>Place pieces from a tray. A full line on any of the three axes clears, and several lines at once make a combo.</td>
-  </tr>
-  <tr>
-    <td width="72" align="center"><img src="assets/game-fit.svg" width="56" alt=""></td>
-    <td><b>Hexa Fit</b><br>Place, rotate and remove pieces until they cover the figure of the level. Undo and redo have no limit.</td>
-  </tr>
-  <tr>
-    <td width="72" align="center"><img src="assets/game-sort.svg" width="56" alt=""></td>
-    <td><b>Hexa Sort</b><br>Place stacks of colored tiles. Same-color top tiles of neighbor stacks gather on the stack with the most of that color, and ten of one color clear the stack.</td>
-  </tr>
-  <tr>
-    <td width="72" align="center"><img src="assets/game-merge.svg" width="56" alt=""></td>
-    <td><b>Hexa Merge</b><br>Slide every tile in one of six directions. Two equal tiles that collide merge into one tile of double value.</td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/Hexablock-Suite/hexablock-app/main/docs/web/screenshots/play-hexa-lines.png" width="180" alt="Hexa Lines in the middle of a game"><br><b>Hexa Lines</b><br>Place a piece, and a full line clears.</td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/Hexablock-Suite/hexablock-app/main/docs/web/screenshots/play-hexa-fit.png" width="180" alt="Hexa Fit in the middle of a game"><br><b>Hexa Fit</b><br>Place, rotate and remove pieces until they cover the figure.</td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/Hexablock-Suite/hexablock-app/main/docs/web/screenshots/play-hexa-sort.png" width="180" alt="Hexa Sort in the middle of a game"><br><b>Hexa Sort</b><br>Place a stack, and tiles of one color gather in one stack.</td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/Hexablock-Suite/hexablock-app/main/docs/web/screenshots/play-hexa-merge.png" width="180" alt="Hexa Merge in the middle of a game"><br><b>Hexa Merge</b><br>Slide the tiles, and two equal tiles become one.</td>
   </tr>
 </table>
 
@@ -36,12 +26,13 @@ HexaBlock Suite is one mobile app with four puzzle games on hexagonal boards, an
 
 Both use the MIT License.
 
-## Where to read
+## Find your way
 
-| To learn | Read |
+| Question | Answer |
 | --- | --- |
-| How the engine serves four games | [Generic Engine](https://github.com/Hexablock-Suite/hexablock-app#generic-engine) |
-| Which patterns the code uses, and why | [Design Patterns](https://github.com/Hexablock-Suite/hexablock-app#design-patterns) |
-| How a fifth game enters | [EXTENSIBILITY.md](https://github.com/Hexablock-Suite/hexablock-app/blob/main/docs/EXTENSIBILITY.md) |
-| How the layers depend on each other | [App layers](https://github.com/Hexablock-Suite/hexablock-app/blob/main/docs/architecture/layers.md), [API layers](https://github.com/Hexablock-Suite/hexablock-api/blob/main/docs/architecture/layers.md) |
-| How the team used AI | `AI_USAGE.md` in the [app](https://github.com/Hexablock-Suite/hexablock-app/blob/main/AI_USAGE.md) and the [API](https://github.com/Hexablock-Suite/hexablock-api/blob/main/AI_USAGE.md) |
+| How does one engine run four games? | [Generic Engine](https://github.com/Hexablock-Suite/hexablock-app#generic-engine) |
+| Which patterns does the code use, and why? | [Design Patterns](https://github.com/Hexablock-Suite/hexablock-app#design-patterns) |
+| Which endpoints does the API have? | [Endpoints](https://github.com/Hexablock-Suite/hexablock-api#endpoints) |
+| How does a fifth game enter? | [EXTENSIBILITY.md](https://github.com/Hexablock-Suite/hexablock-app/blob/main/docs/EXTENSIBILITY.md) |
+| How do the layers depend on each other? | [App layers](https://github.com/Hexablock-Suite/hexablock-app/blob/main/docs/architecture/layers.md), [API layers](https://github.com/Hexablock-Suite/hexablock-api/blob/main/docs/architecture/layers.md) |
+| How did the team use AI? | `AI_USAGE.md` in the [app](https://github.com/Hexablock-Suite/hexablock-app/blob/main/AI_USAGE.md) and the [API](https://github.com/Hexablock-Suite/hexablock-api/blob/main/AI_USAGE.md) |
